@@ -34,6 +34,16 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 npm install
 npm test
 npm run typecheck
+npm run format
+npm run migration -- --name <what_changes>   # after an edit of src/infrastructure/persistence/schema.ts
 bb plugin install .
 bb plugin dev
 ```
+
+| Directory              | Holds                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/domain`           | Guides, routes, steps, pieces of code and the rules they follow                                 |
+| `src/application`      | What can be done with a guide, and the interfaces it needs: storage, diffs, time                |
+| `src/infrastructure`   | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree |
+| `src/cli`              | The `bb diff-guide` commands                                                                    |
+| `server.ts`, `host.ts` | Put the parts together                                                                          |

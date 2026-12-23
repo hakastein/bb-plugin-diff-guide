@@ -10,5 +10,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["server.ts", "host.ts", "src", "tests", "vitest.config.ts"]
+  "include": ["server.ts", "host.ts", "src", "tests", "*.config.ts"]
 }

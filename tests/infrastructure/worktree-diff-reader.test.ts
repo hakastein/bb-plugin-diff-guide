@@ -1,11 +1,12 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { InputError, readDiff } from "../src/git";
+import { readWorktreeDiff } from "../../src/infrastructure/git/worktree-diff-reader";
+import { WorktreeError } from "../../src/infrastructure/git/worktree-error";
 import { numbered, Repo, text } from "./repo";
 
 const read = async (repo: Repo, base = "main") =>
-  Object.fromEntries((await readDiff(repo.root, base)).files.map((file) => [file.path, file]));
+  Object.fromEntries((await readWorktreeDiff(repo.root, base)).files.map((file) => [file.path, file]));
 
 describe("diff of a worktree", () => {
   it("joins commits, staged and unstaged edits and untracked files", async () => {
@@ -108,7 +109,7 @@ describe("diff of a worktree", () => {
     repo.git("worktree", "add", "--quiet", "-b", "linked", "linked", "main");
     repo.write({ "linked/dir/b.txt": text(1) });
 
-    const diff = await readDiff(join(repo.root, "linked/dir"), "main");
+    const diff = await readWorktreeDiff(join(repo.root, "linked/dir"), "main");
 
     expect(diff.worktree).toBe(join(repo.root, "linked"));
     expect(diff.files.map((file) => file.path)).toEqual(["dir/b.txt"]);
@@ -127,7 +128,7 @@ describe("diff of a worktree", () => {
 
   it("names a wrong path or base", async () => {
     const repo = new Repo();
-    await expect(readDiff("/", "main")).rejects.toThrow(new InputError("/ is not a git worktree"));
+    await expect(readWorktreeDiff("/", "main")).rejects.toThrow(new WorktreeError("/ is not a git worktree"));
     await expect(read(repo, "nope")).rejects.toThrow(`base "nope" is not a commit in ${repo.root}`);
   });
 });

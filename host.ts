@@ -1,17 +1,16 @@
-import { isAbsolute, resolve } from "node:path";
 import { experimental_defineHostEntry } from "@get-bb/plugin-sdk/host";
-import { hostContract } from "./src/contract";
-import { InputError, readDiff } from "./src/git";
+import { readWorktreeDiff } from "./src/infrastructure/git/worktree-diff-reader";
+import { WorktreeError } from "./src/infrastructure/git/worktree-error";
+import { hostContract } from "./src/infrastructure/host/contract";
 
 export default experimental_defineHostEntry({
   contract: hostContract,
   handlers: {
-    diff: async ({ cwd, path, base }, { signal }) => {
-      if (!isAbsolute(path) && cwd === null) return { failure: `${path} is a relative path; pass an absolute one` };
+    async readDiff({ worktree, base }, { signal }) {
       try {
-        return await readDiff(resolve(cwd ?? "", path), base, signal);
+        return await readWorktreeDiff(worktree, base, signal);
       } catch (error) {
-        if (error instanceof InputError) return { failure: error.message };
+        if (error instanceof WorktreeError) return { failure: error.message };
         throw error;
       }
     },

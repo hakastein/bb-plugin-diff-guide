@@ -1,0 +1,139 @@
+import { Diagram, type DiagramState } from "./diagram";
+import { GuideError } from "./guide-error";
+import { insertBefore } from "./ordered-list";
+import { Route, type RouteKind, type RouteState } from "./route";
+import { parseOverview, parseTitle } from "./texts";
+
+/** The diff a guide leads through: a worktree on a machine against its base. */
+export interface DiffSource {
+  hostId: string;
+  worktree: string;
+  base: string;
+}
+
+export interface GuideDetails extends DiffSource {
+  id: string;
+  threadId: string | null;
+  title: string;
+  overview: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+}
+
+export interface GuideState extends GuideDetails, DiagramState {
+  routes: RouteState[];
+}
+
+export interface RouteDraft {
+  id: string;
+  title: string;
+  kind: RouteKind;
+  /** Id of the route to put this one before. */
+  before?: string | undefined;
+}
+
+/** An overview and routes that lead a reader through a diff. */
+export class Guide {
+  readonly diagram: Diagram;
+  private details: GuideDetails;
+  private routeList: Route[];
+
+  constructor({ routes, nodes, edges, ...details }: GuideState) {
+    this.details = details;
+    this.routeList = routes.map((route) => new Route(route));
+    this.diagram = new Diagram({ nodes, edges });
+  }
+
+  static create(
+    draft: DiffSource & { id: string; threadId: string | null; title: string; overview?: string | undefined },
+    now: Date,
+  ): Guide {
+    const createdAt = now.toISOString();
+    return new Guide({
+      ...draft,
+      title: parseTitle(draft.title),
+      overview: parseOverview(draft.overview ?? ""),
+      createdAt,
+      updatedAt: createdAt,
+      publishedAt: null,
+      routes: [],
+      nodes: [],
+      edges: [],
+    });
+  }
+
+  get id(): string {
+    return this.details.id;
+  }
+
+  get source(): DiffSource {
+    const { hostId, worktree, base } = this.details;
+    return { hostId, worktree, base };
+  }
+
+  get overview(): string | null {
+    return this.details.overview;
+  }
+
+  /** In reading order; the mechanical route is always the last. */
+  get routes(): readonly Route[] {
+    return this.routeList;
+  }
+
+  update(changes: { title?: string | undefined; overview?: string | undefined; base?: string | undefined }): void {
+    const { title, overview, base } = changes;
+    this.details = {
+      ...this.details,
+      ...(title !== undefined && { title: parseTitle(title) }),
+      ...(overview !== undefined && { overview: parseOverview(overview) }),
+      ...(base !== undefined && { base }),
+    };
+  }
+
+  route(id: string): Route {
+    const route = this.routeList.find((candidate) => candidate.id === id);
+    if (route === undefined) throw new GuideError("not_found", `guide ${this.id} has no route ${id}`);
+    return route;
+  }
+
+  addRoute({ id, title, kind, before }: RouteDraft): void {
+    if (this.routeList.some((route) => route.id === id))
+      throw new GuideError("already_exists", `route ${id} already exists`);
+    this.place(Route.create(id, title, kind), before);
+  }
+
+  updateRoute(id: string, { before, ...changes }: Partial<Omit<RouteDraft, "id">>): void {
+    const route = this.route(id);
+    const next = before === undefined ? this.routeList[this.routeList.indexOf(route) + 1]?.id : before;
+    route.update(changes);
+    this.place(route, next);
+  }
+
+  removeRoute(id: string): void {
+    const route = this.route(id);
+    this.routeList = this.routeList.filter((other) => other !== route);
+  }
+
+  touch(now: Date): void {
+    this.details = { ...this.details, updatedAt: now.toISOString() };
+  }
+
+  publish(now: Date): void {
+    this.details = { ...this.details, publishedAt: now.toISOString() };
+  }
+
+  toState(): GuideState {
+    return { ...this.details, routes: this.routeList.map((route) => route.toState()), ...this.diagram.toState() };
+  }
+
+  private place(route: Route, before: string | undefined): void {
+    const routes = insertBefore(this.routeList, route, before === undefined ? undefined : this.route(before));
+    const [last, extra] = routes.filter(({ kind }) => kind === "mechanical");
+    if (last && extra) {
+      const existing = last === route ? extra : last;
+      throw new GuideError("already_exists", `route ${existing.id} is already the mechanical one`);
+    }
+    this.routeList = last ? insertBefore(routes, last, undefined) : routes;
+  }
+}
