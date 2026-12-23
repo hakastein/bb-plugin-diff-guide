@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readWorktreeDiff } from "../../src/infrastructure/git/worktree-diff-reader";
+import { readFilePatch, readWorktreeDiff } from "../../src/infrastructure/git/worktree-diff-reader";
 import { WorktreeError } from "../../src/infrastructure/git/worktree-error";
 import { numbered, Repo, text } from "./repo";
 
@@ -130,5 +130,42 @@ describe("diff of a worktree", () => {
     const repo = new Repo();
     await expect(readWorktreeDiff("/", "main")).rejects.toThrow(new WorktreeError("/ is not a git worktree"));
     await expect(read(repo, "nope")).rejects.toThrow(`base "nope" is not a commit in ${repo.root}`);
+  });
+});
+
+describe("patch of a changed file", () => {
+  it("holds a renamed file in full", async () => {
+    const repo = new Repo({ "old.ts": `${numbered(20)}end` });
+    repo.git("mv", "old.ts", "new.ts");
+    repo.write({ "new.ts": `first\n${numbered(20)}end\n` });
+    const { files } = await readWorktreeDiff(repo.root, "main");
+
+    const patch = await readFilePatch(repo.root, "main", { path: "new.ts", oldPath: "old.ts" });
+
+    expect(patch).toMatchObject({
+      version: files[0]?.version,
+      patch: expect.stringMatching(/rename from old\.ts[^]*\n\+first\n line 1\n[^]*\n line 20\n/),
+    });
+  });
+
+  it("gets a new version when a changed line is edited", async () => {
+    const repo = new Repo();
+    const readVersion = async () => (await readWorktreeDiff(repo.root, "main")).files[0]?.version;
+    repo.write({ "a.ts": "one\n" });
+    const first = await readVersion();
+
+    expect(await readVersion()).toBe(first);
+    repo.write({ "a.ts": "two\n" });
+    expect(await readVersion()).not.toBe(first);
+  });
+
+  it("is refused for an unchanged and for a huge file", async () => {
+    const repo = new Repo({ "same.ts": "x\n" });
+    repo.write({ "huge.txt": "x".repeat(4_000_001) });
+
+    await expect(readFilePatch(repo.root, "main", { path: "same.ts", oldPath: null })).rejects.toThrow(
+      "is not changed",
+    );
+    await expect(readFilePatch(repo.root, "main", { path: "huge.txt", oldPath: null })).rejects.toThrow("too large");
   });
 });

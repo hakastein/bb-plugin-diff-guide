@@ -10,11 +10,19 @@ export interface ChangedFile {
   oldPath: string | null;
   kind: "added" | "deleted" | "modified" | "renamed";
   binary: boolean;
+  /** Changes whenever the changed lines of the file do. */
+  version: string;
   /** Line counts of both sides; 0 when the file has no changed lines. */
   oldLines: number;
   newLines: number;
   added: LineRange[];
   removed: RemovedRange[];
+}
+
+/** The git patch of one changed file with all of its lines. */
+export interface FilePatch {
+  version: string;
+  patch: string;
 }
 
 /** Everything a worktree changes since it forked from its base. */

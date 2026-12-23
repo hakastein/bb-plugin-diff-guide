@@ -1,0 +1,108 @@
+import type { OpenGuide } from "../../application/guide-reader";
+import { findUnplaced } from "../../domain/coverage";
+import type { ChangedFile } from "../../domain/diff";
+import { Guide, type GuideState } from "../../domain/guide";
+import type { Piece } from "../../domain/piece";
+import { selectFileLines, type FileLines } from "../../domain/read-lines";
+import type { RouteKind } from "../../domain/route";
+import { getFileName } from "../labels";
+
+/** What the reader sees at once: neighbouring pieces of one step. */
+export interface Stop extends FileLines {
+  pieces: Piece[];
+}
+
+export interface ReadingStep {
+  key: string;
+  title: string;
+  note: string | null;
+  stops: Stop[];
+}
+
+export interface ReadingRoute {
+  id: string;
+  title: string;
+  kind: RouteKind | "unplaced";
+  steps: ReadingStep[];
+}
+
+/** A stop with the step and the route it is in. */
+export interface Place {
+  route: ReadingRoute;
+  step: ReadingStep;
+  stop: Stop;
+}
+
+/** A guide laid over the current diff. */
+export interface ReadingPlan {
+  guide: GuideState;
+  files: FileLines[];
+  routes: ReadingRoute[];
+  /** All stops in reading order. */
+  places: Place[];
+}
+
+/** Pieces this many lines apart are read as one stop. */
+const NEARBY = 8;
+
+export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "files">): ReadingPlan {
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const routes = [...guide.routes.map((route) => buildRoute(route, byPath)), buildUnplacedRoute(guide, files)].filter(
+    (route) => route.steps.length > 0,
+  );
+  return {
+    guide,
+    files: files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }])),
+    routes,
+    places: routes.flatMap((route) =>
+      route.steps.flatMap((step) => step.stops.map((stop): Place => ({ route, step, stop }))),
+    ),
+  };
+}
+
+export function listStops(route: ReadingRoute): Stop[] {
+  return route.steps.flatMap((step) => step.stops);
+}
+
+/** Steps whose code is no longer in the diff are left out. */
+function buildRoute(route: GuideState["routes"][number], files: ReadonlyMap<string, ChangedFile>): ReadingRoute {
+  const steps = route.steps
+    .map(({ number, title, note, pieces }): ReadingStep => {
+      return { key: `${route.id}/${number}`, title, note, stops: buildStops(pieces, files) };
+    })
+    .filter((step) => step.stops.length > 0);
+  return { id: route.id, title: route.title, kind: route.kind, steps };
+}
+
+function buildUnplacedRoute(guide: GuideState, files: ChangedFile[]): ReadingRoute {
+  const { pieces } = findUnplaced(new Guide(guide), { worktree: guide.worktree, files });
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const steps = [...Map.groupBy(pieces, (piece) => piece.file)].map(([path, own]): ReadingStep => {
+    return { key: `/${path}`, title: getFileName(path), note: null, stops: buildStops(own, byPath) };
+  });
+  return { id: "", title: "Не разложено", kind: "unplaced", steps };
+}
+
+function buildStops(pieces: readonly Piece[], files: ReadonlyMap<string, ChangedFile>): Stop[] {
+  return groupNearby(pieces).flatMap((group) => {
+    const file = files.get(group[0]?.file ?? "");
+    return file ? [{ ...selectFileLines(file, group), pieces: group }] : [];
+  });
+}
+
+function groupNearby(pieces: readonly Piece[]): Piece[][] {
+  const groups: Piece[][] = [];
+  for (const piece of pieces) {
+    const group = groups.at(-1);
+    const previous = group?.at(-1);
+    if (group && previous && isNearby(previous, piece)) group.push(piece);
+    else groups.push([piece]);
+  }
+  return groups;
+}
+
+function isNearby(previous: Piece, next: Piece): boolean {
+  if (previous.file !== next.file || previous.lines === null || next.lines === null) return false;
+  const gap = next.lines.from - previous.lines.to;
+  return previous.lines.side === next.lines.side && gap > 0 && gap <= NEARBY;
+}

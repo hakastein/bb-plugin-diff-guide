@@ -107,6 +107,36 @@ export const edges = sqliteTable(
   ],
 );
 
+/** Files with read lines, and read files that have no changed lines. */
+export const readFiles = sqliteTable(
+  "read_files",
+  {
+    hostId: text().notNull(),
+    worktree: text().notNull(),
+    path: text().notNull(),
+    version: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.hostId, table.worktree, table.path] })],
+);
+
+export const readLines = sqliteTable(
+  "read_lines",
+  {
+    hostId: text().notNull(),
+    worktree: text().notNull(),
+    path: text().notNull(),
+    side: text({ enum: ["new", "old"] }).notNull(),
+    line: integer().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.hostId, table.worktree, table.path, table.side, table.line] }),
+    foreignKey({
+      columns: [table.hostId, table.worktree, table.path],
+      foreignColumns: [readFiles.hostId, readFiles.worktree, readFiles.path],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const guideRelations = relations(guides, ({ many }) => ({
   routes: many(routes),
   nodes: many(nodes),
@@ -136,4 +166,13 @@ export const nodeRelations = relations(nodes, ({ one }) => ({
 
 export const edgeRelations = relations(edges, ({ one }) => ({
   guide: one(guides, { fields: [edges.guideId], references: [guides.id] }),
+}));
+
+export const readFileRelations = relations(readFiles, ({ many }) => ({ lines: many(readLines) }));
+
+export const readLineRelations = relations(readLines, ({ one }) => ({
+  file: one(readFiles, {
+    fields: [readLines.hostId, readLines.worktree, readLines.path],
+    references: [readFiles.hostId, readFiles.worktree, readFiles.path],
+  }),
 }));

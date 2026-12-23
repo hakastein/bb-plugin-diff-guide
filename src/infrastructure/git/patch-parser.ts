@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { parsePatch, type StructuredPatch } from "diff";
 import type { ChangedFile } from "../../domain/diff";
 
@@ -5,7 +6,12 @@ import type { ChangedFile } from "../../domain/diff";
 export function parseFullPatch(patch: string): ChangedFile[] {
   return parsePatch(patch)
     .filter((file) => file.isGit)
-    .map((file) => ({ ...readHeader(file), ...readLines(file) }));
+    .map((file) => ({ ...readHeader(file), version: hashLines(file), ...readLines(file) }));
+}
+
+function hashLines({ hunks }: StructuredPatch): string {
+  const lines = hunks.flatMap((hunk) => hunk.lines);
+  return createHash("sha1").update(lines.join("\n")).digest("hex");
 }
 
 function readHeader(patch: StructuredPatch): Pick<ChangedFile, "path" | "oldPath" | "kind" | "binary"> {

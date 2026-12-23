@@ -10,6 +10,7 @@ export function changedFile(path: string, changes: Partial<ChangedFile> = {}): C
     oldPath: null,
     kind: "modified",
     binary: false,
+    version: "1",
     oldLines: 100,
     newLines: 100,
     added: [],

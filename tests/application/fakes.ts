@@ -17,6 +17,10 @@ export class InMemoryGuideRepository implements GuideRepository {
     return latest ? this.find(latest.id) : null;
   }
 
+  listPublished(threadId: string): GuideDetails[] {
+    return [...this.states.values()].filter((state) => state.threadId === threadId && state.publishedAt !== null);
+  }
+
   list(limit: number): GuideDetails[] {
     return [...this.states.values()].slice(0, limit);
   }
