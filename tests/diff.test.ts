@@ -1,0 +1,133 @@
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { InputError, readDiff } from "../src/git";
+import { numbered, Repo, text } from "./repo";
+
+const read = async (repo: Repo, base = "main") =>
+  Object.fromEntries((await readDiff(repo.root, base)).files.map((file) => [file.path, file]));
+
+describe("diff of a worktree", () => {
+  it("joins commits, staged and unstaged edits and untracked files", async () => {
+    const repo = new Repo({ "a.txt": text(1, 2, 3), "b.txt": text(1), "c.txt": text(1) });
+    repo.commit({ "a.txt": text(1, "two", 3) });
+    repo.write({ "b.txt": text(1, 2) });
+    repo.git("add", "b.txt");
+    repo.write({ "c.txt": text(0, 1), "dir/new.txt": text("x", "y") });
+
+    const files = await read(repo);
+
+    expect(files["a.txt"]).toMatchObject({ added: [{ from: 2, to: 2 }], removed: [{ from: 2, to: 2, after: 1 }] });
+    expect(files["b.txt"]).toMatchObject({ added: [{ from: 2, to: 2 }], removed: [] });
+    expect(files["c.txt"]).toMatchObject({ added: [{ from: 1, to: 1 }], removed: [] });
+    expect(files["dir/new.txt"]).toMatchObject({ kind: "added", added: [{ from: 1, to: 2 }], newLines: 2 });
+  });
+
+  it("starts where the branch forked from the base", async () => {
+    const repo = new Repo({ "a.txt": text(1) });
+    repo.commit({ "b.txt": text(1) });
+    repo.git("switch", "--quiet", "main");
+    repo.commit({ "a.txt": text("changed on main") });
+    repo.git("switch", "--quiet", "feature");
+
+    expect(Object.keys(await read(repo))).toEqual(["b.txt"]);
+  });
+
+  it("describes deleted, renamed, binary and mode-only files", async () => {
+    const repo = new Repo({
+      "deleted.txt": text(1, 2),
+      "old name.txt": numbered(20),
+      "moved.txt": numbered(20, "m"),
+      "image.bin": Buffer.from([0, 1]),
+      "run.sh": text("echo"),
+    });
+    repo.remove("deleted.txt");
+    repo.git("mv", "old name.txt", "new name.txt");
+    repo.git("mv", "moved.txt", "edited.txt");
+    repo.write({ "edited.txt": numbered(21, "m"), "image.bin": Buffer.from([0, 2]) });
+    repo.git("update-index", "--chmod=+x", "run.sh");
+    repo.git("commit", "--quiet", "--message", "mode");
+    repo.git("checkout", "--", "run.sh");
+
+    const files = await read(repo);
+
+    expect(files["deleted.txt"]).toMatchObject({ kind: "deleted", removed: [{ from: 1, to: 2 }] });
+    expect(files["new name.txt"]).toMatchObject({ kind: "renamed", oldPath: "old name.txt", added: [], removed: [] });
+    expect(files["edited.txt"]).toMatchObject({ kind: "renamed", oldPath: "moved.txt", added: [{ from: 21, to: 21 }] });
+    expect(files["image.bin"]).toMatchObject({ binary: true, added: [], removed: [] });
+    expect(files["run.sh"]).toMatchObject({ kind: "modified", added: [], removed: [] });
+  });
+
+  it("keeps unusual file names and lines that look like patch headers", async () => {
+    const repo = new Repo({ "q.sql": text("-- note", "select") });
+    repo.write({ "q.sql": text("select", "++ x"), 'кавычка".txt': text(1), " lead.txt": text(1) });
+
+    const files = await read(repo);
+
+    expect(Object.keys(files).sort()).toEqual([" lead.txt", "q.sql", 'кавычка".txt']);
+    expect(files["q.sql"]).toMatchObject({ removed: [{ from: 1, to: 1 }], added: [{ from: 2, to: 2 }] });
+  });
+
+  it("ignores the reader's git diff settings", async () => {
+    const repo = new Repo({ "a.txt": text(1) });
+    repo.write({ "a.txt": text(2) });
+    repo.git("config", "diff.noprefix", "true");
+    repo.git("config", "color.ui", "always");
+    repo.git("config", "diff.external", "false");
+
+    expect(Object.keys(await read(repo))).toEqual(["a.txt"]);
+  });
+
+  it("skips ignored files and nested repositories", async () => {
+    const repo = new Repo({ ".gitignore": "ignored\n" });
+    repo.write({ ignored: "x" });
+    mkdirSync(join(repo.root, "nested"));
+    repo.git("init", "--quiet", "nested");
+    repo.write({ "nested/file": "x" });
+
+    expect(await read(repo)).toEqual({});
+  });
+
+  it("leaves the repository as it was", async () => {
+    const repo = new Repo({ "a.txt": text(1) });
+    repo.write({ "a.txt": text(2), "new.txt": text(1) });
+    const state = () => [
+      repo.git("status", "--porcelain"),
+      repo.git("count-objects"),
+      readFileSync(join(repo.root, ".git/index")).toString("hex"),
+    ];
+    const before = state();
+
+    await read(repo);
+
+    expect(state()).toEqual(before);
+  });
+
+  it("reads a linked worktree from its subdirectory", async () => {
+    const repo = new Repo({ "a.txt": text(1) });
+    repo.git("worktree", "add", "--quiet", "-b", "linked", "linked", "main");
+    repo.write({ "linked/dir/b.txt": text(1) });
+
+    const diff = await readDiff(join(repo.root, "linked/dir"), "main");
+
+    expect(diff.worktree).toBe(join(repo.root, "linked"));
+    expect(diff.files.map((file) => file.path)).toEqual(["dir/b.txt"]);
+  });
+
+  it("reads a worktree with a merge conflict", async () => {
+    const repo = new Repo({ "a.txt": text(1) });
+    repo.commit({ "a.txt": text("feature") });
+    repo.git("switch", "--quiet", "main");
+    repo.commit({ "a.txt": text("main") });
+    repo.git("switch", "--quiet", "feature");
+    expect(() => repo.git("merge", "main")).toThrow();
+
+    expect((await read(repo, "main~1"))["a.txt"]?.newLines).toBe(5);
+  });
+
+  it("names a wrong path or base", async () => {
+    const repo = new Repo();
+    await expect(readDiff("/", "main")).rejects.toThrow(new InputError("/ is not a git worktree"));
+    await expect(read(repo, "nope")).rejects.toThrow(`base "nope" is not a commit in ${repo.root}`);
+  });
+});

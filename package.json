@@ -1,0 +1,53 @@
+{
+  "name": "bb-plugin-diff-guide",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Guided review of a branch diff inside bb.",
+  "license": "MIT",
+  "author": "hakastein",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hakastein/bb-plugin-diff-guide.git"
+  },
+  "keywords": [
+    "bb-plugin",
+    "code-review",
+    "diff"
+  ],
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "Diff Guide",
+    "description": "Guided review of a branch diff before its pull request is opened.",
+    "branding": {
+      "icon": "GitCompare"
+    },
+    "server": "./server.ts",
+    "host": "./host.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "bb plugin build"
+  },
+  "dependencies": {
+    "diff": "^9.0.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "better-sqlite3": "^13.0.3",
+    "cron-parser": "^5.5.0",
+    "hono": "^4.11.9",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  }
+}
