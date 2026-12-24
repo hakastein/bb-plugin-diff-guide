@@ -38,7 +38,7 @@ Start it with an empty context, not as a fork of the chat, and wait for its answ
 - the language of the chat and what the user asked for in their own words;
 - decisions of the user that the diff does not show, each with its reason. The subagent takes the code and the routes from the diff itself.
 
-It answers with the id of the published guide, its routes with their sizes and, for an update, what changed in the guide.
+It answers with the link `publish` printed, the routes with their sizes and, for an update, what changed in the guide.
 
 ## 2. Get to know the code
 
@@ -92,7 +92,13 @@ Then walk through `bb diff-guide show` as someone who has not seen the code: eac
 
 ## 6. Hand over
 
-The agent of the chat runs `bb diff-guide open <id>`: it opens the guide in the side panel. Answer in a few lines: the worktree and the base, how many lines and routes, and the route to start with. From here the person reads and reviews; answer their questions about the code when they ask.
+The agent of the chat says that the guide is ready and puts its link into the answer, on a line of its own and outside of code:
+
+```text
+::diff-guide{id="1a2b3c4d"}
+```
+
+The chat shows it as a card, and the person opens the guide with a click when they are ready. Add a few lines: the worktree and the base, how many lines and routes, and the route to start with. From here the person reads and reviews; answer their questions about the code when they ask.
 
 ## Tests written before the code
 
@@ -109,10 +115,10 @@ The code changed after the guide was written, or the user asks for a different l
 
 1. Run `bb diff-guide show --guide <id>` and read the diff again. Steps have moved to the current line numbers; `edited: true` marks those whose code was edited after the step was written.
 2. Read the code of every edited step and correct its title, note and pieces where they no longer tell what the code does. A step without pieces has lost its code: delete it.
-3. Place what `unplaced` prints, correct the overview, then `publish`. The person's open tab offers to update; run `open` only when the user asks to see the guide. Answer with what changed in the guide.
+3. Place what `unplaced` prints, correct the overview, then `publish`. The person's open tab offers to update. Answer with what changed in the guide and its link.
 
 Keep the ids and the order of routes that still fit: the person is in the middle of them.
 
 ## Showing an earlier guide
 
-The tab hides guides that are read or merged. Find the one the user means in `bb diff-guide list` and run `bb diff-guide open <id>`.
+The tab hides guides that are read or merged. Find the one the user means in `bb diff-guide list` and answer with its link, `::diff-guide{id="<id>"}`.

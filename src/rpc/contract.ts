@@ -21,6 +21,7 @@ const fileMarks = z.strictObject({
 /** What the tab asks of the server. A `conflict` means that the code of a guide cannot be read, or that marks are outdated. */
 export const tabContract = defineRpcContract({
   listGuides: { input: z.strictObject({ threadId: z.string() }), output: z.custom<GuideSummary[]>() },
+  readTitle: { input: z.strictObject({ id: z.string() }), output: z.string() },
   openGuide: { input: z.strictObject({ id: z.string() }), output: z.custom<OpenGuide>() },
   readVersion: { input: z.strictObject({ id: z.string() }), output: z.custom<GuideVersion>() },
   readPatch: {

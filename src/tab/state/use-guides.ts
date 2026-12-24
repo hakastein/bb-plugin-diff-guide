@@ -16,6 +16,11 @@ export function useThreadGuides(threadId: string | null): Request<GuideSummary[]
   return request;
 }
 
+export function useGuideTitle(id: string): Request<string> {
+  const rpc = useRpc<typeof tabContract>();
+  return useRequest(useCallback(() => rpc.call("readTitle", { id }), [rpc, id]));
+}
+
 /** A guide with the diff as it was when the guide was opened or reloaded. */
 export function useOpenGuide(id: string): Request<OpenGuide> {
   const rpc = useRpc<typeof tabContract>();
