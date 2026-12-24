@@ -29,10 +29,10 @@ export function useReadingSession(opened: OpenGuide, reload: () => void): Readin
   const plan = useMemo(() => buildReadingPlan(opened), [opened]);
   const { read, mark } = useReadLines(opened.guide.id, opened.read, reload);
   const [section, show] = useState<Section>("overview");
-  const [wanted, setPosition] = useState(0);
-  const [filePath, setFilePath] = useState<string | null>(null);
+  const [wanted, setPosition] = useState(() => plan.places.findIndex(({ stop }) => !read.hasAll([stop])));
+  const [filePath, setFilePath] = useState(() => plan.files.find((item) => !read.hasAll([item]))?.file.path ?? null);
   const [isWrapped, setWrapped] = useState(true);
-  const position = Math.min(wanted, Math.max(0, plan.places.length - 1));
+  const position = Math.max(0, Math.min(wanted, plan.places.length - 1));
 
   return {
     plan,

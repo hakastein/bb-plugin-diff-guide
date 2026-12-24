@@ -147,6 +147,51 @@ describe("diff of a worktree", () => {
   });
 });
 
+describe("merged worktree", () => {
+  const isMerged = async (repo: Repo) => (await readWorktreeDiff(repo.root, "main")).isMerged;
+
+  /** A branch with a rename, two commits and an untracked file. */
+  function openBranch(): Repo {
+    const repo = new Repo({ "a.txt": numbered(40), "old.txt": numbered(20) });
+    repo.commit({ "a.txt": numbered(41) });
+    repo.git("mv", "old.txt", "new.txt");
+    repo.commit();
+    repo.write({ "b.txt": text(1) });
+    return repo;
+  }
+
+  function squashIntoMain(repo: Repo, ...lost: string[]): void {
+    repo.git("add", "--all");
+    repo.git("commit", "--quiet", "--message", "the rest");
+    repo.git("switch", "--quiet", "main");
+    repo.commit({ "a.txt": `zero\n${numbered(40)}` });
+    repo.git("merge", "--squash", "feature");
+    for (const path of lost) repo.git("rm", "--quiet", "--force", path);
+    repo.git("commit", "--quiet", "--message", "squash");
+    repo.commit({ "b.txt": text("edited later") });
+    repo.git("switch", "--quiet", "feature");
+  }
+
+  it("is found by its squash commit, even after later edits of the base", async () => {
+    const repo = openBranch();
+    expect(await isMerged(repo)).toBe(false);
+
+    squashIntoMain(repo);
+    expect(await isMerged(repo)).toBe(true);
+  });
+
+  it("is not merged while the base lacks a part of the changes", async () => {
+    const partly = openBranch();
+    squashIntoMain(partly, "new.txt");
+    expect(await isMerged(partly)).toBe(false);
+
+    const edited = openBranch();
+    squashIntoMain(edited);
+    edited.write({ "b.txt": text(1, 2) });
+    expect(await isMerged(edited)).toBe(false);
+  });
+});
+
 describe("patch of a changed file", () => {
   it("holds a renamed file in full", async () => {
     const repo = new Repo({ "old.ts": `${numbered(20)}end` });

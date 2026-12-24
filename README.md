@@ -22,6 +22,7 @@ bb diff-guide step create request "The endpoint" src/reset.ts:10-42,50 --note "A
 bb diff-guide step update request/1 src/reset.ts:10-60   # fixes one step, the rest stays
 bb diff-guide unplaced                                # what is left
 bb diff-guide publish                                 # checks everything against the current code
+bb diff-guide list                                    # all guides: merged or not, and how many lines are read
 ```
 
 A piece is `file:10-42,50` for new lines, `file:old:8-9` for removed ones and `file` for the whole file. New lines bring along the removed lines shown inside or next to them.
@@ -32,7 +33,11 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 Open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the routes. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read. **Файлы** lists every changed file with its unread lines.
 
+The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it runs `bb diff-guide open <id>`.
+
 A bar on the left marks unread lines. Click a line number to mark its block as read or unread. A line read in one step is read everywhere, in every guide of the worktree.
+
+Select any code and press **Add to chat** to quote it in the message to the agent. The quote is a git patch with the path and the line numbers, and several quotes add up in one draft.
 
 ## Develop
 

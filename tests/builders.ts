@@ -24,7 +24,7 @@ export function newFile(path: string, lines: number): ChangedFile {
 }
 
 export function diffOf(...files: ChangedFile[]): WorktreeDiff {
-  return { worktree: "/repo", files };
+  return { worktree: "/repo", files, isMerged: false };
 }
 
 type GuideDraft = Parameters<typeof Guide.create>[0];

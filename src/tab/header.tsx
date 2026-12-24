@@ -17,9 +17,11 @@ interface HeaderProps {
 
 export function Header({ session, guides, onChoose }: HeaderProps) {
   const lines = session.read.count(session.plan.files);
+  const current = session.plan.guide.id;
+  const offered = guides.filter(({ id, isFinished }) => id === current || !isFinished);
   return (
     <header className="flex h-11 shrink-0 items-stretch gap-1 border-b border-border-seam bg-sidebar px-2">
-      <div role="tablist" className="flex min-w-0">
+      <div role="tablist" className="flex shrink-0">
         {SECTIONS.map(({ id, title }) => {
           const isActive = session.section === id;
           return (
@@ -40,14 +42,14 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
           );
         })}
       </div>
-      {guides.length > 1 ? (
+      {offered.length > 1 ? (
         <select
           aria-label="Гайд"
-          value={session.plan.guide.id}
+          value={current}
           onChange={(event) => onChoose(event.target.value)}
           className="my-1.5 ml-2 min-w-0 truncate rounded-md border border-input bg-background px-2 text-[13px] text-foreground"
         >
-          {guides.map(({ id, title }) => (
+          {offered.map(({ id, title }) => (
             <option key={id} value={id}>
               {title}
             </option>

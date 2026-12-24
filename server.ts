@@ -11,6 +11,7 @@ import { GuideSelector } from "./src/cli/guide-selector";
 import { WorktreeLocator } from "./src/cli/worktree-locator";
 import { connectHost, RemoteDiffReader } from "./src/infrastructure/host/remote-diff-reader";
 import { RealtimeNotifier } from "./src/infrastructure/bb/realtime-notifier";
+import { ThreadPanel } from "./src/infrastructure/bb/thread-panel";
 import { BbThreadMachines } from "./src/infrastructure/bb/thread-machines";
 import { openDatabase } from "./src/infrastructure/persistence/database";
 import { DrizzleGuideRepository } from "./src/infrastructure/persistence/drizzle-guide-repository";
@@ -24,17 +25,20 @@ export default function plugin(bb: BbPluginApi): void {
   const guides = new DrizzleGuideRepository(db);
   const worktrees = new RemoteDiffReader(connectHost(bb));
   const diffs = new GuideDiffs(worktrees);
+  const reader = new GuideReader(guides, diffs, worktrees, new DrizzleReadMarkRepository(db));
 
   bb.cli.register(
     createCli({
       guides,
       editor: new GuideEditor(guides, diffs, clock, ids),
       publisher: new GuidePublisher(guides, diffs, clock, new RealtimeNotifier(bb)),
+      reader,
+      panel: new ThreadPanel(bb),
       selector: new GuideSelector(guides),
       locator: new WorktreeLocator(new BbThreadMachines(bb)),
     }),
   );
-  registerRpc(bb, new GuideReader(guides, diffs, worktrees, new DrizzleReadMarkRepository(db)));
+  registerRpc(bb, reader);
 }
 
 /** `migrations` lies next to this file in the sources and one level up from the built bundle. */

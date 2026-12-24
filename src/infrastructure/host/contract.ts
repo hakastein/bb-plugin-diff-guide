@@ -19,6 +19,7 @@ const worktreeDiff = z.object({
       removed: z.array(range.extend({ after: z.number().int() })),
     }),
   ),
+  isMerged: z.boolean(),
 }) satisfies z.ZodType<WorktreeDiff>;
 
 const filePatch = z.object({ version: z.string(), patch: z.string() }) satisfies z.ZodType<FilePatch>;

@@ -1,6 +1,6 @@
 import type { ChangedFile, FilePatch } from "../domain/diff";
-import type { GuideDetails, GuideState } from "../domain/guide";
-import { selectCurrentMarks, type FileMarks } from "../domain/read-lines";
+import type { DiffSource, GuideDetails, GuideState } from "../domain/guide";
+import { ReadLines, selectCurrentMarks, selectFileLines, type FileMarks } from "../domain/read-lines";
 import { getGuide } from "./get-guide";
 import type { GuideDiffs } from "./guide-diffs";
 import type { FilePatchReader, FileRef, GuideRepository, ReadMarkRepository } from "./ports";
@@ -12,6 +12,19 @@ export interface OpenGuide {
   read: FileMarks[];
 }
 
+/** How much of the current diff is read, or why the diff cannot be read. */
+export type Progress = { read: number; total: number; isRead: boolean; isMerged: boolean } | { problem: string };
+
+export interface GuideProgress {
+  guide: GuideDetails;
+  progress: Progress;
+}
+
+/** Whether a guide has nothing left for its reader: it is read, merged, or its worktree is gone. */
+export function isFinished(progress: Progress): boolean {
+  return "problem" in progress || progress.isRead || progress.isMerged;
+}
+
 export class GuideReader {
   constructor(
     private readonly guides: GuideRepository,
@@ -20,8 +33,14 @@ export class GuideReader {
     private readonly marks: ReadMarkRepository,
   ) {}
 
-  list(threadId: string): GuideDetails[] {
-    return this.guides.listPublished(threadId);
+  /** Published guides of a thread, the latest first. */
+  listInThread(threadId: string): Promise<GuideProgress[]> {
+    return this.addProgress(this.guides.listPublished(threadId));
+  }
+
+  /** Guides of all threads, the latest updated first. */
+  listLatest(limit: number, signal?: AbortSignal): Promise<GuideProgress[]> {
+    return this.addProgress(this.guides.list(limit), signal);
   }
 
   async open(id: string): Promise<OpenGuide> {
@@ -38,5 +57,21 @@ export class GuideReader {
     const { source } = getGuide(this.guides, id);
     if (isRead) this.marks.add(source, marks);
     else this.marks.remove(source, marks);
+  }
+
+  private addProgress(guides: GuideDetails[], signal?: AbortSignal): Promise<GuideProgress[]> {
+    return Promise.all(guides.map(async (guide) => ({ guide, progress: await this.readProgress(guide, signal) })));
+  }
+
+  private async readProgress(source: DiffSource, signal?: AbortSignal): Promise<Progress> {
+    try {
+      const { files, isMerged } = await this.diffs.read(source, signal);
+      const lines = files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }]));
+      const read = ReadLines.fromMarks(selectCurrentMarks(this.marks.list(source), files));
+      return { ...read.count(lines), isRead: read.hasAll(lines), isMerged };
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return { problem: error instanceof Error ? error.message : String(error) };
+    }
   }
 }

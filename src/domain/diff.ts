@@ -29,6 +29,8 @@ export interface FilePatch {
 export interface WorktreeDiff {
   worktree: string;
   files: ChangedFile[];
+  /** Whether the base already has these changes. */
+  isMerged: boolean;
 }
 
 /** False for a pure rename, a mode change and a binary file. */

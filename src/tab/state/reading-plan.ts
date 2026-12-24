@@ -75,7 +75,7 @@ function buildRoute(route: GuideState["routes"][number], files: ReadonlyMap<stri
 }
 
 function buildUnplacedRoute(guide: GuideState, files: ChangedFile[]): ReadingRoute {
-  const { pieces } = findUnplaced(new Guide(guide), { worktree: guide.worktree, files });
+  const { pieces } = findUnplaced(new Guide(guide), { files });
   const byPath = new Map(files.map((file) => [file.path, file]));
   const steps = [...Map.groupBy(pieces, (piece) => piece.file)].map(([path, own]): ReadingStep => {
     return { key: `/${path}`, title: getFileName(path), note: null, stops: buildStops(own, byPath) };

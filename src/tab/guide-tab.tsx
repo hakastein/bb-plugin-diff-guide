@@ -11,20 +11,21 @@ import { useReadingSession, type ReadingSession } from "./state/use-reading-sess
 
 interface GuideTabProps {
   threadId: string | null;
-  /** The guide to open; the latest one of the thread by default. */
+  /** The guide to open; by default the latest one of the thread with something left to read. */
   guideId?: string | undefined;
 }
 
 export function GuideTab({ threadId, guideId }: GuideTabProps) {
   const { data: guides, error } = useThreadGuides(threadId);
   const [chosenId, setChosenId] = useState(guideId);
-  const [latest] = guides ?? [];
+  const latest = guides?.find((guide) => !guide.isFinished);
   if (chosenId === undefined && latest) setChosenId(latest.id); // a guide published later does not replace the open one
   if (chosenId !== undefined) {
     return <LoadedGuide key={chosenId} id={chosenId} guides={guides ?? []} onChoose={setChosenId} />;
   }
   if (error !== null) return <Notice isError>{error}</Notice>;
   if (guides === null) return <Notice>Загрузка…</Notice>;
+  if (guides.length > 0) return <Notice>Непрочитанных гайдов нет. Прошлые гайды покажет агент.</Notice>;
   return <Notice>В этом треде нет гайдов. Попросите агента собрать гайд по диффу.</Notice>;
 }
 

@@ -1,14 +1,14 @@
-import { cliCommand } from "@get-bb/plugin-sdk";
+import { cliCommand, PluginCliError } from "@get-bb/plugin-sdk";
 import { getGuide } from "../application/get-guide";
 import { ROUTE_LINE_LIMIT } from "../domain/route";
 import { guideOption, overviewOption, titleArgument, titleOption } from "./arguments";
 import type { CliDependencies } from "./dependencies";
-import { describeGuide, describeUnplaced } from "./guide-view";
+import { describeGuide, describeListed, describeUnplaced } from "./guide-view";
 import { printYaml } from "./output";
 
 const baseOption = { type: "string", description: "Branch or commit the worktree is compared with" } as const;
 
-export const guideCommands = ({ guides, editor, publisher, selector, locator }: CliDependencies) => ({
+export const guideCommands = ({ guides, editor, publisher, reader, panel, selector, locator }: CliDependencies) => ({
   create: cliCommand({
     summary: "Start a guide and print the changed lines to place",
     description:
@@ -74,20 +74,25 @@ export const guideCommands = ({ guides, editor, publisher, selector, locator }: 
     },
   }),
 
+  open: cliCommand({
+    summary: "Show a guide to the reader in the side panel of the current thread",
+    description:
+      "Any guide can be shown, a read or a merged one too: the tab lists only those with something left to read.",
+    positionals: [{ name: "guide", description: "Guide id from `bb diff-guide list`", required: true }],
+    async run({ positionals }, { threadId }) {
+      const { id } = getGuide(guides, positionals.guide);
+      if (!threadId) throw new PluginCliError("a guide opens in a thread", { code: "no_thread" });
+      if (await panel.open(threadId, id)) return printYaml({ opened: id });
+      throw new PluginCliError("no bb window is open to show the guide", { code: "no_window" });
+    },
+  }),
+
   list: cliCommand({
-    summary: "List guides, the latest first",
+    summary: "List guides, the latest first, with the changed lines the reader has read",
     options: { limit: { type: "integer", min: 1, max: 500, default: 20, description: "How many to print" } },
-    run: ({ options }) =>
-      printYaml(
-        guides.list(options.limit).map(({ id, title, worktree, base, updatedAt, publishedAt }) => ({
-          guide: id,
-          title,
-          worktree,
-          base,
-          updated: updatedAt,
-          published: publishedAt,
-        })),
-      ),
+    async run({ options }, { signal }) {
+      return printYaml((await reader.listLatest(options.limit, signal)).map(describeListed));
+    },
   }),
 
   delete: cliCommand({

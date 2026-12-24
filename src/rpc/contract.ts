@@ -8,6 +8,7 @@ import type { FileMarks } from "../domain/read-lines";
 export interface GuideSummary {
   id: string;
   title: string;
+  isFinished: boolean;
 }
 
 const changedLine = z.templateLiteral([z.enum(["+", "-"]), z.int().positive()]) satisfies z.ZodType<ChangedLine>;
