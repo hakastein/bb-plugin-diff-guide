@@ -78,7 +78,7 @@ export const guideCommands = ({ guides, editor, publisher, reader, selector, loc
     summary: "List guides, the latest first, with the changed lines the reader has read",
     options: { limit: { type: "integer", min: 1, max: 500, default: 20, description: "How many to print" } },
     async run({ options }, { signal }) {
-      return printYaml((await reader.listWithProgress(options.limit, signal)).map(describeListed));
+      return printYaml((await reader.listLatest(options.limit, signal)).map(describeListed));
     },
   }),
 

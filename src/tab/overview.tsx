@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import type { ReadLines } from "../domain/read-lines";
 import { ProgressBar, ReadIcon } from "./components/progress";
+import { UnreadList } from "./components/unread-list";
 import { Diagram } from "./diagram/diagram";
 import { formatFileCount, formatLineCount, formatStepCount } from "./labels";
 import { listStops, type ReadingRoute, type Stop } from "./state/reading-plan";
@@ -34,18 +35,24 @@ export function Overview({ session }: { session: ReadingSession }) {
             <Diagram session={session} onOpenRoute={openRoute} />
           </div>
         ) : null}
-        <ul aria-label="Маршруты" className="mt-8 space-y-1">
-          {routes.map((route, index) => (
-            <li key={`${route.kind}/${route.id}`}>
-              <RouteCard
-                route={route}
-                number={route.kind === "main" ? index + 1 : null}
-                read={read}
-                onOpen={() => openRoute(route)}
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-8">
+          <UnreadList items={routes} isRead={(route) => read.hasAll(listStops(route))}>
+            {(shown) => (
+              <ul aria-label="Маршруты" className="space-y-1">
+                {shown.map((route) => (
+                  <li key={`${route.kind}/${route.id}`}>
+                    <RouteCard
+                      route={route}
+                      number={route.kind === "main" ? routes.indexOf(route) + 1 : null}
+                      read={read}
+                      onOpen={() => openRoute(route)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </UnreadList>
+        </div>
       </div>
     </div>
   );

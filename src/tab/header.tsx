@@ -47,11 +47,12 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
           onChange={(event) => onChoose(event.target.value)}
           className="my-1.5 ml-2 min-w-0 truncate rounded-md border border-input bg-background px-2 text-[13px] text-foreground"
         >
-          {guides.map(({ id, title }) => (
-            <option key={id} value={id}>
-              {title}
-            </option>
-          ))}
+          {guides.filter((guide) => !guide.isFinished).map(renderOption)}
+          {guides.some((guide) => guide.isFinished) ? (
+            <optgroup label="Прочитанные и слитые">
+              {guides.filter((guide) => guide.isFinished).map(renderOption)}
+            </optgroup>
+          ) : null}
         </select>
       ) : null}
       <span className="flex-1" />
@@ -63,5 +64,13 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
         <ProgressBar {...lines} className="hidden w-24 @3xl:block" />
       </span>
     </header>
+  );
+}
+
+function renderOption({ id, title }: GuideSummary) {
+  return (
+    <option key={id} value={id}>
+      {title}
+    </option>
   );
 }

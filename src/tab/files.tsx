@@ -6,6 +6,7 @@ import { FilePath, LineDelta } from "./components/file-info";
 import { Notice } from "./components/notice";
 import { ReadIcon } from "./components/progress";
 import { Split } from "./components/split";
+import { UnreadList } from "./components/unread-list";
 import { WrapButton } from "./components/wrap-button";
 import { DiffView } from "./diff/diff-view";
 import { formatFileCount, getFileName, getFolder } from "./labels";
@@ -60,22 +61,28 @@ interface FileListProps {
 }
 
 function FileList({ files, current, read, onOpen }: FileListProps) {
-  return [...Map.groupBy(files, ({ file }) => getFolder(file.path))].map(([folder, own]) => (
-    <section key={folder} className="mb-3">
-      <h3 title={folder} className="truncate px-2 py-1 font-mono text-[13px] leading-5 text-subtle-foreground">
-        {folder || "/"}
-      </h3>
-      {own.map((item) => (
-        <FileItem
-          key={item.file.path}
-          item={item}
-          isCurrent={item === current}
-          read={read}
-          onOpen={() => onOpen(item.file.path)}
-        />
-      ))}
-    </section>
-  ));
+  return (
+    <UnreadList items={files} isRead={(item) => read.hasAll([item])} current={current}>
+      {(shown) =>
+        [...Map.groupBy(shown, ({ file }) => getFolder(file.path))].map(([folder, own]) => (
+          <section key={folder} className="mb-3">
+            <h3 title={folder} className="truncate px-2 py-1 font-mono text-[13px] leading-5 text-subtle-foreground">
+              {folder || "/"}
+            </h3>
+            {own.map((item) => (
+              <FileItem
+                key={item.file.path}
+                item={item}
+                isCurrent={item === current}
+                read={read}
+                onOpen={() => onOpen(item.file.path)}
+              />
+            ))}
+          </section>
+        ))
+      }
+    </UnreadList>
+  );
 }
 
 interface FileItemProps {

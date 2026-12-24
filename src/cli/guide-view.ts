@@ -29,7 +29,9 @@ export function describeListed({ guide, progress }: GuideProgress) {
     base: guide.base,
     updated: guide.updatedAt,
     published: guide.publishedAt,
-    ...("problem" in progress ? progress : { read_lines: progress.read, changed_lines: progress.total }),
+    ...("problem" in progress
+      ? progress
+      : { merged: progress.isMerged, read_lines: progress.read, changed_lines: progress.total }),
   };
 }
 

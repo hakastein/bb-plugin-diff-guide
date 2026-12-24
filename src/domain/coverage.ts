@@ -16,7 +16,7 @@ export function countChangedLines(pieces: readonly Piece[], diff: WorktreeDiff):
     .reduce((sum, { file, own }) => sum + (file ? collectLines(file, own).size : 0), 0);
 }
 
-export function findUnplaced(guide: Guide, diff: WorktreeDiff): Unplaced {
+export function findUnplaced(guide: Guide, diff: Pick<WorktreeDiff, "files">): Unplaced {
   const placed = Map.groupBy(listPieces(guide), (piece) => piece.file);
   const files = diff.files.map((file) => findUnplacedInFile(file, placed.get(file.path) ?? []));
   return { lines: files.reduce((sum, { lines }) => sum + lines, 0), pieces: files.flatMap(({ pieces }) => pieces) };

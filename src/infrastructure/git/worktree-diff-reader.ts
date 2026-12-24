@@ -8,7 +8,9 @@ const MAX_PATCH_LENGTH = 4_000_000;
 
 export async function readWorktreeDiff(path: string, base: string, signal?: AbortSignal): Promise<WorktreeDiff> {
   const worktree = await Worktree.open(path, base, signal);
-  return { worktree: worktree.root, files: parseFullPatch(await worktree.readFullPatch()) };
+  const files = parseFullPatch(await worktree.readFullPatch());
+  const paths = files.flatMap(({ path, oldPath }) => (oldPath === null ? [path] : [oldPath, path]));
+  return { worktree: worktree.root, files, isMerged: await worktree.isSquashed(paths) };
 }
 
 /** Reads one changed file; a renamed one is found by both of its names. */

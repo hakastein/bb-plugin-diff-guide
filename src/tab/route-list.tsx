@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { ReadIcon } from "./components/progress";
+import { UnreadList } from "./components/unread-list";
 import { listStops, type Place, type ReadingRoute, type ReadingStep, type Stop } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
@@ -13,15 +14,22 @@ interface RouteListProps {
 }
 
 export function RouteList({ session, current, onOpenStop }: RouteListProps) {
-  return session.plan.routes.map((route) => (
-    <RouteItem
-      key={`${route.kind}/${route.id}`}
-      session={session}
-      route={route}
-      current={current}
-      onOpenStop={onOpenStop}
-    />
-  ));
+  const { plan, read } = session;
+  return (
+    <UnreadList items={plan.routes} isRead={(route) => read.hasAll(listStops(route))} current={current.route}>
+      {(routes) =>
+        routes.map((route) => (
+          <RouteItem
+            key={`${route.kind}/${route.id}`}
+            session={session}
+            route={route}
+            current={current}
+            onOpenStop={onOpenStop}
+          />
+        ))
+      }
+    </UnreadList>
+  );
 }
 
 function RouteItem({ session, route, current, onOpenStop }: RouteListProps & { route: ReadingRoute }) {

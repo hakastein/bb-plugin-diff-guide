@@ -1,11 +1,14 @@
 import { experimental_PluginRpcRefusal as Refusal, type BbPluginApi } from "@get-bb/plugin-sdk";
-import type { GuideReader } from "../application/guide-reader";
+import { isFinished, type GuideReader } from "../application/guide-reader";
 import { GuideError } from "../domain/guide-error";
 import { tabContract } from "./contract";
 
 export function registerRpc(bb: Pick<BbPluginApi, "rpc">, reader: GuideReader): void {
   bb.rpc.register(tabContract, {
-    listGuides: ({ threadId }) => reader.list(threadId).map(({ id, title }) => ({ id, title })),
+    async listGuides({ threadId }) {
+      const guides = await reader.listInThread(threadId);
+      return guides.map(({ guide: { id, title }, progress }) => ({ id, title, isFinished: isFinished(progress) }));
+    },
     openGuide: ({ id }) => refuseGuideErrors(() => reader.open(id)),
     readPatch: ({ id, ...file }) => refuseGuideErrors(() => reader.readPatch(id, file)),
     markLines: ({ id, marks, isRead }) =>
