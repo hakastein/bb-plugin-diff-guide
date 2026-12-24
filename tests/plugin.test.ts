@@ -13,7 +13,6 @@ import { createObjectDirectory, numbered, Repo } from "./infrastructure/repo";
 
 /** The plugin as the agent and the tab of one thread call it; commands run in the root of the repository. */
 function openPlugin(repo: Repo) {
-  const windows: unknown[] = [];
   const machine = experimental_createHostEntryHarness(hostEntry, {
     experimental_paths: { dataDir: createObjectDirectory(), tempDir: tmpdir() },
   });
@@ -22,7 +21,6 @@ function openPlugin(repo: Repo) {
     sdk: {
       threads: {
         get: async () => ({ environmentId: "env_1" }),
-        open: async (target: unknown) => ({ delivered: windows.push(target) }),
       },
       environments: { get: async () => ({ hostId: "host_1" }) },
     } as never,
@@ -34,7 +32,6 @@ function openPlugin(repo: Repo) {
     await machine.experimental_dispose();
   });
   return {
-    windows,
     run: (...args: string[]) => harness.behavior.runCli(args, { cwd: repo.root, threadId: "thr_1" }),
     call: (method: string, input: unknown) => harness.behavior.callRpc(method, input),
   };
@@ -43,7 +40,7 @@ function openPlugin(repo: Repo) {
 it("writes a guide with commands and reads it in the tab", async () => {
   const repo = new Repo({ "a.ts": numbered(10) });
   repo.write({ "a.ts": numbered(11) });
-  const { run, call, windows } = openPlugin(repo);
+  const { run, call } = openPlugin(repo);
 
   await run("create", "Guide", "--base", "main", "--overview", "Overview");
   await run("route", "create", "read", "Reading");
@@ -54,8 +51,8 @@ it("writes a guide with commands and reads it in the tab", async () => {
 
   const [guide] = (await call("listGuides", { threadId: "thr_1" })) as GuideSummary[];
   const { files } = (await call("openGuide", { id: guide?.id })) as OpenGuide;
-  await run("open", guide?.id ?? "");
-  expect(windows).toMatchObject([{ threadId: "thr_1", file: { path: `${guide?.id}.diffguide` } }]);
+  expect(parse(published.stdout ?? "")).toMatchObject({ link: `::diff-guide{id="${guide?.id}"}` });
+  expect(await call("readTitle", { id: guide?.id })).toBe("Guide");
   const marks = [{ file: "a.ts", version: files[0]?.version, lines: ["+11"] }];
   await call("markLines", { id: guide?.id, marks, isRead: true });
   expect(await call("openGuide", { id: guide?.id })).toMatchObject({ guide: { title: "Guide" }, read: marks });

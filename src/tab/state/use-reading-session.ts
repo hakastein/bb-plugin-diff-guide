@@ -1,7 +1,15 @@
 import { useMemo, useState } from "react";
 import type { OpenGuide } from "../../application/guide-reader";
 import type { ReadLines } from "../../domain/read-lines";
-import { buildReadingPlan, createBookmark, findPosition, type ReadingPlan, type Stop } from "./reading-plan";
+import {
+  buildReadingPlan,
+  createBookmark,
+  findNext,
+  findPosition,
+  type Place,
+  type ReadingPlan,
+  type Stop,
+} from "./reading-plan";
 import { useReadLines, type MarkLines } from "./use-read-lines";
 
 export type Section = "overview" | "routes" | "files";
@@ -17,7 +25,9 @@ export interface ReadingSession {
   position: number;
   openStop(stop: Stop): void;
   previous(): void;
-  /** Marks the current stop as read and opens the next one; after the last one, the overview. */
+  /** The place `next` opens; null when nothing is left to read. */
+  following: Place | null;
+  /** Marks the current stop as read and opens the next unread one; when nothing is left, the overview. */
   next(): void;
   filePath: string | null;
   openFile(path: string): void;
@@ -43,6 +53,8 @@ export function useReadingSession(opened: OpenGuide, reload: () => void): Readin
   const position = findPosition(plan.places, bookmark);
   const setPosition = (next: number) => setBookmark(createBookmark(plan.places, next));
 
+  const following = findNext(plan.places, position, read);
+
   return {
     plan,
     read,
@@ -54,12 +66,13 @@ export function useReadingSession(opened: OpenGuide, reload: () => void): Readin
       setPosition(plan.places.findIndex((place) => place.stop === stop));
       show("routes");
     },
+    following: following === null ? null : (plan.places[following] ?? null),
     previous: () => setPosition(Math.max(0, position - 1)),
     next() {
       const current = plan.places[position];
       if (current && !read.hasAll([current.stop])) mark([current.stop], true);
-      if (position + 1 < plan.places.length) setPosition(position + 1);
-      else show("overview");
+      if (following === null) show("overview");
+      else setPosition(following);
     },
     filePath,
     openFile(path) {

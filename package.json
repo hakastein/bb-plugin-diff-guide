@@ -23,7 +23,7 @@
     "name": "Diff Guide",
     "description": "Guides that walk a person through the code of a branch.",
     "branding": {
-      "icon": "GitCompare"
+      "icon": "FileDiff"
     },
     "server": "./server.ts",
     "host": "./host.ts",

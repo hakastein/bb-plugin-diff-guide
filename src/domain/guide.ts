@@ -85,6 +85,10 @@ export class Guide {
     return { hostId, worktree, base };
   }
 
+  get title(): string {
+    return this.details.title;
+  }
+
   get publishedAt(): string | null {
     return this.details.publishedAt;
   }

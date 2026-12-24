@@ -9,6 +9,7 @@ export function registerRpc(bb: Pick<BbPluginApi, "rpc">, reader: GuideReader): 
       const guides = await reader.listInThread(threadId);
       return guides.map(({ guide: { id, title }, progress }) => ({ id, title, isFinished: isFinished(progress) }));
     },
+    readTitle: ({ id }) => refuseGuideErrors(() => reader.readTitle(id)),
     openGuide: ({ id }) => refuseGuideErrors(() => reader.open(id)),
     readVersion: ({ id }) => refuseGuideErrors(() => reader.readVersion(id)),
     readPatch: ({ id, version }) => refuseGuideErrors(() => reader.readPatch(id, version)),

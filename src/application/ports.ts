@@ -47,12 +47,6 @@ export interface PublicationNotifier {
   notifyPublished(guide: Guide): void;
 }
 
-/** Where the reader sees guides. */
-export interface ReaderPanel {
-  /** False when no bb window is open to show it. */
-  open(threadId: string, guideId: string): Promise<boolean>;
-}
-
 export interface Clock {
   now(): Date;
 }

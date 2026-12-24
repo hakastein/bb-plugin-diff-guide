@@ -53,6 +53,10 @@ export class GuideReader {
     return this.addProgress(this.guides.list(limit), signal);
   }
 
+  readTitle(id: string): string {
+    return getGuide(this.guides, id).title;
+  }
+
   /** Moves the steps and the marks of the reader to the code as it is now. */
   async open(id: string): Promise<OpenGuide> {
     const { source, pieces } = getGuide(this.guides, id);
