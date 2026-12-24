@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
@@ -26,31 +26,42 @@ export function Routes({ session }: { session: ReadingSession }) {
   };
   return (
     <Split
+      id="routes"
       label="Маршруты"
-      current={step.key}
       barTitle={route.title}
       barCount={`${route.steps.indexOf(step) + 1} из ${route.steps.length}`}
       isListOpen={isListOpen}
       onToggleList={() => setListOpen(!isListOpen)}
       list={<RouteList session={session} current={place} onOpenStop={openStop} />}
     >
-      <div className="shrink-0 border-b border-border-seam px-4 pt-3 pb-2">
-        <StepHeader session={session} place={place} />
-        {step.note ? <p className="max-w-3xl pb-1 text-[14px] leading-5 text-foreground">{step.note}</p> : null}
-        <div className="flex min-h-8 items-center gap-3">
-          <StopTabs step={step} current={stop} read={session.read} onOpen={openStop} />
-          <WrapButton {...session} />
-        </div>
-      </div>
-      <DiffView key={stop.file.path} session={session} file={stop.file} place={place} />
+      {(listButton) => (
+        <>
+          <div className="shrink-0 border-b border-border-seam px-4 pt-3 pb-2">
+            <StepHeader session={session} place={place} listButton={listButton} />
+            {step.note ? <p className="max-w-3xl pb-1 text-[14px] leading-5 text-foreground">{step.note}</p> : null}
+            <div className="flex min-h-8 items-center gap-3">
+              <StopTabs step={step} current={stop} read={session.read} onOpen={openStop} />
+              <WrapButton {...session} />
+            </div>
+          </div>
+          <DiffView key={stop.file.path} session={session} file={stop.file} place={place} />
+        </>
+      )}
     </Split>
   );
 }
 
-function StepHeader({ session, place }: { session: ReadingSession; place: Place }) {
+interface StepHeaderProps {
+  session: ReadingSession;
+  place: Place;
+  listButton: ReactNode;
+}
+
+function StepHeader({ session, place, listButton }: StepHeaderProps) {
   const { position, following, previous, next } = session;
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-center gap-3">
+      {listButton}
       <h2
         title={place.step.title}
         className="min-w-0 flex-1 truncate text-[16px] leading-8 font-medium text-foreground"

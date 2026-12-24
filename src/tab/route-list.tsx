@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
@@ -24,20 +24,26 @@ interface RouteListProps {
 
 export function RouteList({ session, current, onOpenStop }: RouteListProps) {
   const { plan, read } = session;
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroller.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [current.step.key]);
   return (
-    <UnreadList items={plan.routes} isRead={(route) => read.hasAll(listStops(route))} current={current.route}>
-      {(routes) =>
-        routes.map((route) => (
-          <RouteItem
-            key={`${route.kind}/${route.id}`}
-            session={session}
-            route={route}
-            current={current}
-            onOpenStop={onOpenStop}
-          />
-        ))
-      }
-    </UnreadList>
+    <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-2">
+      <UnreadList items={plan.routes} isRead={(route) => read.hasAll(listStops(route))} current={current.route}>
+        {(routes) =>
+          routes.map((route) => (
+            <RouteItem
+              key={`${route.kind}/${route.id}`}
+              session={session}
+              route={route}
+              current={current}
+              onOpenStop={onOpenStop}
+            />
+          ))
+        }
+      </UnreadList>
+    </div>
   );
 }
 
