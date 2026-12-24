@@ -38,7 +38,9 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the routes. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read and opens the next unread place. **Файлы** lists every changed file with its unread lines.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the routes. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read and opens the next unread place. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+
+Drag the edge of a list to change its width; the button at the top left of the code hides the list and brings it back.
 
 The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
 

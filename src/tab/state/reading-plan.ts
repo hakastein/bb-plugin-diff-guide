@@ -1,3 +1,4 @@
+import { prepareFileTreeInput } from "@pierre/trees/input";
 import type { OpenGuide } from "../../application/guide-reader";
 import { findUnplaced } from "../../domain/coverage";
 import type { ChangedFile } from "../../domain/diff";
@@ -36,6 +37,7 @@ export interface Place {
 /** A guide laid over the current diff. */
 export interface ReadingPlan {
   guide: GuideState;
+  /** Changed files from the top of the folder tree to its bottom. */
   files: FileLines[];
   /** Short names of the changed files by path. */
   fileNames: ReadonlyMap<string, string>;
@@ -54,7 +56,10 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
   );
   return {
     guide,
-    files: files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }])),
+    files: prepareFileTreeInput([...byPath.keys()]).paths.flatMap((path) => {
+      const file = byPath.get(path);
+      return file ? [selectFileLines(file, [{ file: path, lines: null }])] : [];
+    }),
     fileNames: nameFiles([...byPath.keys()]),
     routes,
     places: routes.flatMap((route) =>

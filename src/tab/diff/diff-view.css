@@ -11,8 +11,7 @@
   opacity: 0.42;
 }
 
-/* Lines that are already read. */
-:is([data-line], [data-column-number])[data-read] {
+[data-focused] :is([data-line], [data-column-number])[data-read] {
   opacity: 0.62;
 }
 

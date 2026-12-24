@@ -37,6 +37,12 @@ it("stops at every place of a step in the author's order", () => {
   ]);
 });
 
+it("lists the changed files as the tree shows them: folders first", () => {
+  const { files } = planOf([newFile("README.md", 1), newFile("src/b.ts", 1), newFile("src/a/c.ts", 1)]);
+
+  expect(files.map(({ file }) => file.path)).toEqual(["src/a/c.ts", "src/b.ts", "README.md"]);
+});
+
 it("ends with the changes no step contains", () => {
   const files = [newFile("src/a.ts", 3), changedFile("logo.png", { binary: true })];
   const { routes } = planOf(files, [newLines("src/a.ts", 1, 2)]);
