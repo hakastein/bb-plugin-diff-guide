@@ -1,7 +1,16 @@
-import type { Clock, DiffReader, GuideRepository, IdGenerator, ReadMarkRepository } from "../../src/application/ports";
+import type {
+  Clock,
+  DiffReader,
+  GuideRepository,
+  IdGenerator,
+  ReadMarkRepository,
+  VersionReader,
+} from "../../src/application/ports";
 import type { WorktreeDiff } from "../../src/domain/diff";
 import { Guide, type DiffSource, type GuideDetails, type GuideState } from "../../src/domain/guide";
-import type { FileMarks } from "../../src/domain/read-lines";
+import type { FileEdits } from "../../src/domain/line-edits";
+import type { FileMarks, SavedMarks } from "../../src/domain/read-lines";
+import type { VersionChange } from "../../src/domain/version-edits";
 import { NOW } from "../builders";
 
 /** Keeps states, so an unsaved change to a guide stays invisible to the next reader. */
@@ -35,13 +44,41 @@ export class InMemoryGuideRepository implements GuideRepository {
   }
 }
 
-/** Holds the marks it is given for every worktree. */
-export class FixedReadMarks implements ReadMarkRepository {
-  constructor(private readonly marks: FileMarks[]) {}
+/** Marks of one worktree. */
+export class InMemoryReadMarks implements ReadMarkRepository {
+  constructor(private marks: SavedMarks[]) {}
 
-  list = () => this.marks;
-  add = () => {};
-  remove = () => {};
+  list(): SavedMarks[] {
+    return this.marks;
+  }
+
+  replace(_: unknown, paths: readonly string[], marks: readonly SavedMarks[]): void {
+    this.marks = [...this.marks.filter(({ file }) => !paths.includes(file)), ...marks];
+  }
+
+  add(_: unknown, marks: readonly FileMarks[]): void {
+    for (const { file, version, lines } of marks) {
+      const saved = this.marks.find((other) => other.file === file) ?? { file, version, lines: [], edited: [] };
+      this.replace(_, [file], [{ ...saved, lines: [...new Set([...saved.lines, ...lines])] }]);
+    }
+  }
+
+  remove(): void {
+    throw new Error("not used");
+  }
+}
+
+/** Knows the edits it is given, by `from..to`. */
+export class FakeVersionReader implements VersionReader {
+  constructor(private readonly edits: Record<string, FileEdits> = {}) {}
+
+  async readPatch(): Promise<string> {
+    throw new Error("not used");
+  }
+
+  async readEdits(_: unknown, changes: readonly VersionChange[]): Promise<(FileEdits | null)[]> {
+    return changes.map(({ from, to }) => this.edits[`${from}..${to}`] ?? null);
+  }
 }
 
 /** Answers with `diff`; `sources` lists what was asked for. */

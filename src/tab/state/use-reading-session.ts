@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { OpenGuide } from "../../application/guide-reader";
 import type { ReadLines } from "../../domain/read-lines";
-import { buildReadingPlan, type ReadingPlan, type Stop } from "./reading-plan";
+import { buildReadingPlan, createBookmark, findPosition, type ReadingPlan, type Stop } from "./reading-plan";
 import { useReadLines, type MarkLines } from "./use-read-lines";
 
 export type Section = "overview" | "routes" | "files";
@@ -29,10 +29,19 @@ export function useReadingSession(opened: OpenGuide, reload: () => void): Readin
   const plan = useMemo(() => buildReadingPlan(opened), [opened]);
   const { read, mark } = useReadLines(opened.guide.id, opened.read, reload);
   const [section, show] = useState<Section>("overview");
-  const [wanted, setPosition] = useState(() => plan.places.findIndex(({ stop }) => !read.hasAll([stop])));
+  const [bookmark, setBookmark] = useState(() =>
+    createBookmark(
+      plan.places,
+      Math.max(
+        0,
+        plan.places.findIndex(({ stop }) => !read.hasAll([stop])),
+      ),
+    ),
+  );
   const [filePath, setFilePath] = useState(() => plan.files.find((item) => !read.hasAll([item]))?.file.path ?? null);
   const [isWrapped, setWrapped] = useState(true);
-  const position = Math.max(0, Math.min(wanted, plan.places.length - 1));
+  const position = findPosition(plan.places, bookmark);
+  const setPosition = (next: number) => setBookmark(createBookmark(plan.places, next));
 
   return {
     plan,

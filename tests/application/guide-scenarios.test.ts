@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { GuideDiffs } from "../../src/application/guide-diffs";
+import { CodeReader } from "../../src/application/code-reader";
 import { GuideEditor } from "../../src/application/guide-editor";
 import { GuidePublisher } from "../../src/application/guide-publisher";
 import type { Guide } from "../../src/domain/guide";
 import { diffOf, newFile } from "../builders";
-import { FakeClock, FakeDiffReader, InMemoryGuideRepository, SequentialIds } from "./fakes";
+import { FakeClock, FakeDiffReader, FakeVersionReader, InMemoryGuideRepository, SequentialIds } from "./fakes";
 
 const draft = {
   hostId: "host",
@@ -27,9 +27,12 @@ beforeEach(() => {
   const clock = new FakeClock();
   published = [];
   const notifier = { notifyPublished: (guide: Guide) => published.push(guide.id) };
-  const diffs = new GuideDiffs(reader);
-  editor = new GuideEditor(guides, diffs, clock, new SequentialIds());
-  publisher = new GuidePublisher(guides, diffs, clock, notifier);
+  const versions = new FakeVersionReader({
+    "1..2": { old: [], new: [{ start: 1, count: 0, newStart: 1, newCount: 2 }] },
+  });
+  const code = new CodeReader(reader, versions);
+  editor = new GuideEditor(guides, code, clock, new SequentialIds());
+  publisher = new GuidePublisher(guides, code, clock, notifier);
 });
 
 async function createGuideWithRoute(): Promise<string> {
@@ -46,7 +49,7 @@ describe("writing a guide", () => {
     expect(unplaced.lines).toBe(10);
   });
 
-  it("reports how much a step adds without reading the diff again", async () => {
+  it("reports how much a step adds", async () => {
     const id = await createGuideWithRoute();
     await editor.addStep(id, "r", { title: "One", pieces: ["a.ts:1-6"] });
 
@@ -57,7 +60,18 @@ describe("writing a guide", () => {
       routeLines: 8,
       unplacedLines: 2,
     });
-    expect(reader.sources).toHaveLength(1);
+  });
+
+  it("counts earlier steps where their code is now", async () => {
+    const id = await createGuideWithRoute();
+    await editor.addStep(id, "r", { title: "One", pieces: ["a.ts:1-6"] });
+    reader.diff = diffOf({ ...newFile("a.ts", 12), version: "2" });
+
+    expect(await editor.addStep(id, "r", { title: "Two", pieces: ["a.ts:1-2"] })).toMatchObject({
+      stepLines: 2,
+      routeLines: 8,
+      unplacedLines: 4,
+    });
   });
 
   it("keeps every step when they are added at the same time", async () => {
@@ -120,11 +134,18 @@ describe("publishing a guide", () => {
   it("compares with the code as it is now", async () => {
     const id = await createGuideWithRoute();
     await editor.addStep(id, "r", { title: "Step", pieces: ["a.ts:1-10"] });
-    reader.diff = diffOf(newFile("a.ts", 12));
+    reader.diff = diffOf({ ...newFile("a.ts", 12), version: "2" });
 
     expect((await publisher.findUnplaced(id)).lines).toBe(2);
-    await expect(publisher.publish(id)).rejects.toThrow("the guide is not ready:\nnot placed: a.ts:11-12");
+    await expect(publisher.publish(id)).rejects.toThrow("the guide is not ready:\nnot placed: a.ts:1-2");
     expect(guides.find(id)?.toState().publishedAt).toBeNull();
     expect(published).toEqual([]);
+
+    await editor.addStep(id, "r", { title: "Start", pieces: ["a.ts:1-2"] });
+    await publisher.publish(id);
+    expect(guides.find(id)?.pieces).toMatchObject([
+      { version: "2", lines: { from: 3, to: 12 } },
+      { version: "2", lines: { from: 1, to: 2 } },
+    ]);
   });
 });

@@ -1,5 +1,13 @@
 export type GuideErrorCode =
-  "not_found" | "already_exists" | "invalid_text" | "invalid_id" | "invalid_piece" | "invalid_order" | "incomplete";
+  | "not_found"
+  | "already_exists"
+  | "invalid_text"
+  | "invalid_id"
+  | "invalid_piece"
+  | "invalid_order"
+  | "incomplete"
+  | "code_unavailable"
+  | "outdated";
 
 /** A rule of the domain that the caller broke, in words they can act on. */
 export class GuideError extends Error {

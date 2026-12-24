@@ -1,7 +1,7 @@
 import { findFile, type WorktreeDiff } from "./diff";
 import { GuideError } from "./guide-error";
 import { formatRange } from "./line-range";
-import { findPieceProblem, type Piece } from "./piece";
+import { findPieceProblem, type Piece, type PlacedPiece } from "./piece";
 
 const WITH_LINES = /^(?<file>.+?):(?<old>old:)?(?<ranges>\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)$/;
 
@@ -9,11 +9,11 @@ const WITH_LINES = /^(?<file>.+?):(?<old>old:)?(?<ranges>\d+(?:-\d+)?(?:,\d+(?:-
  * Reads `src/a.ts` as a whole file, `src/a.ts:10-42,50` as new lines and
  * `src/a.ts:old:8-9` as removed ones. Reports the problems of all pieces at once.
  */
-export function parsePieces(texts: readonly string[], diff: WorktreeDiff): Piece[] {
+export function parsePieces(texts: readonly string[], diff: WorktreeDiff): PlacedPiece[] {
   const pieces = texts.flatMap((text) => parsePiece(text, diff));
   const problems = pieces.flatMap((piece) => findPieceProblem(piece, findFile(diff, piece.file)) ?? []);
   if (problems.length > 0) throw new GuideError("invalid_piece", [...new Set(problems)].join("\n"));
-  return pieces;
+  return pieces.map((piece) => ({ ...piece, version: findFile(diff, piece.file)?.version ?? "" }));
 }
 
 function parsePiece(text: string, diff: WorktreeDiff): Piece[] {

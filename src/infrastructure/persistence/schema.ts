@@ -66,6 +66,8 @@ export const pieces = sqliteTable(
     side: text({ enum: ["new", "old"] }),
     fromLine: integer(),
     toLine: integer(),
+    /** Version of the file the lines are numbered in; empty when it is unknown. */
+    version: text().notNull().default(""),
   },
   (table) => [
     primaryKey({ columns: [table.guideId, table.routeId, table.stepNumber, table.position] }),
@@ -137,6 +139,25 @@ export const readLines = sqliteTable(
   ],
 );
 
+/** Lines that were edited after the reader had started the file. */
+export const editedLines = sqliteTable(
+  "edited_lines",
+  {
+    hostId: text().notNull(),
+    worktree: text().notNull(),
+    path: text().notNull(),
+    side: text({ enum: ["new", "old"] }).notNull(),
+    line: integer().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.hostId, table.worktree, table.path, table.side, table.line] }),
+    foreignKey({
+      columns: [table.hostId, table.worktree, table.path],
+      foreignColumns: [readFiles.hostId, readFiles.worktree, readFiles.path],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const guideRelations = relations(guides, ({ many }) => ({
   routes: many(routes),
   nodes: many(nodes),
@@ -168,11 +189,21 @@ export const edgeRelations = relations(edges, ({ one }) => ({
   guide: one(guides, { fields: [edges.guideId], references: [guides.id] }),
 }));
 
-export const readFileRelations = relations(readFiles, ({ many }) => ({ lines: many(readLines) }));
+export const readFileRelations = relations(readFiles, ({ many }) => ({
+  lines: many(readLines),
+  edited: many(editedLines),
+}));
 
 export const readLineRelations = relations(readLines, ({ one }) => ({
   file: one(readFiles, {
     fields: [readLines.hostId, readLines.worktree, readLines.path],
+    references: [readFiles.hostId, readFiles.worktree, readFiles.path],
+  }),
+}));
+
+export const editedLineRelations = relations(editedLines, ({ one }) => ({
+  file: one(readFiles, {
+    fields: [editedLines.hostId, editedLines.worktree, editedLines.path],
     references: [readFiles.hostId, readFiles.worktree, readFiles.path],
   }),
 }));

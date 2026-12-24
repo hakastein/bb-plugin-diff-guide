@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import type { ChangedFile } from "../../src/domain/diff";
-import type { Piece } from "../../src/domain/piece";
-import { buildReadingPlan, groupByFile } from "../../src/tab/state/reading-plan";
+import type { PlacedPiece } from "../../src/domain/piece";
+import { buildReadingPlan, createBookmark, findPosition, groupByFile } from "../../src/tab/state/reading-plan";
 import { changedFile, createGuide, newFile, newLines, oldLines, wholeFile } from "../builders";
 
 /** A plan of a guide with one route; each argument is the code of a step. */
-function planOf(files: ChangedFile[], ...steps: Piece[][]) {
+function planOf(files: ChangedFile[], ...steps: PlacedPiece[][]) {
   const guide = createGuide();
   guide.addRoute({ id: "r", title: "Route", kind: "main" });
   for (const [index, pieces] of steps.entries()) guide.route("r").addStep({ title: `Step ${index + 1}`, pieces });
@@ -62,4 +62,23 @@ it("groups neighbouring steps in one file and keeps their order", () => {
     [null, ["r/3"]],
     ["a.ts", ["r/4"]],
   ]);
+});
+
+it("finds the reader's place in an updated guide", () => {
+  const file = newFile("a.ts", 100);
+  const { places } = planOf(
+    [file],
+    [wholeFile("a.ts")],
+    [newLines("a.ts", 1, 2), newLines("a.ts", 50, 60)],
+    [newLines("a.ts", 3, 9)],
+  );
+  const second = createBookmark(places, 2);
+  const last = createBookmark(places, 3);
+  const updated = planOf([file], [newLines("a.ts", 1, 2)], [newLines("a.ts", 1, 2)]).places;
+
+  expect([second, last].map((bookmark) => findPosition(places, bookmark))).toEqual([2, 3]);
+  expect(updated.map(({ step }) => step.key)).toEqual(["r/1", "r/2", "/a.ts"]);
+  expect(findPosition(updated, second)).toBe(1);
+  expect(findPosition(updated, last)).toBe(2);
+  expect(findPosition([], last)).toBe(0);
 });

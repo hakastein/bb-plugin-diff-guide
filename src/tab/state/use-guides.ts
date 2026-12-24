@@ -16,11 +16,9 @@ export function useThreadGuides(threadId: string | null): Request<GuideSummary[]
   return request;
 }
 
-/** A guide with the diff as it is now; reads both again when a guide is published. */
+/** A guide with the diff as it was when the guide was opened or reloaded. */
 export function useOpenGuide(id: string): Request<OpenGuide> {
   const rpc = useRpc<typeof tabContract>();
   const load = useCallback(() => rpc.call("openGuide", { id }), [rpc, id]);
-  const request = useRequest(load);
-  useRealtime(PUBLISHED_CHANNEL, request.reload);
-  return request;
+  return useRequest(load);
 }

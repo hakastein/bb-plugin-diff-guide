@@ -5,7 +5,7 @@ import { experimental_useCodeTheme as useCodeTheme } from "@get-bb/plugin-sdk/ap
 import { hasChangedLines, type ChangedFile } from "../../domain/diff";
 import type { ChangedLine } from "../../domain/piece";
 import { Notice } from "../components/notice";
-import { describeUnchangedFile } from "../labels";
+import { describeError, describeUnchangedFile } from "../labels";
 import type { Place, Stop } from "../state/reading-plan";
 import { getDiffKey, useFileDiff } from "../state/use-file-diff";
 import type { ReadingSession } from "../state/use-reading-session";
@@ -47,7 +47,7 @@ export function DiffView(props: DiffViewProps) {
 
 function LoadedDiff(props: DiffViewProps) {
   const { data, error } = useFileDiff(props.session.plan.guide.id, props.file);
-  if (error !== null) return <Notice isError>{error}</Notice>;
+  if (error !== null) return <Notice isError>{describeError(error)}</Notice>;
   if (data === null) return <Notice>Загрузка…</Notice>;
   return <DiffPane {...props} diff={data} />;
 }
@@ -64,13 +64,16 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
   const step = useMemo(() => place && highlight(ownStops), [place, ownStops]);
   const stop = place?.stop ?? null;
 
-  const target = useMemo(() => stop && findStart(file.path, stop), [file.path, stop]);
+  const start = stop && findStart(stop);
+  const lineNumber = start?.lineNumber;
+  const side = start?.side;
   /** The viewer drops a request to scroll that comes before its first render. */
   const [isRendered, setRendered] = useState(false);
   useEffect(() => {
-    if (target === null || !isRendered) return;
-    view.current?.scrollTo({ type: "line", ...target, align: "start", offset: SCROLL_MARGIN, behavior: "instant" });
-  }, [target, isRendered]);
+    if (lineNumber === undefined || side === undefined || !isRendered) return;
+    const line = { type: "line", id: file.path, lineNumber, side } as const;
+    view.current?.scrollTo({ ...line, align: "start", offset: SCROLL_MARGIN, behavior: "instant" });
+  }, [file.path, lineNumber, side, isRendered]);
 
   const options = useMemo((): CodeViewReactOptions<undefined, undefined> => {
     /** Marks the changed block around a line; in a step, only the part that belongs to the clicked stop. */
@@ -117,16 +120,15 @@ function highlight(stops: readonly Stop[]): Highlight {
 }
 
 interface LineTarget {
-  id: string;
   lineNumber: number;
   side: "additions" | "deletions";
 }
 
 /** The first line of a stop; a whole file starts with its first change. */
-function findStart(path: string, { pieces, lines }: Stop): LineTarget | null {
+function findStart({ pieces, lines }: Stop): LineTarget | null {
   const range = pieces[0]?.lines;
-  if (range) return { id: path, lineNumber: range.from, side: range.side === "new" ? "additions" : "deletions" };
+  if (range) return { lineNumber: range.from, side: range.side === "new" ? "additions" : "deletions" };
   const [first] = lines;
   if (first === undefined) return null;
-  return { id: path, lineNumber: Number(first.slice(1)), side: first.startsWith("+") ? "additions" : "deletions" };
+  return { lineNumber: Number(first.slice(1)), side: first.startsWith("+") ? "additions" : "deletions" };
 }

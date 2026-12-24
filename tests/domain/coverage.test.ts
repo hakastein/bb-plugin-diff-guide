@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { countChangedLines, findUnplaced } from "../../src/domain/coverage";
 import type { WorktreeDiff } from "../../src/domain/diff";
-import type { Piece } from "../../src/domain/piece";
+import type { PlacedPiece } from "../../src/domain/piece";
 import { formatPieces } from "../../src/domain/piece-notation";
 import { changedFile, createGuide, diffOf, newFile, newLines, oldLines, wholeFile } from "../builders";
 
-function unplacedAfter(diff: WorktreeDiff, ...pieces: Piece[]) {
+function unplacedAfter(diff: WorktreeDiff, ...pieces: PlacedPiece[]) {
   const guide = createGuide();
   guide.addRoute({ id: "r", title: "Route", kind: "main" });
   if (pieces.length > 0) guide.route("r").addStep({ title: "Step", pieces });

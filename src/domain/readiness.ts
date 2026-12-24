@@ -16,12 +16,11 @@ export function findProblems(guide: Guide, diff: WorktreeDiff): string[] {
 
 function findRouteProblems(route: Route, diff: WorktreeDiff): string[] {
   if (route.steps.length === 0) return [`route ${route.id} has no steps`];
-  const problems = route.steps.flatMap((step) =>
-    step.pieces.flatMap((piece) => {
-      const problem = findPieceProblem(piece, findFile(diff, piece.file));
-      return problem === null ? [] : [`step ${route.id}/${step.number}: ${problem}`];
-    }),
-  );
+  const problems = route.steps.flatMap((step) => {
+    const own = step.pieces.flatMap((piece) => findPieceProblem(piece, findFile(diff, piece.file)) ?? []);
+    if (step.pieces.length === 0) own.push("its code is gone");
+    return own.map((problem) => `step ${route.id}/${step.number}: ${problem}`);
+  });
   const size = countChangedLines(
     route.steps.flatMap((step) => step.pieces),
     diff,

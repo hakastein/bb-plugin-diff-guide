@@ -3,6 +3,7 @@ import type { FileDiffMetadata, SelectedLineRange } from "@pierre/diffs";
 import type { ChangedFile } from "../../domain/diff";
 import { listLines } from "../../domain/line-range";
 import { SHOWN_CONTEXT } from "./parse-file-patch";
+import { getPatchNames } from "./patch-names";
 
 /** A line of the diff; `old` and `new` are the last lines of both sides up to and including it. */
 interface Row {
@@ -27,11 +28,10 @@ export function quoteLines(
   const ends = [findRow(rows, range.start, range.side), findRow(rows, range.end, range.endSide ?? range.side)] as const;
   if (ends.includes(-1)) return null;
   const hunks = splitByFolds(rows, Math.min(...ends), Math.max(...ends)).map((hunk) => toHunk(hunk, text));
-  const names = {
-    oldFileName: file.kind === "added" ? "/dev/null" : `a/${file.oldPath ?? file.path}`,
-    newFileName: file.kind === "deleted" ? "/dev/null" : `b/${file.path}`,
-  };
-  const patch = formatPatch({ ...names, oldHeader: undefined, newHeader: undefined, hunks }, FILE_HEADERS_ONLY);
+  const patch = formatPatch(
+    { ...getPatchNames(file), oldHeader: undefined, newHeader: undefined, hunks },
+    FILE_HEADERS_ONLY,
+  );
   const fence = findFence(patch, 3);
   const block = `${fence}diff\n${patch}${fence}`;
   return fragment === null ? block : `${block}\nВыделено: ${toInlineCode(fragment)}`;

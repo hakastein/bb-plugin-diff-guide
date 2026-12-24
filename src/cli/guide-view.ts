@@ -1,19 +1,22 @@
-import type { GuideProgress } from "../application/guide-reader";
+import type { GuideCheck, GuideProgress } from "../application/guide-reader";
 import type { Unplaced } from "../domain/coverage";
-import type { Guide } from "../domain/guide";
+import type { StepRef } from "../domain/guide";
 import { formatPieces } from "../domain/piece-notation";
 import type { RouteState, StepState } from "../domain/route";
+import { formatStepRef } from "./step-ref";
 
-export function describeGuide(guide: Guide) {
-  const { id, title, worktree, base, publishedAt, overview, routes, nodes, edges } = guide.toState();
+export function describeGuide(check: GuideCheck) {
+  const { id, title, worktree, base, publishedAt, overview, routes, nodes, edges } = check.guide;
+  const edited = new Set("edited" in check ? check.edited.map(formatStepRef) : []);
   return {
     guide: id,
     title,
     worktree,
     base,
     published: publishedAt,
+    ...("problem" in check && { problem: check.problem }),
     overview,
-    routes: routes.map(describeRoute),
+    routes: routes.map((route) => describeRoute(route, edited)),
     ...(nodes.length > 0 && {
       nodes: Object.fromEntries(nodes.map((node) => [node.id, node.title])),
       edges: edges.map(({ from, to, title }) => ({ from, to, ...(title !== null && { title }) })),
@@ -35,17 +38,24 @@ export function describeListed({ guide, progress }: GuideProgress) {
   };
 }
 
-function describeRoute(route: RouteState) {
+function describeRoute(route: RouteState, edited: ReadonlySet<string>) {
   return {
     route: route.id,
     title: route.title,
     ...(route.kind === "mechanical" && { kind: route.kind }),
-    steps: route.steps.map((step) => describeStep(route.id, step)),
+    steps: route.steps.map((step) => describeStep({ route: route.id, number: step.number }, step, edited)),
   };
 }
 
-function describeStep(routeId: string, { number, title, note, pieces }: StepState) {
-  return { step: `${routeId}/${number}`, title, ...(note !== null && { note }), pieces: formatPieces(pieces) };
+function describeStep(ref: StepRef, { title, note, pieces }: StepState, edited: ReadonlySet<string>) {
+  const step = formatStepRef(ref);
+  return {
+    step,
+    title,
+    ...(edited.has(step) && { edited: true }),
+    ...(note !== null && { note }),
+    pieces: formatPieces(pieces),
+  };
 }
 
 export function describeUnplaced({ lines, pieces }: Unplaced) {

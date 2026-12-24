@@ -21,3 +21,8 @@ export function ProgressBar({ read, total, className }: ProgressBarProps) {
 export function ReadIcon() {
   return <Icon name="Check" aria-label="Прочитано" className="size-4 shrink-0 text-subtle-foreground" />;
 }
+
+/** Marks a step with unread edits of code that was already being read. */
+export function EditedLabel({ className }: { className?: string }) {
+  return <span className={cn("shrink-0 text-[13px] font-normal text-warning-text", className)}>изменён</span>;
+}

@@ -1,7 +1,9 @@
 import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
-import type { Piece } from "./piece";
+import type { ChangedFile } from "./diff";
+import { movePiece, type PlacedPiece } from "./piece";
 import { parseNote, parseTitle } from "./texts";
+import type { VersionEdits } from "./version-edits";
 
 /** Changed lines a main route may hold; more than that is hard to review in one sitting. */
 export const ROUTE_LINE_LIMIT = 400;
@@ -14,7 +16,7 @@ export interface StepState {
   number: number;
   title: string;
   note: string | null;
-  pieces: Piece[];
+  pieces: PlacedPiece[];
 }
 
 export interface RouteState {
@@ -27,7 +29,7 @@ export interface RouteState {
 export interface StepDraft {
   title: string;
   note?: string | undefined;
-  pieces: Piece[];
+  pieces: PlacedPiece[];
   /** Number of the step to put this one before. */
   before?: number | undefined;
 }
@@ -93,6 +95,19 @@ export class Route {
   removeStep(number: number): void {
     const step = this.step(number);
     this.state = { ...this.state, steps: this.steps.filter((other) => other !== step) };
+  }
+
+  /** Moves the steps to the files as they are now; returns the numbers of those whose code was edited. */
+  follow(files: ReadonlyMap<string, ChangedFile>, edits: VersionEdits): number[] {
+    const moved = this.steps.map((step) => {
+      const pieces = step.pieces.map((piece) => movePiece(piece, files.get(piece.file), edits));
+      return {
+        step: { ...step, pieces: pieces.flatMap(({ piece }) => piece ?? []) },
+        isEdited: pieces.some(({ isEdited }) => isEdited),
+      };
+    });
+    this.state = { ...this.state, steps: moved.map(({ step }) => step) };
+    return moved.flatMap(({ step, isEdited }) => (isEdited ? [step.number] : []));
   }
 
   toState(): RouteState {

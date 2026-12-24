@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createFakePluginHost, experimental_scanPublicSdkOnly } from "@get-bb/plugin-sdk/testing";
 import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
@@ -8,12 +9,14 @@ import packageJson from "../package.json";
 import plugin from "../server";
 import type { OpenGuide } from "../src/application/guide-reader";
 import type { GuideSummary } from "../src/rpc/contract";
-import { numbered, Repo } from "./infrastructure/repo";
+import { createObjectDirectory, numbered, Repo } from "./infrastructure/repo";
 
 /** The plugin as the agent and the tab of one thread call it; commands run in the root of the repository. */
 function openPlugin(repo: Repo) {
   const windows: unknown[] = [];
-  const machine = experimental_createHostEntryHarness(hostEntry);
+  const machine = experimental_createHostEntryHarness(hostEntry, {
+    experimental_paths: { dataDir: createObjectDirectory(), tempDir: tmpdir() },
+  });
   const { bb, harness } = createFakePluginHost({
     pluginId: "diff-guide",
     sdk: {
@@ -59,10 +62,45 @@ it("writes a guide with commands and reads it in the tab", async () => {
   expect(parse((await run("list")).stdout ?? "")).toMatchObject([
     { guide: guide?.id, merged: false, read_lines: 1, changed_lines: 1 },
   ]);
-  expect(await call("readPatch", { id: guide?.id, path: "a.ts", oldPath: null })).toMatchObject({
-    patch: expect.stringContaining("+line 11"),
-  });
+  expect(await call("readPatch", { id: guide?.id, version: files[0]?.version })).toContain("+line 11");
   await expect(call("openGuide", { id: "x" })).rejects.toThrow("there is no guide x");
+});
+
+it("keeps what is read when the code changes", async () => {
+  const repo = new Repo({ "a.ts": numbered(10) });
+  repo.write({ "a.ts": numbered(30) });
+  const { run, call } = openPlugin(repo);
+  await run("create", "Guide", "--base", "main", "--overview", "Overview");
+  await run("route", "create", "r", "Route");
+  await run("step", "create", "r", "Start", "a.ts:11-20");
+  await run("step", "create", "r", "End", "a.ts:21-30");
+  await run("publish");
+  const [{ id } = { id: "" }] = (await call("listGuides", { threadId: "thr_1" })) as GuideSummary[];
+  const open = async () => (await call("openGuide", { id })) as OpenGuide;
+  const readProgress = async () => parse((await run("list")).stdout ?? "")[0];
+  const { files } = await open();
+  await call("markLines", {
+    id,
+    marks: [{ file: "a.ts", version: files[0]?.version, lines: ["+12", "+29"] }],
+    isRead: true,
+  });
+
+  repo.write({ "a.ts": `first\n${numbered(30).replace("line 12\n", "")}` });
+  expect(await call("readVersion", { id })).not.toMatchObject({ files: [{ version: files[0]?.version }] });
+  expect((await call("readPatch", { id, version: files[0]?.version })) as string).toContain("+line 12\n");
+  expect(parse((await run("unplaced")).stdout ?? "")).toEqual({ unplaced_lines: 1, unplaced: ["a.ts:1"] });
+  expect(parse((await run("show")).stdout ?? "")).toMatchObject({
+    routes: [{ steps: [{ step: "r/1", edited: true, pieces: ["a.ts:12-20"] }, { pieces: ["a.ts:21-30"] }] }],
+  });
+
+  expect((await open()).read).toMatchObject([{ lines: ["+29"], edited: ["+1"] }]);
+  expect(await readProgress()).toMatchObject({ read_lines: 1, changed_lines: 20 });
+  repo.commit();
+  expect(await readProgress()).toMatchObject({ read_lines: 1, changed_lines: 20 });
+
+  repo.remove(".git");
+  expect(await readProgress()).toMatchObject({ guide: id, problem: expect.stringContaining("is not a git worktree") });
+  await expect(call("openGuide", { id })).rejects.toMatchObject({ code: "conflict" });
 });
 
 it("reports a broken rule and a wrong base as errors of the command", async () => {

@@ -1,4 +1,6 @@
+import { experimental_PluginRpcCallError as RpcCallError } from "@get-bb/plugin-sdk/app";
 import type { ChangedFile } from "../domain/diff";
+import type { GuideChanges } from "./state/guide-changes";
 
 export function pluralize(count: number, one: string, few: string, many: string): string {
   const forms: Partial<Record<Intl.LDMLPluralRule, string>> = { one, few, many };
@@ -37,6 +39,17 @@ export function describeUnchangedFile({ kind, binary, oldPath }: ChangedFile): s
   return binary ? "Бинарный файл изменён" : "Изменены права файла";
 }
 
+export function describeChanges({ files, isRepublished }: GuideChanges): string {
+  if (files === 0) return "Гайд обновлён";
+  return `Код изменился: ${formatFileCount(files)}${isRepublished ? ", гайд обновлён" : ""}`;
+}
+
+/** Whether the server could not read the code of a guide. */
+export function isUnavailable(error: unknown): boolean {
+  return error instanceof RpcCallError && error.code === "conflict";
+}
+
 export function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  const message = error instanceof Error ? error.message : String(error);
+  return isUnavailable(error) ? `Код недоступен: ${message}` : message;
 }
