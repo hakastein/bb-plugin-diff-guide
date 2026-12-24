@@ -4,7 +4,8 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { ReadIcon } from "./components/progress";
 import { UnreadList } from "./components/unread-list";
-import { listStops, type Place, type ReadingRoute, type ReadingStep, type Stop } from "./state/reading-plan";
+import { formatFileCount } from "./labels";
+import { listPaths, listStops, type Place, type ReadingRoute, type ReadingStep, type Stop } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 interface RouteListProps {
@@ -33,7 +34,7 @@ export function RouteList({ session, current, onOpenStop }: RouteListProps) {
 }
 
 function RouteItem({ session, route, current, onOpenStop }: RouteListProps & { route: ReadingRoute }) {
-  const { read, mark } = session;
+  const { plan, read, mark } = session;
   /** Null until the reader opens or closes the route; the current one is open by itself. */
   const [chosen, setChosen] = useState<boolean | null>(null);
   const isOpen = chosen ?? current.route === route;
@@ -69,6 +70,8 @@ function RouteItem({ session, route, current, onOpenStop }: RouteListProps & { r
               key={step.key}
               step={step}
               number={index + 1}
+              fileNames={plan.fileNames}
+              hasFiles={route.kind !== "unplaced"}
               isCurrent={step === current.step}
               isRead={read.hasAll(step.stops)}
               onOpenStop={onOpenStop}
@@ -87,12 +90,15 @@ function RouteItem({ session, route, current, onOpenStop }: RouteListProps & { r
 interface StepItemProps {
   step: ReadingStep;
   number: number;
+  fileNames: ReadonlyMap<string, string>;
+  /** False when the title of the step is the file itself. */
+  hasFiles: boolean;
   isCurrent: boolean;
   isRead: boolean;
   onOpenStop(stop: Stop): void;
 }
 
-function StepItem({ step, number, isCurrent, isRead, onOpenStop }: StepItemProps) {
+function StepItem({ step, number, fileNames, hasFiles, isCurrent, isRead, onOpenStop }: StepItemProps) {
   const [first] = step.stops;
   return (
     <button
@@ -107,8 +113,34 @@ function StepItem({ step, number, isCurrent, isRead, onOpenStop }: StepItemProps
       <span className="w-4 shrink-0 text-right text-[13px] font-normal text-subtle-foreground tabular-nums">
         {number}
       </span>
-      <span className="min-w-0 flex-1">{step.title}</span>
+      <span className="min-w-0 flex-1">
+        {step.title}
+        {hasFiles ? <StepFiles paths={listPaths(step)} names={fileNames} /> : null}
+      </span>
       {isRead ? <ReadIcon /> : null}
     </button>
+  );
+}
+
+/** Files listed under a step; the rest are counted. */
+const SHOWN_FILES = 3;
+
+function StepFiles({ paths, names }: { paths: string[]; names: ReadonlyMap<string, string> }) {
+  const shown = paths.length > SHOWN_FILES + 1 ? paths.slice(0, SHOWN_FILES) : paths;
+  const hidden = paths.slice(shown.length);
+  const line = "block truncate text-[12px] leading-[18px] font-normal text-subtle-foreground";
+  return (
+    <>
+      {shown.map((path) => (
+        <span key={path} title={path} className={`${line} font-mono`}>
+          {names.get(path) ?? path}
+        </span>
+      ))}
+      {hidden.length > 0 ? (
+        <span title={hidden.join("\n")} className={line}>
+          и ещё {formatFileCount(hidden.length)}
+        </span>
+      ) : null}
+    </>
   );
 }

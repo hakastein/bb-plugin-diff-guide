@@ -17,6 +17,18 @@ export function getFolder(path: string): string {
   return path.slice(0, Math.max(0, path.lastIndexOf("/")));
 }
 
+/** The shortest name of every file that no other of these files has: the file name, with folders when it repeats. */
+export function nameFiles(paths: readonly string[]): ReadonlyMap<string, string> {
+  return new Map(
+    paths.map((path) => {
+      const parts = path.split("/");
+      const names = parts.map((_, index) => parts.slice(-index - 1).join("/"));
+      const isOwn = (name: string) => paths.every((other) => other === path || !`/${other}`.endsWith(`/${name}`));
+      return [path, names.find(isOwn) ?? path];
+    }),
+  );
+}
+
 /** What happened to a file that has no changed lines. */
 export function describeUnchangedFile({ kind, binary, oldPath }: ChangedFile): string {
   if (kind === "renamed") return `Файл переименован, раньше: ${oldPath}`;

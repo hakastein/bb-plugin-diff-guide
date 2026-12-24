@@ -5,7 +5,7 @@ import { Guide, type GuideState } from "../../domain/guide";
 import type { Piece } from "../../domain/piece";
 import { selectFileLines, type FileLines } from "../../domain/read-lines";
 import type { RouteKind } from "../../domain/route";
-import { getFileName } from "../labels";
+import { getFileName, nameFiles } from "../labels";
 
 /** What the reader sees at once: neighbouring pieces of one step. */
 export interface Stop extends FileLines {
@@ -37,6 +37,8 @@ export interface Place {
 export interface ReadingPlan {
   guide: GuideState;
   files: FileLines[];
+  /** Short names of the changed files by path. */
+  fileNames: ReadonlyMap<string, string>;
   routes: ReadingRoute[];
   /** All stops in reading order. */
   places: Place[];
@@ -53,6 +55,7 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
   return {
     guide,
     files: files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }])),
+    fileNames: nameFiles([...byPath.keys()]),
     routes,
     places: routes.flatMap((route) =>
       route.steps.flatMap((step) => step.stops.map((stop): Place => ({ route, step, stop }))),
@@ -62,6 +65,11 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
 
 export function listStops(route: ReadingRoute): Stop[] {
   return route.steps.flatMap((step) => step.stops);
+}
+
+/** Paths of the files a step shows, in reading order. */
+export function listPaths(step: ReadingStep): string[] {
+  return [...new Set(step.stops.map(({ file }) => file.path))];
 }
 
 /** Steps whose code is no longer in the diff are left out. */
