@@ -36,12 +36,15 @@ export function createGuide({ now = NOW, ...draft }: Partial<GuideDraft> & { now
   );
 }
 
+/** Pieces of the version `changedFile` makes. */
 export const newLines = (file: string, from: number, to: number) => ({
   file,
+  version: "1",
   lines: { side: "new" as const, from, to },
 });
 export const oldLines = (file: string, from: number, to: number) => ({
   file,
+  version: "1",
   lines: { side: "old" as const, from, to },
 });
-export const wholeFile = (file: string) => ({ file, lines: null });
+export const wholeFile = (file: string) => ({ file, version: "1", lines: null });

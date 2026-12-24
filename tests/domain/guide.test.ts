@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Guide } from "../../src/domain/guide";
-import { createGuide, wholeFile } from "../builders";
+import { VersionEdits } from "../../src/domain/version-edits";
+import { changedFile, createGuide, newLines, oldLines, wholeFile } from "../builders";
 
 const routeIds = (guide: Guide) => guide.routes.map(({ id }) => id);
 const stepNumbers = (guide: Guide, route: string) => guide.route(route).steps.map(({ number }) => number);
@@ -65,6 +66,49 @@ describe("steps", () => {
       pieces: [wholeFile("a.ts")],
     });
     expect(route.updateStep(1, { note: "" })).toMatchObject({ title: "Renamed", note: null });
+  });
+});
+
+describe("steps after an edit", () => {
+  it("move with their code and tell where it was edited", () => {
+    const guide = guideWith("r");
+    const route = guide.route("r");
+    route.addStep({ title: "below", pieces: [newLines("a.ts", 10, 20), oldLines("a.ts", 5, 6)] });
+    route.addStep({ title: "edited", pieces: [newLines("a.ts", 1, 4)] });
+    route.addStep({ title: "removed", pieces: [newLines("a.ts", 30, 31)] });
+    route.addStep({ title: "whole", pieces: [wholeFile("a.ts")] });
+    route.addStep({ title: "same", pieces: [newLines("b.ts", 1, 2)] });
+    route.addStep({ title: "lost", pieces: [newLines("c.ts", 1, 2)] });
+    const edits = new VersionEdits([
+      [
+        { from: "1", to: "2" },
+        {
+          old: [],
+          new: [
+            { start: 2, count: 1, newStart: 2, newCount: 4 },
+            { start: 30, count: 2, newStart: 33, newCount: 0 },
+          ],
+        },
+      ],
+    ]);
+
+    const files = [changedFile("a.ts", { version: "2" }), changedFile("b.ts"), changedFile("c.ts", { version: "9" })];
+    const edited = guide.follow(files, edits);
+
+    expect(edited.map(({ number }) => number)).toEqual([2, 3, 4, 6]);
+    const now = { version: "2" };
+    expect(route.steps.map(({ pieces }) => pieces)).toEqual([
+      [
+        { ...newLines("a.ts", 13, 23), ...now },
+        { ...oldLines("a.ts", 5, 6), ...now },
+      ],
+      [{ ...newLines("a.ts", 1, 7), ...now }],
+      [],
+      [{ ...wholeFile("a.ts"), ...now }],
+      [newLines("b.ts", 1, 2)],
+      [newLines("c.ts", 1, 2)],
+    ]);
+    expect(guide.follow(files, edits).map(({ number }) => number)).toEqual([6]);
   });
 });
 

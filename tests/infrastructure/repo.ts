@@ -38,6 +38,11 @@ export class Repo {
   }
 }
 
+/** An empty directory for the git objects the plugin writes. */
+export function createObjectDirectory(): string {
+  return mkdtempSync(join(tmpdir(), "objects-"));
+}
+
 export function text(...lines: (string | number)[]): string {
   return lines.map((line) => `${line}\n`).join("");
 }

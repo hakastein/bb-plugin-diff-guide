@@ -1,17 +1,11 @@
-import { createHash } from "node:crypto";
 import { parsePatch, type StructuredPatch } from "diff";
 import type { ChangedFile } from "../../domain/diff";
 
 /** Reads a `git diff` made with full context, `a/` and `b/` prefixes. */
-export function parseFullPatch(patch: string): ChangedFile[] {
+export function parseFullPatch(patch: string): Omit<ChangedFile, "version">[] {
   return parsePatch(patch)
     .filter((file) => file.isGit)
-    .map((file) => ({ ...readHeader(file), version: hashLines(file), ...readLines(file) }));
-}
-
-function hashLines({ hunks }: StructuredPatch): string {
-  const lines = hunks.flatMap((hunk) => hunk.lines);
-  return createHash("sha1").update(lines.join("\n")).digest("hex");
+    .map((file) => ({ ...readHeader(file), ...readLines(file) }));
 }
 
 function readHeader(patch: StructuredPatch): Pick<ChangedFile, "path" | "oldPath" | "kind" | "binary"> {

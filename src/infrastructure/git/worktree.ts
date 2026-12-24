@@ -1,41 +1,34 @@
-import { resolve } from "node:path";
-import { openGit, type Git } from "./git";
-import { withTemporaryIndex } from "./temporary-index";
-import { WorktreeError } from "./worktree-error";
+import { FULL_CONTEXT, PLAIN_DIFF } from "./diff-format";
+import { formatVersion } from "./file-version";
+import type { Git } from "./git";
+import { orReject, type Repository } from "./repository";
 
-const DIFF_FORMAT = [
-  "--no-color",
-  "--no-ext-diff",
-  "--no-textconv",
-  "--submodule=short",
-  "--find-renames",
-  "--src-prefix=a/",
-  "--dst-prefix=b/",
-];
-/** The whole file, so that its lines can be counted. */
-const FULL_CONTEXT = "--unified=1000000000";
+const DIFF_FORMAT = [...PLAIN_DIFF, "--submodule=short", "--find-renames", "--src-prefix=a/", "--dst-prefix=b/"];
+
+export interface WorktreePatch {
+  patch: string;
+  /** Versions of the changed files by path. */
+  versions: ReadonlyMap<string, string>;
+}
 
 /** A worktree and the commit where it forked from its base. */
 export class Worktree {
   private constructor(
-    readonly root: string,
     private readonly git: Git,
+    private readonly index: Git,
     private readonly base: string,
     private readonly forkPoint: string,
   ) {}
 
-  static async open(path: string, base: string, signal?: AbortSignal): Promise<Worktree> {
-    const root = await findRoot(path, signal);
-    const git = openGit(root, signal);
-    return new Worktree(root, git, base, await findForkPoint(git, root, base, signal));
+  /** `index` holds the files as they are now. */
+  static async open(repository: Repository, index: Git, base: string, signal?: AbortSignal): Promise<Worktree> {
+    return new Worktree(repository.git, index, base, await findForkPoint(repository, base, signal));
   }
 
-  /**
-   * The patch with commits since the fork, uncommitted edits and untracked files; every file is there in full.
-   * `paths` narrow it down to some of the files.
-   */
-  readFullPatch(paths: readonly string[] = []): Promise<string> {
-    return this.readPatch(FULL_CONTEXT, paths);
+  /** Commits since the fork, uncommitted edits and untracked files; every file is there in full. */
+  async readFullPatch(): Promise<WorktreePatch> {
+    const raw = await this.index`git diff --cached --raw -z --no-abbrev ${DIFF_FORMAT} ${this.forkPoint}`;
+    return { patch: await this.diff(FULL_CONTEXT, []), versions: parseVersions(raw.stdout) };
   }
 
   /** Whether one commit of the base makes the same changes to the changed files, as a squash merge does. */
@@ -45,36 +38,39 @@ export class Worktree {
       input: [range, "--", ...paths].join("\n"),
     })`git --literal-pathspecs log --format=${"commit %H"} --patch --unified=3 ${DIFF_FORMAT} --stdin`;
     if (commits.stdout === "") return false;
-    const [own] = await this.listPatchIds(await this.readPatch("--unified=3", paths));
-    return own !== undefined && (await this.listPatchIds(commits.stdout)).includes(own);
+    const [own] = await listPatchIds(this.git, await this.diff("--unified=3", paths));
+    return own !== undefined && (await listPatchIds(this.git, commits.stdout)).includes(own);
   }
 
-  private readPatch(context: string, paths: readonly string[]): Promise<string> {
-    return withTemporaryIndex(this.git, this.root, async (index) => {
-      const { stdout } = await index({
-        stripFinalNewline: false,
-      })`git -c core.quotePath=false --literal-pathspecs diff ${DIFF_FORMAT} ${context} ${this.forkPoint} -- ${paths}`;
-      return stdout;
-    });
-  }
-
-  /** One id per commit; the id does not depend on line numbers. */
-  private async listPatchIds(input: string): Promise<string[]> {
-    const { stdout } = await this.git({ input })`git patch-id --stable`;
-    return stdout.split("\n").flatMap((line) => line.split(" ")[0] || []);
+  private async diff(context: string, paths: readonly string[]): Promise<string> {
+    const { stdout } = await this.index({
+      stripFinalNewline: false,
+    })`git -c core.quotePath=false --literal-pathspecs diff --cached ${DIFF_FORMAT} ${context} ${this.forkPoint} -- ${paths}`;
+    return stdout;
   }
 }
 
-async function findRoot(path: string, signal?: AbortSignal): Promise<string> {
-  const result = await orReject(
-    openGit(path, signal)`git rev-parse --show-toplevel`,
-    `${path} is not a git worktree`,
-    signal,
-  );
-  return resolve(result.stdout);
+/** Reads `:<old mode> <new mode> <old id> <new id> <status>`, then one path, or two for a rename; NUL ends each part. */
+function parseVersions(raw: string): Map<string, string> {
+  const versions = new Map<string, string>();
+  const parts = raw.split("\0").values();
+  for (const part of parts) {
+    if (part === "") continue;
+    const [, , before = "", after = "", status = ""] = part.split(" ");
+    const oldPath = parts.next().value ?? "";
+    const path = /^[RC]/.test(status) ? (parts.next().value ?? "") : oldPath;
+    versions.set(path, formatVersion({ old: before, new: after }));
+  }
+  return versions;
 }
 
-async function findForkPoint(git: Git, root: string, base: string, signal?: AbortSignal): Promise<string> {
+/** One id per commit; the id does not depend on line numbers. */
+async function listPatchIds(git: Git, input: string): Promise<string[]> {
+  const { stdout } = await git({ input })`git patch-id --stable`;
+  return stdout.split("\n").flatMap((line) => line.split(" ")[0] || []);
+}
+
+async function findForkPoint({ git, root }: Repository, base: string, signal?: AbortSignal): Promise<string> {
   await orReject(
     git`git rev-parse --verify --quiet --end-of-options ${`${base}^{commit}`}`,
     `base "${base}" is not a commit in ${root}`,
@@ -86,13 +82,4 @@ async function findForkPoint(git: Git, root: string, base: string, signal?: Abor
     signal,
   );
   return result.stdout;
-}
-
-async function orReject<T>(result: PromiseLike<T>, message: string, signal?: AbortSignal): Promise<T> {
-  try {
-    return await result;
-  } catch (error) {
-    signal?.throwIfAborted();
-    throw new WorktreeError(message, { cause: error });
-  }
 }

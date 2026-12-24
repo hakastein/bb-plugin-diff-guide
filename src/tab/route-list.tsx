@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { ReadIcon } from "./components/progress";
+import { EditedLabel, ReadIcon } from "./components/progress";
 import { UnreadList } from "./components/unread-list";
 import { formatFileCount } from "./labels";
 import {
@@ -131,6 +131,7 @@ function StepItem({ session, step, number, current, onOpenStop }: StepItemProps)
           {number}
         </span>
         <span className="min-w-0 flex-1">{step.title}</span>
+        {session.read.hasEdited(step.stops) ? <EditedLabel /> : null}
         {isRead ? <ReadIcon /> : null}
       </button>
       {paths.length > 1 ? (

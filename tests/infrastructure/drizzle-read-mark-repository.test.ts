@@ -4,7 +4,7 @@ import { DrizzleReadMarkRepository } from "../../src/infrastructure/persistence/
 import { createDatabase } from "./database";
 
 const here = { hostId: "laptop", worktree: "/repo" };
-const mark = (file: string, lines: ChangedLine[], version = "1") => ({ file, version, lines });
+const mark = (file: string, lines: ChangedLine[], version = "1") => ({ file, version, lines, edited: [] });
 
 let marks: DrizzleReadMarkRepository;
 
@@ -30,8 +30,10 @@ it("forgets a file when nothing of it is read any more", () => {
   expect(marks.list(here)).toEqual([]);
 });
 
-it("starts over when the file has a new version", () => {
-  marks.add(here, [mark("a.ts", ["+1", "+2"])]);
-  marks.add(here, [mark("a.ts", ["+3"], "2")]);
-  expect(marks.list(here)).toEqual([mark("a.ts", ["+3"], "2")]);
+it("replaces the marks of the given files", () => {
+  marks.add(here, [mark("a.ts", ["+1", "+2"]), mark("b.ts", ["+1"]), mark("c.ts", ["+1"])]);
+  const moved = { ...mark("a.ts", ["+3"], "2"), edited: ["+1" as const, "-7" as const] };
+  marks.replace(here, ["a.ts", "b.ts"], [moved]);
+
+  expect(marks.list(here)).toEqual([moved, mark("c.ts", ["+1"])]);
 });

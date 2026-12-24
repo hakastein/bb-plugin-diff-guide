@@ -63,6 +63,27 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
   };
 }
 
+/** Where the reader is, in terms that outlive an update of the guide. */
+export interface Bookmark {
+  step: string;
+  /** Index of the stop in its step. */
+  stop: number;
+  /** Index in `places`. */
+  position: number;
+}
+
+export function createBookmark(places: readonly Place[], position: number): Bookmark {
+  const place = places[position];
+  return { step: place?.step.key ?? "", stop: place?.step.stops.indexOf(place.stop) ?? 0, position };
+}
+
+/** Index of the bookmarked place; when its step is gone, of the one that took its position. */
+export function findPosition(places: readonly Place[], { step, stop, position }: Bookmark): number {
+  const first = places.findIndex((place) => place.step.key === step);
+  const found = first === -1 ? position : first + Math.min(stop, places[first]!.step.stops.length - 1);
+  return Math.max(0, Math.min(found, places.length - 1));
+}
+
 export function listStops(route: ReadingRoute): Stop[] {
   return route.steps.flatMap((step) => step.stops);
 }

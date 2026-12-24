@@ -2,24 +2,25 @@ import { copyFile, mkdtemp, rm, stat, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Git } from "./git";
+import type { Repository } from "./repository";
 
 /**
- * Runs `use` with a copy of the worktree's index that also lists untracked files.
- * Everything git writes goes to a temporary directory; the repository stays as it was.
+ * Runs `use` with a copy of the worktree's index that holds the files as they are now, untracked ones too.
+ * The index of the worktree stays as it was.
  */
-export async function withTemporaryIndex<T>(git: Git, root: string, use: (index: Git) => Promise<T>): Promise<T> {
+export async function withTemporaryIndex<T>({ git, root }: Repository, use: (index: Git) => Promise<T>): Promise<T> {
   const directory = await mkdtemp(join(tmpdir(), "diff-guide-"));
-  const findGitPath = async (name: string) => resolve(root, (await git`git rev-parse --git-path ${name}`).stdout);
   try {
     const indexPath = join(directory, "index");
-    await copyIndex(await findGitPath("index"), indexPath);
+    await copyIndex(resolve(root, (await git`git rev-parse --git-path index`).stdout), indexPath);
     const index = git({ env: { GIT_INDEX_FILE: indexPath } });
+    await index`git -c core.safecrlf=false add --update`;
     const untracked = await listUntracked(git);
     if (untracked.length > 0) {
+      const input = untracked.join("\0");
       await index({
-        input: untracked.join("\0"),
-        env: { GIT_OBJECT_DIRECTORY: directory, GIT_ALTERNATE_OBJECT_DIRECTORIES: await findGitPath("objects") },
-      })`git --literal-pathspecs add --intent-to-add --pathspec-from-file=- --pathspec-file-nul`;
+        input,
+      })`git -c core.safecrlf=false --literal-pathspecs add --pathspec-from-file=- --pathspec-file-nul`;
     }
     return await use(index);
   } finally {

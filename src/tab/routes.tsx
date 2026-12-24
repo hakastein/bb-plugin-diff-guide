@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { formatPieces } from "../domain/piece-notation";
 import type { ReadLines } from "../domain/read-lines";
 import { Notice } from "./components/notice";
-import { ReadIcon } from "./components/progress";
+import { EditedLabel, ReadIcon } from "./components/progress";
 import { Split } from "./components/split";
 import { WrapButton } from "./components/wrap-button";
 import { DiffView } from "./diff/diff-view";
@@ -58,6 +58,7 @@ function StepHeader({ session, place }: { session: ReadingSession; place: Place 
       >
         {place.step.title}
       </h2>
+      {session.read.hasEdited(place.step.stops) ? <EditedLabel className="leading-8" /> : null}
       <Button
         size="sm"
         variant="ghost"

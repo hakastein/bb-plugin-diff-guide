@@ -1,7 +1,7 @@
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import type { GuideRepository } from "../../application/ports";
 import { Guide, type GuideDetails, type GuideState } from "../../domain/guide";
-import type { Piece } from "../../domain/piece";
+import type { PlacedPiece } from "../../domain/piece";
 import type { Database } from "./database";
 import { edges, guides, nodes, pieces, routes, steps } from "./schema";
 
@@ -80,9 +80,9 @@ export class DrizzleGuideRepository implements GuideRepository {
   }
 }
 
-function toPiece({ file, side, fromLine, toLine }: typeof pieces.$inferSelect): Piece {
+function toPiece({ file, version, side, fromLine, toLine }: typeof pieces.$inferSelect): PlacedPiece {
   const isWhole = side === null || fromLine === null || toLine === null;
-  return { file, lines: isWhole ? null : { side, from: fromLine, to: toLine } };
+  return { file, version, lines: isWhole ? null : { side, from: fromLine, to: toLine } };
 }
 
 function toGuideRow({ routes, nodes, edges, ...details }: GuideState): typeof guides.$inferInsert {
@@ -109,12 +109,13 @@ function toStepRows(guide: GuideState): (typeof steps.$inferInsert)[] {
 function toPieceRows(guide: GuideState): (typeof pieces.$inferInsert)[] {
   return guide.routes.flatMap((route) =>
     route.steps.flatMap((step) =>
-      step.pieces.map(({ file, lines }, position) => ({
+      step.pieces.map(({ file, version, lines }, position) => ({
         guideId: guide.id,
         routeId: route.id,
         stepNumber: step.number,
         position,
         file,
+        version,
         side: lines?.side,
         fromLine: lines?.from,
         toLine: lines?.to,

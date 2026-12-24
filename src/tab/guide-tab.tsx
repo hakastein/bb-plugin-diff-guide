@@ -1,11 +1,14 @@
 import { useState, type KeyboardEvent } from "react";
 import type { OpenGuide } from "../application/guide-reader";
 import type { GuideSummary } from "../rpc/contract";
+import { ChangesBar } from "./components/changes-bar";
 import { Notice } from "./components/notice";
 import { Files } from "./files";
 import { Header } from "./header";
 import { Overview } from "./overview";
 import { Routes } from "./routes";
+import { describeError } from "./labels";
+import { useGuideChanges } from "./state/use-guide-changes";
 import { useOpenGuide, useThreadGuides } from "./state/use-guides";
 import { useReadingSession, type ReadingSession } from "./state/use-reading-session";
 
@@ -23,7 +26,7 @@ export function GuideTab({ threadId, guideId }: GuideTabProps) {
   if (chosenId !== undefined) {
     return <LoadedGuide key={chosenId} id={chosenId} guides={guides ?? []} onChoose={setChosenId} />;
   }
-  if (error !== null) return <Notice isError>{error}</Notice>;
+  if (error !== null) return <Notice isError>{describeError(error)}</Notice>;
   if (guides === null) return <Notice>Загрузка…</Notice>;
   if (guides.length > 0) return <Notice>Непрочитанных гайдов нет. Прошлые гайды покажет агент.</Notice>;
   return <Notice>В этом треде нет гайдов. Попросите агента собрать гайд по диффу.</Notice>;
@@ -35,13 +38,20 @@ interface GuideChoice {
 }
 
 function LoadedGuide({ id, ...choice }: GuideChoice & { id: string }) {
-  const { data, error, reload } = useOpenGuide(id);
-  if (data !== null) return <GuideScreen opened={data} reload={reload} {...choice} />;
-  return error === null ? <Notice>Загрузка…</Notice> : <Notice isError>{error}</Notice>;
+  const { data, error, isLoading, reload } = useOpenGuide(id);
+  if (data !== null) return <GuideScreen opened={data} isUpdating={isLoading} reload={reload} {...choice} />;
+  return error === null ? <Notice>Загрузка…</Notice> : <Notice isError>{describeError(error)}</Notice>;
 }
 
-function GuideScreen({ opened, reload, ...choice }: GuideChoice & { opened: OpenGuide; reload(): void }) {
+interface GuideScreenProps extends GuideChoice {
+  opened: OpenGuide;
+  isUpdating: boolean;
+  reload(): void;
+}
+
+function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps) {
   const session = useReadingSession(opened, reload);
+  const found = useGuideChanges(opened);
   return (
     <div
       data-diff-guide
@@ -50,6 +60,7 @@ function GuideScreen({ opened, reload, ...choice }: GuideChoice & { opened: Open
       onKeyDown={(event) => turnPage(event, session)}
     >
       <Header session={session} {...choice} />
+      <ChangesBar found={found} isUpdating={isUpdating} onUpdate={reload} />
       {session.section === "overview" ? <Overview session={session} /> : null}
       {session.section === "routes" ? <Routes session={session} /> : null}
       {session.section === "files" ? <Files session={session} /> : null}

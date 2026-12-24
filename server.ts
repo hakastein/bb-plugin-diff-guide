@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { GuideDiffs } from "./src/application/guide-diffs";
+import { CodeReader } from "./src/application/code-reader";
 import { GuideEditor } from "./src/application/guide-editor";
 import { GuidePublisher } from "./src/application/guide-publisher";
 import { GuideReader } from "./src/application/guide-reader";
@@ -24,14 +24,15 @@ export default function plugin(bb: BbPluginApi): void {
   const db = openDatabase(bb.storage.database(), findMigrations());
   const guides = new DrizzleGuideRepository(db);
   const worktrees = new RemoteDiffReader(connectHost(bb));
-  const diffs = new GuideDiffs(worktrees);
-  const reader = new GuideReader(guides, diffs, worktrees, new DrizzleReadMarkRepository(db));
+  const code = new CodeReader(worktrees, worktrees);
+  const marks = new DrizzleReadMarkRepository(db);
+  const reader = new GuideReader(guides, code, worktrees, marks);
 
   bb.cli.register(
     createCli({
       guides,
-      editor: new GuideEditor(guides, diffs, clock, ids),
-      publisher: new GuidePublisher(guides, diffs, clock, new RealtimeNotifier(bb)),
+      editor: new GuideEditor(guides, code, clock, ids),
+      publisher: new GuidePublisher(guides, code, clock, new RealtimeNotifier(bb)),
       reader,
       panel: new ThreadPanel(bb),
       selector: new GuideSelector(guides),

@@ -47,9 +47,14 @@ export const guideCommands = ({ guides, editor, publisher, reader, panel, select
   }),
 
   show: cliCommand({
-    summary: "Print the guide",
+    summary: "Read the diff again and print the guide",
+    description:
+      "Steps move with their code. `edited: true` marks a step whose code was edited after the step was written; " +
+      "`step update` with pieces and `publish` remove the mark.",
     options: guideOption,
-    run: ({ options }, context) => printYaml(describeGuide(getGuide(guides, selector.select(options.guide, context)))),
+    async run({ options }, context) {
+      return printYaml(describeGuide(await reader.check(selector.select(options.guide, context), context.signal)));
+    },
   }),
 
   unplaced: cliCommand({

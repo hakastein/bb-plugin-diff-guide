@@ -16,15 +16,12 @@ export function getDiffKey(guideId: string, { path, version }: ChangedFile): str
 export function useFileDiff(guideId: string, file: ChangedFile): Request<FileDiffMetadata> {
   const rpc = useRpc<typeof tabContract>();
   const key = getDiffKey(guideId, file);
-  const { path, oldPath, version } = file;
   const load = useCallback(async () => {
     const cached = cache.get(key);
     if (cached) return cached;
-    const answer = await rpc.call("readPatch", { id: guideId, path, oldPath });
-    if (answer.version !== version) throw new Error("Файл изменился. Откройте вкладку заново.");
-    const diff = parseFilePatch(path, answer.patch, key);
+    const diff = parseFilePatch(file, await rpc.call("readPatch", { id: guideId, version: file.version }), key);
     cache.set(key, diff);
     return diff;
-  }, [rpc, key, guideId, path, oldPath, version]);
+  }, [rpc, key, guideId, file]);
   return useRequest(load, cache.get(key));
 }

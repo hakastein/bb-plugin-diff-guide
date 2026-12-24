@@ -15,6 +15,13 @@
       "when": 1798043196617,
       "tag": "0001_read_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798105758701,
+      "tag": "0002_file_versions",
+      "breakpoints": true
     }
   ]
 }

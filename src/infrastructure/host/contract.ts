@@ -1,6 +1,7 @@
 import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import type { FilePatch, WorktreeDiff } from "../../domain/diff";
+import type { WorktreeDiff } from "../../domain/diff";
+import type { FileEdits } from "../../domain/line-edits";
 
 const range = z.object({ from: z.number().int(), to: z.number().int() });
 
@@ -22,7 +23,15 @@ const worktreeDiff = z.object({
   isMerged: z.boolean(),
 }) satisfies z.ZodType<WorktreeDiff>;
 
-const filePatch = z.object({ version: z.string(), patch: z.string() }) satisfies z.ZodType<FilePatch>;
+const lineEdits = z.array(
+  z.object({
+    start: z.number().int(),
+    count: z.number().int(),
+    newStart: z.number().int(),
+    newCount: z.number().int(),
+  }),
+);
+const fileEdits = z.object({ old: lineEdits, new: lineEdits }) satisfies z.ZodType<FileEdits>;
 
 const failure = z.object({ failure: z.string() });
 
@@ -34,13 +43,16 @@ export const hostContract = defineRpcContract({
     experimental_retryable: true,
   },
   readPatch: {
+    input: z.strictObject({ worktree: z.string(), version: z.string() }),
+    output: z.union([failure, z.object({ patch: z.string() })]),
+    experimental_retryable: true,
+  },
+  readEdits: {
     input: z.strictObject({
       worktree: z.string(),
-      base: z.string(),
-      path: z.string(),
-      oldPath: z.string().nullable(),
+      changes: z.array(z.strictObject({ from: z.string(), to: z.string() })),
     }),
-    output: z.union([failure, filePatch]),
+    output: z.union([failure, z.object({ edits: z.array(fileEdits.nullable()) })]),
     experimental_retryable: true,
   },
 });

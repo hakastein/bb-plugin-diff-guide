@@ -1,8 +1,11 @@
 import { Diagram, type DiagramState } from "./diagram";
+import type { ChangedFile } from "./diff";
 import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
+import type { PlacedPiece } from "./piece";
 import { Route, type RouteKind, type RouteState } from "./route";
 import { parseOverview, parseTitle } from "./texts";
+import type { VersionEdits } from "./version-edits";
 
 /** A worktree on one of the machines. */
 export interface WorktreeRef {
@@ -27,6 +30,12 @@ export interface GuideDetails extends DiffSource {
 
 export interface GuideState extends GuideDetails, DiagramState {
   routes: RouteState[];
+}
+
+/** A step as commands name it. */
+export interface StepRef {
+  route: string;
+  number: number;
 }
 
 export interface RouteDraft {
@@ -76,6 +85,10 @@ export class Guide {
     return { hostId, worktree, base };
   }
 
+  get publishedAt(): string | null {
+    return this.details.publishedAt;
+  }
+
   get overview(): string | null {
     return this.details.overview;
   }
@@ -83,6 +96,11 @@ export class Guide {
   /** In reading order; the mechanical route is always the last. */
   get routes(): readonly Route[] {
     return this.routeList;
+  }
+
+  /** Code of all steps. */
+  get pieces(): PlacedPiece[] {
+    return this.routeList.flatMap((route) => route.steps.flatMap((step) => step.pieces));
   }
 
   update(changes: { title?: string | undefined; overview?: string | undefined; base?: string | undefined }): void {
@@ -117,6 +135,14 @@ export class Guide {
   removeRoute(id: string): void {
     const route = this.route(id);
     this.routeList = this.routeList.filter((other) => other !== route);
+  }
+
+  /** Moves the steps to the files as they are now; returns those whose code was edited. */
+  follow(files: readonly ChangedFile[], edits: VersionEdits): StepRef[] {
+    const byPath = new Map(files.map((file) => [file.path, file]));
+    return this.routeList.flatMap((route) =>
+      route.follow(byPath, edits).map((number) => ({ route: route.id, number })),
+    );
   }
 
   touch(now: Date): void {

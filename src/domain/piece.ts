@@ -1,5 +1,7 @@
 import { hasChangedLines, type ChangedFile, type RemovedRange } from "./diff";
+import { moveRange } from "./line-edits";
 import { formatRange, intersect, listLines, type LineRange } from "./line-range";
+import type { VersionEdits } from "./version-edits";
 
 export type Side = "new" | "old";
 
@@ -7,6 +9,27 @@ export type Side = "new" | "old";
 export interface Piece {
   file: string;
   lines: (LineRange & { side: Side }) | null;
+}
+
+/** A piece of a step; its lines are numbered in one version of the file. */
+export interface PlacedPiece extends Piece {
+  version: string;
+}
+
+/** The same code in the file as it is now; `piece` is null when none of it is left. */
+export function movePiece(
+  piece: PlacedPiece,
+  file: ChangedFile | undefined,
+  edits: VersionEdits,
+): { piece: PlacedPiece | null; isEdited: boolean } {
+  if (piece.version === file?.version) return { piece, isEdited: false };
+  const change = file && edits.find({ from: piece.version, to: file.version });
+  if (file === undefined || !change) return { piece, isEdited: true };
+  const moved = { ...piece, version: file.version };
+  if (piece.lines === null) return { piece: moved, isEdited: true };
+  const { side } = piece.lines;
+  const { range, isEdited } = moveRange(piece.lines, change[side]);
+  return { piece: range && { ...moved, lines: { side, ...range } }, isEdited };
 }
 
 /** What is wrong with a piece in the current diff; null when it fits. */
@@ -22,6 +45,14 @@ export function findPieceProblem({ file: path, lines }: Piece, file: ChangedFile
 
 /** A changed line of a file: `+12` is added line 12, `-9` is removed line 9. */
 export type ChangedLine = `${"+" | "-"}${number}`;
+
+export function parseChangedLine(line: ChangedLine): [side: Side, number: number] {
+  return [line.startsWith("+") ? "new" : "old", Number(line.slice(1))];
+}
+
+export function formatChangedLine(side: Side, number: number): ChangedLine {
+  return `${side === "new" ? "+" : "-"}${number}`;
+}
 
 /**
  * Changed lines a piece contains. New lines bring along the removed lines

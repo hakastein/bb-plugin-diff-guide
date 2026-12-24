@@ -1,12 +1,14 @@
 import { mkdirSync, readFileSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readFilePatch, readWorktreeDiff } from "../../src/infrastructure/git/worktree-diff-reader";
+import { readWorktreeDiff } from "../../src/infrastructure/git/worktree-diff-reader";
 import { WorktreeError } from "../../src/infrastructure/git/worktree-error";
-import { numbered, Repo, text } from "./repo";
+import { createObjectDirectory, numbered, Repo, text } from "./repo";
 
 const read = async (repo: Repo, base = "main") =>
-  Object.fromEntries((await readWorktreeDiff(repo.root, base)).files.map((file) => [file.path, file]));
+  Object.fromEntries(
+    (await readWorktreeDiff(repo.root, base, createObjectDirectory())).files.map((file) => [file.path, file]),
+  );
 
 describe("diff of a worktree", () => {
   it("joins commits, staged and unstaged edits and untracked files", async () => {
@@ -123,7 +125,7 @@ describe("diff of a worktree", () => {
     repo.git("worktree", "add", "--quiet", "-b", "linked", "linked", "main");
     repo.write({ "linked/dir/b.txt": text(1) });
 
-    const diff = await readWorktreeDiff(join(repo.root, "linked/dir"), "main");
+    const diff = await readWorktreeDiff(join(repo.root, "linked/dir"), "main", createObjectDirectory());
 
     expect(diff.worktree).toBe(join(repo.root, "linked"));
     expect(diff.files.map((file) => file.path)).toEqual(["dir/b.txt"]);
@@ -142,13 +144,15 @@ describe("diff of a worktree", () => {
 
   it("names a wrong path or base", async () => {
     const repo = new Repo();
-    await expect(readWorktreeDiff("/", "main")).rejects.toThrow(new WorktreeError("/ is not a git worktree"));
+    await expect(readWorktreeDiff("/", "main", createObjectDirectory())).rejects.toThrow(
+      new WorktreeError("/ is not a git worktree"),
+    );
     await expect(read(repo, "nope")).rejects.toThrow(`base "nope" is not a commit in ${repo.root}`);
   });
 });
 
 describe("merged worktree", () => {
-  const isMerged = async (repo: Repo) => (await readWorktreeDiff(repo.root, "main")).isMerged;
+  const isMerged = async (repo: Repo) => (await readWorktreeDiff(repo.root, "main", createObjectDirectory())).isMerged;
 
   /** A branch with a rename, two commits and an untracked file. */
   function openBranch(): Repo {
@@ -189,42 +193,5 @@ describe("merged worktree", () => {
     squashIntoMain(edited);
     edited.write({ "b.txt": text(1, 2) });
     expect(await isMerged(edited)).toBe(false);
-  });
-});
-
-describe("patch of a changed file", () => {
-  it("holds a renamed file in full", async () => {
-    const repo = new Repo({ "old.ts": `${numbered(20)}end` });
-    repo.git("mv", "old.ts", "new.ts");
-    repo.write({ "new.ts": `first\n${numbered(20)}end\n` });
-    const { files } = await readWorktreeDiff(repo.root, "main");
-
-    const patch = await readFilePatch(repo.root, "main", { path: "new.ts", oldPath: "old.ts" });
-
-    expect(patch).toMatchObject({
-      version: files[0]?.version,
-      patch: expect.stringMatching(/rename from old\.ts[^]*\n\+first\n line 1\n[^]*\n line 20\n/),
-    });
-  });
-
-  it("gets a new version when a changed line is edited", async () => {
-    const repo = new Repo();
-    const readVersion = async () => (await readWorktreeDiff(repo.root, "main")).files[0]?.version;
-    repo.write({ "a.ts": "one\n" });
-    const first = await readVersion();
-
-    expect(await readVersion()).toBe(first);
-    repo.write({ "a.ts": "two\n" });
-    expect(await readVersion()).not.toBe(first);
-  });
-
-  it("is refused for an unchanged and for a huge file", async () => {
-    const repo = new Repo({ "same.ts": "x\n" });
-    repo.write({ "huge.txt": "x".repeat(4_000_001) });
-
-    await expect(readFilePatch(repo.root, "main", { path: "same.ts", oldPath: null })).rejects.toThrow(
-      "is not changed",
-    );
-    await expect(readFilePatch(repo.root, "main", { path: "huge.txt", oldPath: null })).rejects.toThrow("too large");
   });
 });

@@ -20,6 +20,7 @@ it("names everything that is missing at once", () => {
   const guide = createGuide();
   guide.addRoute({ id: "empty", title: "Empty", kind: "main" });
   guide.addRoute({ id: "long", title: "Long", kind: "main" });
+  guide.route("long").addStep({ title: "Removed", pieces: [] });
   guide
     .route("long")
     .addStep({ title: "Step", pieces: [wholeFile("a.ts"), newLines("a.ts", 400, 500), wholeFile("gone.ts")] });
@@ -27,8 +28,9 @@ it("names everything that is missing at once", () => {
   expect(findProblems(guide, diff)).toEqual([
     "the overview is empty",
     "route empty has no steps",
-    "step long/1: a.ts: 400-500 ends after the last line, 401, of the new side",
-    "step long/1: gone.ts is not changed in this diff",
+    "step long/1: its code is gone",
+    "step long/2: a.ts: 400-500 ends after the last line, 401, of the new side",
+    "step long/2: gone.ts is not changed in this diff",
     "route long has 401 changed lines, the limit is 400; split it",
     "not placed: lock.json:1-900",
   ]);

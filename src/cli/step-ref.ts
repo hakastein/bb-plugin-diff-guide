@@ -1,4 +1,4 @@
-import type { StepRef } from "../application/guide-editor";
+import type { StepRef } from "../domain/guide";
 import { GuideError } from "../domain/guide-error";
 
 /** Reads `create/2`. */

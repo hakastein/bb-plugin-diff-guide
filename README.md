@@ -27,6 +27,7 @@ bb diff-guide route create request "Requesting a reset"
 bb diff-guide step create request "The endpoint" src/reset.ts:10-42,50 --note "Answers the same for unknown emails"
 bb diff-guide step update request/1 src/reset.ts:10-60   # fixes one step, the rest stays
 bb diff-guide unplaced                                # what is left
+bb diff-guide show                                    # the guide; marks steps whose code was edited
 bb diff-guide publish                                 # checks everything against the current code
 bb diff-guide list                                    # all guides: merged or not, and how many lines are read
 ```
@@ -42,6 +43,8 @@ Open the **Гайд по диффу** tab in the thread's side panel. **Обзо
 The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it runs `bb diff-guide open <id>`.
 
 A bar on the left marks unread lines. Click a line number to mark its block as read or unread. A line read in one step is read everywhere, in every guide of the worktree.
+
+When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code: lines that were not edited stay read, edited and new ones are unread, and their steps are labelled **изменён**. Changes that no step contains are in **Не разложено** at the end of the routes.
 
 Select any code and press **Add to chat** to quote it in the message to the agent. The quote is a git patch with the path and the line numbers, and several quotes add up in one draft.
 

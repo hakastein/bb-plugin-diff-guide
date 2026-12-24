@@ -1,7 +1,6 @@
 import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import type { OpenGuide } from "../application/guide-reader";
-import type { FilePatch } from "../domain/diff";
+import type { GuideVersion, OpenGuide } from "../application/guide-reader";
 import type { ChangedLine } from "../domain/piece";
 import type { FileMarks } from "../domain/read-lines";
 
@@ -19,13 +18,14 @@ const fileMarks = z.strictObject({
   lines: z.array(changedLine),
 }) satisfies z.ZodType<FileMarks>;
 
-/** What the tab asks of the server. */
+/** What the tab asks of the server. A `conflict` means that the code of a guide cannot be read, or that marks are outdated. */
 export const tabContract = defineRpcContract({
   listGuides: { input: z.strictObject({ threadId: z.string() }), output: z.custom<GuideSummary[]>() },
   openGuide: { input: z.strictObject({ id: z.string() }), output: z.custom<OpenGuide>() },
+  readVersion: { input: z.strictObject({ id: z.string() }), output: z.custom<GuideVersion>() },
   readPatch: {
-    input: z.strictObject({ id: z.string(), path: z.string(), oldPath: z.string().nullable() }),
-    output: z.custom<FilePatch>(),
+    input: z.strictObject({ id: z.string(), version: z.string() }),
+    output: z.string(),
   },
   markLines: {
     input: z.strictObject({ id: z.string(), marks: z.array(fileMarks), isRead: z.boolean() }),
