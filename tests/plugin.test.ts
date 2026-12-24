@@ -6,10 +6,12 @@ import { parse } from "yaml";
 import hostEntry from "../host";
 import packageJson from "../package.json";
 import plugin from "../server";
+import type { OpenGuide } from "../src/application/guide-reader";
+import type { GuideSummary } from "../src/rpc/contract";
 import { numbered, Repo } from "./infrastructure/repo";
 
-/** The plugin's commands as an agent calls them from the root of the repository. */
-function openCli(repo: Repo) {
+/** The plugin as the agent and the tab of one thread call it; commands run in the root of the repository. */
+function openPlugin(repo: Repo) {
   const machine = experimental_createHostEntryHarness(hostEntry);
   const { bb, harness } = createFakePluginHost({
     pluginId: "diff-guide",
@@ -24,13 +26,16 @@ function openCli(repo: Repo) {
     await harness.lifecycle.dispose();
     await machine.experimental_dispose();
   });
-  return (...args: string[]) => harness.behavior.runCli(args, { cwd: repo.root, threadId: "thr_1" });
+  return {
+    run: (...args: string[]) => harness.behavior.runCli(args, { cwd: repo.root, threadId: "thr_1" }),
+    call: (method: string, input: unknown) => harness.behavior.callRpc(method, input),
+  };
 }
 
-it("writes and publishes a guide to a real worktree", async () => {
+it("writes a guide with commands and reads it in the tab", async () => {
   const repo = new Repo({ "a.ts": numbered(10) });
   repo.write({ "a.ts": numbered(11) });
-  const run = openCli(repo);
+  const { run, call } = openPlugin(repo);
 
   await run("create", "Guide", "--base", "main", "--overview", "Overview");
   await run("route", "create", "read", "Reading");
@@ -38,10 +43,20 @@ it("writes and publishes a guide to a real worktree", async () => {
   expect(parse(step.stdout ?? "")).toEqual({ step: "read/1", step_lines: 1, route_lines: 1, unplaced_lines: 0 });
   const published = await run("publish");
   expect(parse(published.stdout ?? "")).toMatchObject({ routes: [{ route: "read", steps: 1, lines: 1 }] });
+
+  const [guide] = (await call("listGuides", { threadId: "thr_1" })) as GuideSummary[];
+  const { files } = (await call("openGuide", { id: guide?.id })) as OpenGuide;
+  const marks = [{ file: "a.ts", version: files[0]?.version, lines: ["+11"] }];
+  await call("markLines", { id: guide?.id, marks, isRead: true });
+  expect(await call("openGuide", { id: guide?.id })).toMatchObject({ guide: { title: "Guide" }, read: marks });
+  expect(await call("readPatch", { id: guide?.id, path: "a.ts", oldPath: null })).toMatchObject({
+    patch: expect.stringContaining("+line 11"),
+  });
+  await expect(call("openGuide", { id: "x" })).rejects.toThrow("there is no guide x");
 });
 
 it("reports a broken rule and a wrong base as errors of the command", async () => {
-  const run = openCli(new Repo());
+  const { run } = openPlugin(new Repo());
 
   expect(await run("create", " ", "--base", "main")).toMatchObject({
     exitCode: 1,
@@ -56,6 +71,7 @@ it("reports a broken rule and a wrong base as errors of the command", async () =
 it("uses only the public SDK", async () => {
   const packages = Object.keys({ ...packageJson.dependencies, ...packageJson.devDependencies });
   const allow = packages.map((name) => new RegExp(`^${name}(/|$)`));
+  allow.push(/^@\//, /^react(-dom)?$/);
   const scan = await experimental_scanPublicSdkOnly(fileURLToPath(new URL("..", import.meta.url)), { allow } as never);
 
   expect(scan).toMatchObject({ violations: [], privateDependencies: [] });

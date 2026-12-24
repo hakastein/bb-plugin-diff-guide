@@ -1,0 +1,34 @@
+/* Lives inside the shadow root of @pierre/diffs; paint-rows.ts sets the attributes. */
+
+/* The code lies on the background of the panel, not of the code theme. */
+:host {
+  --diffs-dark-bg: var(--background);
+  --diffs-light-bg: var(--background);
+}
+
+/* Code outside the current step. */
+[data-code][data-focused] :is([data-line], [data-column-number]):not([data-focus]) {
+  opacity: 0.42;
+}
+
+/* Lines that are already read. */
+:is([data-line], [data-column-number])[data-read] {
+  opacity: 0.62;
+}
+
+/* Numbers of changed lines: a click marks the block as read, a bar shows what is unread. */
+[data-column-number][data-change] {
+  cursor: pointer;
+}
+[data-column-number][data-change]:hover {
+  color: var(--foreground);
+}
+[data-column-number][data-change]:not([data-read]) {
+  box-shadow: inset 3px 0 var(--timeline-accent);
+}
+
+/* A line rewritten as a whole needs no marks inside it. */
+[data-line][data-rewritten] [data-diff-span] {
+  background: none;
+  box-shadow: none;
+}

@@ -4,10 +4,14 @@ import { insertBefore } from "./ordered-list";
 import { Route, type RouteKind, type RouteState } from "./route";
 import { parseOverview, parseTitle } from "./texts";
 
-/** The diff a guide leads through: a worktree on a machine against its base. */
-export interface DiffSource {
+/** A worktree on one of the machines. */
+export interface WorktreeRef {
   hostId: string;
   worktree: string;
+}
+
+/** The diff a guide leads through: a worktree against its base. */
+export interface DiffSource extends WorktreeRef {
   base: string;
 }
 

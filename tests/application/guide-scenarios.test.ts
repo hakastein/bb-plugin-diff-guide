@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GuideDiffs } from "../../src/application/guide-diffs";
 import { GuideEditor } from "../../src/application/guide-editor";
 import { GuidePublisher } from "../../src/application/guide-publisher";
+import type { Guide } from "../../src/domain/guide";
 import { diffOf, newFile } from "../builders";
 import { FakeClock, FakeDiffReader, InMemoryGuideRepository, SequentialIds } from "./fakes";
 
@@ -18,14 +19,17 @@ let guides: InMemoryGuideRepository;
 let reader: FakeDiffReader;
 let editor: GuideEditor;
 let publisher: GuidePublisher;
+let published: string[];
 
 beforeEach(() => {
   guides = new InMemoryGuideRepository();
   reader = new FakeDiffReader(diffOf(newFile("a.ts", 10)));
   const clock = new FakeClock();
+  published = [];
+  const notifier = { notifyPublished: (guide: Guide) => published.push(guide.id) };
   const diffs = new GuideDiffs(reader);
   editor = new GuideEditor(guides, diffs, clock, new SequentialIds());
-  publisher = new GuidePublisher(guides, diffs, clock);
+  publisher = new GuidePublisher(guides, diffs, clock, notifier);
 });
 
 async function createGuideWithRoute(): Promise<string> {
@@ -104,12 +108,13 @@ describe("writing a guide", () => {
 });
 
 describe("publishing a guide", () => {
-  it("prints the size of each route and marks the guide", async () => {
+  it("prints the size of each route and tells the tabs", async () => {
     const id = await createGuideWithRoute();
     await editor.addStep(id, "r", { title: "Step", pieces: ["a.ts"] });
 
     expect(await publisher.publish(id)).toEqual([{ id: "r", steps: 1, lines: 10 }]);
     expect(guides.find(id)?.toState().publishedAt).not.toBeNull();
+    expect(published).toEqual([id]);
   });
 
   it("compares with the code as it is now", async () => {
@@ -120,5 +125,6 @@ describe("publishing a guide", () => {
     expect((await publisher.findUnplaced(id)).lines).toBe(2);
     await expect(publisher.publish(id)).rejects.toThrow("the guide is not ready:\nnot placed: a.ts:11-12");
     expect(guides.find(id)?.toState().publishedAt).toBeNull();
+    expect(published).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@ import { GuideError } from "../domain/guide-error";
 import { findProblems } from "../domain/readiness";
 import { getGuide } from "./get-guide";
 import type { GuideDiffs } from "./guide-diffs";
-import type { Clock, GuideRepository } from "./ports";
+import type { Clock, GuideRepository, PublicationNotifier } from "./ports";
 
 export interface RouteSize {
   id: string;
@@ -17,6 +17,7 @@ export class GuidePublisher {
     private readonly guides: GuideRepository,
     private readonly diffs: GuideDiffs,
     private readonly clock: Clock,
+    private readonly notifier: PublicationNotifier,
   ) {}
 
   async findUnplaced(id: string, signal?: AbortSignal): Promise<Unplaced> {
@@ -32,6 +33,7 @@ export class GuidePublisher {
     if (problems.length > 0) throw new GuideError("incomplete", `the guide is not ready:\n${problems.join("\n")}`);
     guide.publish(this.clock.now());
     this.guides.save(guide);
+    this.notifier.notifyPublished(guide);
     return guide.routes.map(({ id, steps }) => ({
       id,
       steps: steps.length,

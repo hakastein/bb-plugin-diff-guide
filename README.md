@@ -28,6 +28,12 @@ A piece is `file:10-42,50` for new lines, `file:old:8-9` for removed ones and `f
 
 Commands work on the latest guide of the current thread; `--guide <id>` picks another. They print YAML. `bb diff-guide --help` lists them all.
 
+## Read it
+
+Open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the routes. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read. **Файлы** lists every changed file with its unread lines.
+
+A bar on the left marks unread lines. Click a line number to mark its block as read or unread. A line read in one step is read everywhere, in every guide of the worktree.
+
 ## Develop
 
 ```bash
@@ -40,10 +46,12 @@ bb plugin install .
 bb plugin dev
 ```
 
-| Directory              | Holds                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/domain`           | Guides, routes, steps, pieces of code and the rules they follow                                 |
-| `src/application`      | What can be done with a guide, and the interfaces it needs: storage, diffs, time                |
-| `src/infrastructure`   | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree |
-| `src/cli`              | The `bb diff-guide` commands                                                                    |
-| `server.ts`, `host.ts` | Put the parts together                                                                          |
+| Directory                         | Holds                                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/domain`                      | Guides, routes, steps, pieces of code and the rules they follow                                 |
+| `src/application`                 | What can be done with a guide, and the interfaces it needs: storage, diffs, read marks, time    |
+| `src/infrastructure`              | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree |
+| `src/cli`                         | The `bb diff-guide` commands                                                                    |
+| `src/rpc`                         | What the tab asks of the server                                                                 |
+| `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` and `diagram` draw                 |
+| `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                          |

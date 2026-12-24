@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import type { GuideRepository } from "../../application/ports";
 import { Guide, type GuideDetails, type GuideState } from "../../domain/guide";
 import type { Piece } from "../../domain/piece";
@@ -45,6 +45,15 @@ export class DrizzleGuideRepository implements GuideRepository {
       .limit(1)
       .get();
     return row ? this.find(row.id) : null;
+  }
+
+  listPublished(threadId: string): GuideDetails[] {
+    return this.db
+      .select()
+      .from(guides)
+      .where(and(eq(guides.threadId, threadId), isNotNull(guides.publishedAt)))
+      .orderBy(desc(guides.createdAt))
+      .all();
   }
 
   list(limit: number): GuideDetails[] {

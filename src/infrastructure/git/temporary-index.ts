@@ -1,4 +1,4 @@
-import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, rm, stat, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Git } from "./git";
@@ -12,7 +12,7 @@ export async function withTemporaryIndex<T>(git: Git, root: string, use: (index:
   const findGitPath = async (name: string) => resolve(root, (await git`git rev-parse --git-path ${name}`).stdout);
   try {
     const indexPath = join(directory, "index");
-    await copyFile(await findGitPath("index"), indexPath);
+    await copyIndex(await findGitPath("index"), indexPath);
     const index = git({ env: { GIT_INDEX_FILE: indexPath } });
     const untracked = await listUntracked(git);
     if (untracked.length > 0) {
@@ -25,6 +25,16 @@ export async function withTemporaryIndex<T>(git: Git, root: string, use: (index:
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+}
+
+/**
+ * Keeps the time of the index: git compares the content of files that are not older than it,
+ * and trusts the recorded size and time of the others.
+ */
+async function copyIndex(from: string, to: string): Promise<void> {
+  const { atimeMs, mtimeMs } = await stat(from);
+  await copyFile(from, to);
+  await utimes(to, Math.floor(atimeMs / 1000), Math.floor(mtimeMs / 1000));
 }
 
 async function listUntracked(git: Git): Promise<string[]> {
