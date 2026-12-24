@@ -25,7 +25,7 @@ export function AddToChat({ file, diff, selected, pane }: AddToChatProps) {
   if (selection === null) return null;
 
   const add = () => {
-    const quote = quoteLines(file, diff, selection.lines, selection.fragment);
+    const quote = quoteLines(file, diff, selection);
     if (quote !== null) composer.replace((draft) => appendQuoteToDraft(draft, quote));
     clear();
     composer.focus();

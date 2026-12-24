@@ -40,6 +40,8 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the routes. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read and opens the next unread place. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
 
+The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
+
 Drag the edge of a list to change its width; the button at the top left of the code hides the list and brings it back.
 
 The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
@@ -48,7 +50,7 @@ A bar on the left marks unread lines. Click a line number to mark its block as r
 
 When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code: lines that were not edited stay read, edited and new ones are unread, and their steps are labelled **изменён**. Changes that no step contains are in **Не разложено** at the end of the routes.
 
-Select any code and press **Add to chat** to quote it in the message to the agent. The quote is a git patch with the path and the line numbers, and several quotes add up in one draft.
+Select any code and press **Add to chat** to quote it in the message to the agent. The quote is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column.
 
 ## Develop
 

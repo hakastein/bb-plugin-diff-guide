@@ -7,7 +7,7 @@ import type { ReadLines } from "../domain/read-lines";
 import { Notice } from "./components/notice";
 import { EditedLabel, ReadIcon } from "./components/progress";
 import { Split } from "./components/split";
-import { WrapButton } from "./components/wrap-button";
+import { ViewButtons } from "./components/view-buttons";
 import { DiffView } from "./diff/diff-view";
 import { getFileName, getFolder } from "./labels";
 import { RouteList } from "./route-list";
@@ -32,6 +32,7 @@ export function Routes({ session }: { session: ReadingSession }) {
       barCount={`${route.steps.indexOf(step) + 1} из ${route.steps.length}`}
       isListOpen={isListOpen}
       onToggleList={() => setListOpen(!isListOpen)}
+      onCodeResize={session.setCodeWidth}
       list={<RouteList session={session} current={place} onOpenStop={openStop} />}
     >
       {(listButton) => (
@@ -41,7 +42,7 @@ export function Routes({ session }: { session: ReadingSession }) {
             {step.note ? <p className="max-w-3xl pb-1 text-[14px] leading-5 text-foreground">{step.note}</p> : null}
             <div className="flex min-h-8 items-center gap-3">
               <StopTabs step={step} current={stop} read={session.read} onOpen={openStop} />
-              <WrapButton {...session} />
+              <ViewButtons {...session} />
             </div>
           </div>
           <DiffView key={stop.file.path} session={session} file={stop.file} place={place} />

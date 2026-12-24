@@ -4,7 +4,7 @@ import { FilePath, LineDelta } from "./components/file-info";
 import { Notice } from "./components/notice";
 import { Split } from "./components/split";
 import { UnreadList } from "./components/unread-list";
-import { WrapButton } from "./components/wrap-button";
+import { ViewButtons } from "./components/view-buttons";
 import { DiffView } from "./diff/diff-view";
 import { FileTree } from "./file-tree";
 import { formatFileCount, getFileName } from "./labels";
@@ -26,6 +26,7 @@ export function Files({ session }: { session: ReadingSession }) {
       barCount={formatFileCount(plan.files.length)}
       isListOpen={isListOpen}
       onToggleList={() => setListOpen(!isListOpen)}
+      onCodeResize={session.setCodeWidth}
       list={
         <UnreadList items={plan.files} isRead={(item) => read.hasAll([item])} current={current}>
           {(shown) => (
@@ -48,7 +49,7 @@ export function Files({ session }: { session: ReadingSession }) {
             {listButton}
             <FilePath path={file.path} className="flex-1" />
             <LineDelta file={file} />
-            <WrapButton {...session} />
+            <ViewButtons {...session} />
             <Button size="sm" variant="outline" className="text-[13px]" onClick={() => mark([current], !isRead)}>
               {isRead ? "Снять отметку" : "Прочитано"}
             </Button>

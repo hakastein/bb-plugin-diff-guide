@@ -14,20 +14,31 @@ interface Row {
 
 type FileText = Pick<FileDiffMetadata, "additionLines" | "deletionLines">;
 
+const COLUMN_SIGNS = { unified: "+- ", additions: "+ ", deletions: "- " };
+
+export interface QuotedCode {
+  lines: SelectedLineRange;
+  column?: keyof typeof COLUMN_SIGNS;
+  fragment?: string | null;
+}
+
 /**
  * Selected lines of a diff as a git patch in a Markdown code block; null when the file has no such lines.
- * `fragment` is the part of a line the reader means.
  */
 export function quoteLines(
   file: ChangedFile,
   text: FileText,
-  range: SelectedLineRange,
-  fragment: string | null = null,
+  { lines: range, column = "unified", fragment = null }: QuotedCode,
 ): string | null {
   const rows = listRows(file);
   const ends = [findRow(rows, range.start, range.side), findRow(rows, range.end, range.endSide ?? range.side)] as const;
   if (ends.includes(-1)) return null;
-  const hunks = splitByFolds(rows, Math.min(...ends), Math.max(...ends)).map((hunk) => toHunk(hunk, text));
+  const hunks = splitByFolds(rows, Math.min(...ends), Math.max(...ends)).map((hunk) =>
+    toHunk(
+      hunk.filter(({ sign }) => COLUMN_SIGNS[column].includes(sign)),
+      text,
+    ),
+  );
   const patch = formatPatch(
     { ...getPatchNames(file), oldHeader: undefined, newHeader: undefined, hunks },
     FILE_HEADERS_ONLY,

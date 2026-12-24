@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
+  followPointer,
+  holdSelectionIn,
   listRows,
+  listSpanRows,
   readRowIndex,
   readSelectedCode,
   readSpan,
   selectSpan,
   type CodeSpan,
+  type Column,
   type SelectedCode,
 } from "./code-selection";
 
@@ -49,12 +53,25 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
   useEffect(() => {
     let startY = 0;
     let frame = 0;
+    let column: Column | null = null;
+    let pointer: { x: number; y: number } | null = null;
+    const follow = (root: ShadowRoot) => {
+      if (column && pointer && pane.current) {
+        followPointer(root, column, pane.current.getBoundingClientRect(), pointer);
+      }
+    };
     const findRoot = () => pane.current?.querySelector("diffs-container")?.shadowRoot ?? null;
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || isInMenu(event)) return;
       startY = event.clientY;
       setSelection(null);
-      if (!event.shiftKey) span.current = null;
+      if (event.shiftKey) return;
+      span.current = null;
+      const root = findRoot();
+      column = root && holdSelectionIn(root, event.composedPath()[0]);
+    };
+    const onPointerMove = ({ buttons, clientX: x, clientY: y }: PointerEvent) => {
+      pointer = buttons === 1 ? { x, y } : null;
     };
     const onPointerUp = (event: PointerEvent) => {
       if (event.button !== 0 || isInMenu(event)) return;
@@ -63,6 +80,8 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const root = findRoot();
+        if (root) follow(root);
+        pointer = null;
         span.current = root && readSpan(root, span.current);
         const code = root && span.current && readSelectedCode(root, span.current);
         const anchor = root && span.current && createAnchor(root, span.current, { x, y });
@@ -71,6 +90,7 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
     };
     const onSelectionChange = () => {
       const root = findRoot();
+      if (root) follow(root);
       const known = span.current;
       span.current = root && readSpan(root, known);
       if (span.current !== null) return;
@@ -78,11 +98,13 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
       else setSelection(null);
     };
     document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointermove", onPointerMove, true);
     document.addEventListener("pointerup", onPointerUp, true);
     document.addEventListener("selectionchange", onSelectionChange);
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("pointerup", onPointerUp, true);
       document.removeEventListener("selectionchange", onSelectionChange);
     };
@@ -97,19 +119,19 @@ function isInMenu({ target }: Event): boolean {
   return target instanceof Element && target.closest(`[${SELECTION_MENU}]`) !== null;
 }
 
-function isInPage(root: ShadowRoot, { start, end }: CodeSpan): boolean {
-  return listRows(root).some((row) => readRowIndex(row) >= start.row && readRowIndex(row) <= end.row);
+function isInPage(root: ShadowRoot, span: CodeSpan): boolean {
+  return listSpanRows(root, span).length > 0;
 }
 
 /** The point of the row at the released end that is closest to the pointer. */
 function createAnchor(root: ShadowRoot, span: CodeSpan, pointer: { x: number; y: number }): SelectionAnchor | null {
   const index = span.isBackward ? span.start.row : span.end.row;
   const findRect = () =>
-    listRows(root)
+    listRows(root, span.column)
       .find((row) => readRowIndex(row) === index)
       ?.getBoundingClientRect();
   const rect = findRect();
-  const contextElement = root.querySelector("[data-code]");
+  const contextElement = root.querySelector(`[data-code][data-${span.column}]`);
   if (rect === undefined || contextElement === null) return null;
   const dx = pointer.x - rect.x;
   const dy = Math.min(Math.max(pointer.y - rect.y, 0), rect.height);

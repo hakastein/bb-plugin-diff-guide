@@ -10,12 +10,13 @@ import {
   type ReadingPlan,
   type Stop,
 } from "./reading-plan";
+import { useDiffStyle, type DiffStyleState } from "./use-diff-style";
 import { useReadLines, type MarkLines } from "./use-read-lines";
 
 export type Section = "overview" | "routes" | "files";
 
 /** One guide on the screen: what is read and where the reader is. */
-export interface ReadingSession {
+export interface ReadingSession extends DiffStyleState {
   plan: ReadingPlan;
   read: ReadLines;
   mark: MarkLines;
@@ -50,12 +51,14 @@ export function useReadingSession(opened: OpenGuide, reload: () => void): Readin
   );
   const [filePath, setFilePath] = useState(() => plan.files.find((item) => !read.hasAll([item]))?.file.path ?? null);
   const [isWrapped, setWrapped] = useState(true);
+  const style = useDiffStyle();
   const position = findPosition(plan.places, bookmark);
   const setPosition = (next: number) => setBookmark(createBookmark(plan.places, next));
 
   const following = findNext(plan.places, position, read);
 
   return {
+    ...style,
     plan,
     read,
     mark,
