@@ -11,7 +11,7 @@ export default definePluginApp((app) => {
     availability: "action",
     id: "guide",
     title: TITLE,
-    icon: "GitCompare",
+    icon: "FileDiff",
     layout: "flush",
     component: ({ threadId }) => <GuideTab threadId={threadId} />,
   });

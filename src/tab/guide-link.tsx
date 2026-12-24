@@ -22,7 +22,7 @@ export function GuideLink({ threadId, guideId }: GuideLinkProps) {
       onClick={() => navigate.experimental_openFilePreview({ target, location: null, opener: "guide" })}
       className="my-3 flex w-full max-w-[560px] cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-60 disabled:hover:bg-card"
     >
-      <Icon name="GitCompare" className="size-4 shrink-0 text-subtle-foreground" />
+      <Icon name="FileDiff" className="size-4 shrink-0 text-subtle-foreground" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] leading-5 font-medium text-foreground">
           {title ?? `Гайд ${guideId}`}
