@@ -10,7 +10,7 @@ import type { Place, Stop } from "../state/reading-plan";
 import { getDiffKey, useFileDiff } from "../state/use-file-diff";
 import type { ReadingSession } from "../state/use-reading-session";
 import { listBlockLines } from "./changed-block";
-import { DIFF_STYLES } from "./diff-styles";
+import diffStyles from "./diff-view.css" with { type: "text" };
 import { reachesHiddenLines } from "./hidden-lines";
 import { paintRows, type Highlight } from "./paint-rows";
 import { SHOWN_CONTEXT } from "./parse-file-patch";
@@ -19,12 +19,12 @@ const LINE_HEIGHT = 22;
 const CODE_FONT = { "--diffs-font-size": "14px", "--diffs-line-height": `${LINE_HEIGHT}px` } as CSSProperties;
 const FIXED_OPTIONS = {
   layout: { paddingTop: 8, paddingBottom: 96, gap: 0 },
-  itemMetrics: { lineHeight: LINE_HEIGHT, hunkSeparatorHeight: 36 },
+  itemMetrics: { lineHeight: LINE_HEIGHT },
   disableFileHeader: true,
   diffStyle: "unified",
   diffIndicators: "none",
   hunkSeparators: "line-info",
-  unsafeCSS: DIFF_STYLES,
+  unsafeCSS: diffStyles,
 } as const;
 
 /** Space left above the code the pane scrolls to. */

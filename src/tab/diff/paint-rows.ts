@@ -20,14 +20,10 @@ interface RowLine {
   changed: ChangedLine | null;
 }
 
-/** Colors @pierre/diffs gives to punctuation and comments. */
-const PUNCTUATION_COLOR = /#636363|#8a8a8a/i;
-const COMMENT_COLOR = /#737373/i;
-
 /** Above this share of changed characters a line is shown without marks inside it. */
 const REWRITTEN_SHARE = 0.45;
 
-/** Finishes the markup of @pierre/diffs: the step's code, read marks, punctuation and hanging indents. */
+/** Finishes the markup of @pierre/diffs: the step's code, read marks and hanging indents. */
 export function paintRows(root: ShadowRoot, options: PaintOptions): void {
   for (const code of root.querySelectorAll("[data-code]")) paintCode(code, options);
   for (const separator of root.querySelectorAll("[data-unmodified-lines]")) translateSeparator(separator);
@@ -46,9 +42,8 @@ function paintCode(code: Element, { step, isRead, isWrapped }: PaintOptions): vo
       setFlag(element, "data-change", line.changed !== null);
       setFlag(element, "data-read", line.changed !== null && isRead(line.changed));
     }
-    setFlag(row, "data-whole", isRewritten(row));
+    setFlag(row, "data-rewritten", isRewritten(row));
     setHangingIndent(row, isWrapped);
-    paintTokens(row);
   }
 }
 
@@ -82,15 +77,6 @@ function setHangingIndent(row: HTMLElement, isWrapped: boolean): void {
   if (row.style.textIndent === textIndent) return;
   row.style.textIndent = textIndent;
   row.style.paddingLeft = isWrapped ? `calc(${indent + 1}ch + 4px)` : "";
-}
-
-function paintTokens(row: Element): void {
-  const isComment = /^(\/\/|\/?\*|#)/.test((row.textContent ?? "").trim());
-  for (const token of row.querySelectorAll("span:not(:has(*))")) {
-    const style = token.getAttribute("style") ?? "";
-    setFlag(token, "data-punct", !isComment && PUNCTUATION_COLOR.test(style));
-    setFlag(token, "data-note", COMMENT_COLOR.test(style));
-  }
 }
 
 function translateSeparator(separator: Element): void {
