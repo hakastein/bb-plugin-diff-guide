@@ -85,8 +85,8 @@ The diff holds tests and few or no implementations. The routes show the behaviou
 The code changed after the guide was written, or the user asks for a different layout.
 
 1. `bb diff-guide show --guide <id>` and read the diff again.
-2. Line numbers in the steps are those of the old code. Check every step of a changed file against the file and correct it with `step update`.
-3. Place what `unplaced` prints, delete steps whose code is gone, correct the overview, then `publish` and `open`.
+2. Line numbers in the steps are those of the old code, and `unplaced` is silent about steps that point at the wrong lines. Check every step of each file changed after the guide's `updated` time in `bb diff-guide list`, and correct it with `step update`.
+3. Place what `unplaced` prints, delete steps whose code is gone, correct the overview, then `publish` and `open`. Answer with what changed in the guide.
 
 Keep the ids and the order of routes that still fit: the reader is in the middle of them.
 
