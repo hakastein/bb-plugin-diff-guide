@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readFilePatch, readWorktreeDiff } from "../../src/infrastructure/git/worktree-diff-reader";
@@ -75,6 +75,20 @@ describe("diff of a worktree", () => {
     repo.git("config", "diff.noprefix", "true");
     repo.git("config", "color.ui", "always");
     repo.git("config", "diff.external", "false");
+
+    expect(Object.keys(await read(repo))).toEqual(["a.txt"]);
+  });
+
+  it("sees an edit made in the same instant as the index", async () => {
+    const repo = new Repo({ "a.txt": text(1) });
+    const instant = new Date("2026-01-01T00:00:00.000Z");
+    const freeze = (path: string) => utimesSync(join(repo.root, path), instant, instant);
+    repo.git("config", "core.trustctime", "false");
+    freeze("a.txt");
+    repo.git("add", "--all");
+    repo.write({ "a.txt": text(2) }); // the same size
+    freeze("a.txt");
+    freeze(".git/index");
 
     expect(Object.keys(await read(repo))).toEqual(["a.txt"]);
   });
