@@ -115,9 +115,9 @@ It shows a handful of parts and what passes between them.
 - Opinion: a whole call graph is overwhelming and hard to navigate, smaller pieces work: the same paper, section I.
 - Ours: three to eight nodes.
 
-### 13. The texts describe the code and leave the judgement to the reader
+### 13. The guide explains the code, the person does the review
 
-The agent keeps the defects it came across for after the reading.
+The texts say what the code does, how its parts connect and why they are so. The opinion of the code is the reader's.
 
 - Measured: reviewers who started from an automated review looked mostly at the places it pointed to. They found more minor issues, no more serious ones, and saved no time. 29 developers: [Tufano et al. 2024](https://arxiv.org/pdf/2411.11401), abstract.
 - Opinion: notes of the author guide the reader through the change, showing what to look at first and the reason behind each modification: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tip 5.
