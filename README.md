@@ -14,7 +14,7 @@ bb plugin install https://github.com/hakastein/bb-plugin-diff-guide
 
 ## Write a guide
 
-Ask the agent in a chat for a guide to the diff. The plugin brings the [`diff-guide` skill](skills/diff-guide/SKILL.md): it finds the worktree and the base of the current work, lays the diff out in routes and opens the guide. It also writes guides to tests that come before the code, updates a guide after code changes and shows earlier ones.
+Ask the agent in a chat for a guide to the diff. The plugin brings the [`diff-guide` skill](skills/diff-guide/SKILL.md): the agent finds the worktree and the base of the current work, a fresh subagent reads the diff and lays it out in routes, and the guide opens in the side panel. The skill also covers guides to tests that come before the code, updates after code changes and earlier guides.
 
 The order, the size and the texts follow [rules drawn from research on code review](docs/reading-rules.md).
 

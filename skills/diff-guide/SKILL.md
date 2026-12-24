@@ -9,6 +9,8 @@ The user reviews the diff; you write the **guide**: in what order to read it and
 
 Go from the request to a published guide without questions. Name your choice of worktree and base in the final answer; one command changes them.
 
+**A fresh subagent reads the diff and writes the guide**, a new one as well as an update. It sees the code the way the user will: from the diff, without the memory of writing it. The agent of the chat finds the work (section 1), briefs the subagent and hands the guide over (section 6). The subagent does sections 2 to 5, or "Updating a guide", by itself. An earlier guide is shown without a subagent.
+
 `bb diff-guide --help` and `bb diff-guide <command> --help` describe the commands, the notation of pieces and the limits.
 
 ## 1. Find the work
@@ -17,9 +19,20 @@ Go from the request to a published guide without questions. Name your choice of 
 - **Base**: the target branch of the open pull request; without one, the branch the work was forked from, usually the default branch. Use the remote-tracking name (`origin/main`) when there is a remote; in a fork, the remote the pull request goes to.
 - **Earlier guide**: when `bb diff-guide list` has an unmerged guide for this worktree, update it (see below) unless the user wants another kind of guide.
 
+### Brief the subagent
+
+Start it with an empty context, not as a fork of the chat, and wait for its answer. The brief holds:
+
+- the path of this file, and that the subagent is the one who writes the guide by sections 2 to 5, or updates it by "Updating a guide";
+- the worktree and the base, or the id of the guide to update;
+- the language of the chat and what the user asked for in their own words;
+- decisions of the user that the diff does not show, each with its reason. Leave out your account of the code and your idea of the routes: the subagent takes them from the diff.
+
+It answers with the id of the published guide, its routes with their sizes, what changed in an updated guide, and the defects it noticed.
+
 ## 2. Read the whole diff
 
-The diff is everything since the fork from the base: commits, uncommitted edits and untracked files. Read all of it, and the unchanged code around it where a change makes no sense alone. What you remember from writing the code is not the diff.
+The diff is everything since the fork from the base: commits, uncommitted edits and untracked files. Read all of it, and the unchanged code around it where a change makes no sense alone.
 
 You are done when you can say for each changed file which behaviour it serves.
 
@@ -69,7 +82,7 @@ Then read `bb diff-guide show` as the reader would: each step makes sense from t
 
 ## 6. Hand over
 
-Run `bb diff-guide open <id>`: it opens the guide in the side panel. Answer in a few lines: the worktree and the base, how many lines and routes, and the route to start with. The review is the user's: when you came across defects while reading, say how many and offer to list them after the user has read the guide.
+The agent of the chat runs `bb diff-guide open <id>`: it opens the guide in the side panel. Answer in a few lines: the worktree and the base, how many lines and routes, and the route to start with. The review is the user's: when the subagent noticed defects, say how many and offer to list them after the user has read the guide.
 
 ## Tests written before the code
 
