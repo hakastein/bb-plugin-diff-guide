@@ -1,6 +1,7 @@
-import type { Clock, DiffReader, GuideRepository, IdGenerator } from "../../src/application/ports";
+import type { Clock, DiffReader, GuideRepository, IdGenerator, ReadMarkRepository } from "../../src/application/ports";
 import type { WorktreeDiff } from "../../src/domain/diff";
 import { Guide, type DiffSource, type GuideDetails, type GuideState } from "../../src/domain/guide";
+import type { FileMarks } from "../../src/domain/read-lines";
 import { NOW } from "../builders";
 
 /** Keeps states, so an unsaved change to a guide stays invisible to the next reader. */
@@ -32,6 +33,15 @@ export class InMemoryGuideRepository implements GuideRepository {
   delete(id: string): void {
     this.states.delete(id);
   }
+}
+
+/** Holds the marks it is given for every worktree. */
+export class FixedReadMarks implements ReadMarkRepository {
+  constructor(private readonly marks: FileMarks[]) {}
+
+  list = () => this.marks;
+  add = () => {};
+  remove = () => {};
 }
 
 /** Answers with `diff`; `sources` lists what was asked for. */

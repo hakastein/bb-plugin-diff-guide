@@ -1,6 +1,6 @@
 import type { ChangedFile, FilePatch } from "../domain/diff";
-import type { GuideDetails, GuideState } from "../domain/guide";
-import { selectCurrentMarks, type FileMarks } from "../domain/read-lines";
+import type { DiffSource, GuideDetails, GuideState } from "../domain/guide";
+import { ReadLines, selectCurrentMarks, selectFileLines, type FileMarks } from "../domain/read-lines";
 import { getGuide } from "./get-guide";
 import type { GuideDiffs } from "./guide-diffs";
 import type { FilePatchReader, FileRef, GuideRepository, ReadMarkRepository } from "./ports";
@@ -10,6 +10,12 @@ export interface OpenGuide {
   guide: GuideState;
   files: ChangedFile[];
   read: FileMarks[];
+}
+
+/** A guide and how much of the current diff is read, or why the diff cannot be read. */
+export interface GuideProgress {
+  guide: GuideDetails;
+  progress: { read: number; total: number } | { problem: string };
 }
 
 export class GuideReader {
@@ -22,6 +28,13 @@ export class GuideReader {
 
   list(threadId: string): GuideDetails[] {
     return this.guides.listPublished(threadId);
+  }
+
+  /** Guides of all threads, the latest updated first. */
+  listWithProgress(limit: number, signal?: AbortSignal): Promise<GuideProgress[]> {
+    return Promise.all(
+      this.guides.list(limit).map(async (guide) => ({ guide, progress: await this.readProgress(guide, signal) })),
+    );
   }
 
   async open(id: string): Promise<OpenGuide> {
@@ -38,5 +51,16 @@ export class GuideReader {
     const { source } = getGuide(this.guides, id);
     if (isRead) this.marks.add(source, marks);
     else this.marks.remove(source, marks);
+  }
+
+  private async readProgress(source: DiffSource, signal?: AbortSignal): Promise<GuideProgress["progress"]> {
+    try {
+      const { files } = await this.diffs.read(source, signal);
+      const read = ReadLines.fromMarks(selectCurrentMarks(this.marks.list(source), files));
+      return read.count(files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }])));
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return { problem: error instanceof Error ? error.message : String(error) };
+    }
   }
 }

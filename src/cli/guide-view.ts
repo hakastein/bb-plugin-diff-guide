@@ -1,3 +1,4 @@
+import type { GuideProgress } from "../application/guide-reader";
 import type { Unplaced } from "../domain/coverage";
 import type { Guide } from "../domain/guide";
 import { formatPieces } from "../domain/piece-notation";
@@ -17,6 +18,18 @@ export function describeGuide(guide: Guide) {
       nodes: Object.fromEntries(nodes.map((node) => [node.id, node.title])),
       edges: edges.map(({ from, to, title }) => ({ from, to, ...(title !== null && { title }) })),
     }),
+  };
+}
+
+export function describeListed({ guide, progress }: GuideProgress) {
+  return {
+    guide: guide.id,
+    title: guide.title,
+    worktree: guide.worktree,
+    base: guide.base,
+    updated: guide.updatedAt,
+    published: guide.publishedAt,
+    ...("problem" in progress ? progress : { read_lines: progress.read, changed_lines: progress.total }),
   };
 }
 

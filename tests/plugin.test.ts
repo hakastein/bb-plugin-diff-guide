@@ -49,6 +49,9 @@ it("writes a guide with commands and reads it in the tab", async () => {
   const marks = [{ file: "a.ts", version: files[0]?.version, lines: ["+11"] }];
   await call("markLines", { id: guide?.id, marks, isRead: true });
   expect(await call("openGuide", { id: guide?.id })).toMatchObject({ guide: { title: "Guide" }, read: marks });
+  expect(parse((await run("list")).stdout ?? "")).toMatchObject([
+    { guide: guide?.id, read_lines: 1, changed_lines: 1 },
+  ]);
   expect(await call("readPatch", { id: guide?.id, path: "a.ts", oldPath: null })).toMatchObject({
     patch: expect.stringContaining("+line 11"),
   });

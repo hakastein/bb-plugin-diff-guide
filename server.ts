@@ -24,17 +24,19 @@ export default function plugin(bb: BbPluginApi): void {
   const guides = new DrizzleGuideRepository(db);
   const worktrees = new RemoteDiffReader(connectHost(bb));
   const diffs = new GuideDiffs(worktrees);
+  const reader = new GuideReader(guides, diffs, worktrees, new DrizzleReadMarkRepository(db));
 
   bb.cli.register(
     createCli({
       guides,
       editor: new GuideEditor(guides, diffs, clock, ids),
       publisher: new GuidePublisher(guides, diffs, clock, new RealtimeNotifier(bb)),
+      reader,
       selector: new GuideSelector(guides),
       locator: new WorktreeLocator(new BbThreadMachines(bb)),
     }),
   );
-  registerRpc(bb, new GuideReader(guides, diffs, worktrees, new DrizzleReadMarkRepository(db)));
+  registerRpc(bb, reader);
 }
 
 /** `migrations` lies next to this file in the sources and one level up from the built bundle. */
