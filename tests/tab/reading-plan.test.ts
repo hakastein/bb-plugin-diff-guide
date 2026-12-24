@@ -1,7 +1,14 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ChangedFile } from "../../src/domain/diff";
 import type { PlacedPiece } from "../../src/domain/piece";
-import { buildReadingPlan, createBookmark, findPosition, groupByFile } from "../../src/tab/state/reading-plan";
+import { ReadLines } from "../../src/domain/read-lines";
+import {
+  buildReadingPlan,
+  createBookmark,
+  findNext,
+  findPosition,
+  groupByFile,
+} from "../../src/tab/state/reading-plan";
 import { changedFile, createGuide, newFile, newLines, oldLines, wholeFile } from "../builders";
 
 /** A plan of a guide with one route; each argument is the code of a step. */
@@ -81,4 +88,24 @@ it("finds the reader's place in an updated guide", () => {
   expect(findPosition(updated, second)).toBe(1);
   expect(findPosition(updated, last)).toBe(2);
   expect(findPosition([], last)).toBe(0);
+});
+
+describe("the place after the current one", () => {
+  const { places } = planOf(
+    [newFile("a.ts", 40)],
+    ...[1, 11, 21, 31].map((from) => [newLines("a.ts", from, from + 9)]),
+  );
+  const readOnly = (...positions: number[]) =>
+    ReadLines.fromMarks([]).add(positions.map((position) => places[position]!.stop));
+
+  it.each([
+    ["is the next unread one", 0, [1, 2], 3],
+    ["is unread even when the current one is read", 1, [0, 1, 2], 3],
+    ["is an earlier one when nothing is left below", 3, [1, 2], 0],
+    ["does not exist when only the current one is unread", 1, [0, 2, 3], null],
+    ["follows in order when the whole guide is read", 1, [0, 1, 2, 3], 2],
+    ["does not exist at the end of a guide that is read", 3, [0, 1, 2, 3], null],
+  ])("%s", (_, position, read, next) => {
+    expect(findNext(places, position, readOnly(...read))).toBe(next);
+  });
 });

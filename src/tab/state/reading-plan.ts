@@ -3,7 +3,7 @@ import { findUnplaced } from "../../domain/coverage";
 import type { ChangedFile } from "../../domain/diff";
 import { Guide, type GuideState } from "../../domain/guide";
 import type { Piece } from "../../domain/piece";
-import { selectFileLines, type FileLines } from "../../domain/read-lines";
+import { selectFileLines, type FileLines, type ReadLines } from "../../domain/read-lines";
 import type { RouteKind } from "../../domain/route";
 import { getFileName, nameFiles } from "../labels";
 
@@ -82,6 +82,19 @@ export function findPosition(places: readonly Place[], { step, stop, position }:
   const first = places.findIndex((place) => place.step.key === step);
   const found = first === -1 ? position : first + Math.min(stop, places[first]!.step.stops.length - 1);
   return Math.max(0, Math.min(found, places.length - 1));
+}
+
+/**
+ * Index of the place to read after `position`: the next unread one, from the top again after the last.
+ * A guide that is read as a whole is read again place by place. Null when nothing is left.
+ */
+export function findNext(places: readonly Place[], position: number, read: ReadLines): number | null {
+  const isRead = ({ stop }: Place) => read.hasAll([stop]);
+  if (places.every(isRead)) return position + 1 < places.length ? position + 1 : null;
+  const isLeft = (place: Place, index: number) => index !== position && !isRead(place);
+  const after = places.findIndex((place, index) => index > position && isLeft(place, index));
+  const found = after === -1 ? places.findIndex(isLeft) : after;
+  return found === -1 ? null : found;
 }
 
 export function listStops(route: ReadingRoute): Stop[] {

@@ -48,8 +48,7 @@ export function Routes({ session }: { session: ReadingSession }) {
 }
 
 function StepHeader({ session, place }: { session: ReadingSession; place: Place }) {
-  const { plan, position, previous, next } = session;
-  const following = plan.places[position + 1];
+  const { position, following, previous, next } = session;
   return (
     <div className="flex items-start gap-3">
       <h2
@@ -71,7 +70,7 @@ function StepHeader({ session, place }: { session: ReadingSession; place: Place 
       </Button>
       <Button size="sm" className="max-w-[45%] text-[13px]" onClick={next}>
         <span className="truncate">
-          {following === undefined ? "Готово" : "Дальше"}
+          {following === null ? "Готово" : "Дальше"}
           {following && following.route !== place.route ? (
             <span className="hidden @2xl:inline">: {following.route.title}</span>
           ) : null}
