@@ -7,6 +7,8 @@ description: Write a guide that leads the user through a branch's diff in bb's s
 
 The user reviews the diff; you write the **guide**: in what order to read it and what is where. A guide is an overview and **routes**. A route is an ordered list of **steps** on one topic, a step is one or more pieces of the diff read together. Every changed line belongs to at least one step.
 
+The guide leads through the code. The brief, the guide and the answers say what the code does and where it is, and nothing about its defects.
+
 Go from the request to a published guide without questions. Name your choice of worktree and base in the final answer; one command changes them.
 
 **A fresh subagent reads the diff and writes the guide**, a new one as well as an update. It sees the code the way the user will: from the diff, without the memory of writing it. The agent of the chat finds the work (section 1), briefs the subagent and hands the guide over (section 6). The subagent does sections 2 to 5, or "Updating a guide", by itself. An earlier guide is shown without a subagent.
@@ -28,7 +30,7 @@ Start it with an empty context, not as a fork of the chat, and wait for its answ
 - the language of the chat and what the user asked for in their own words;
 - decisions of the user that the diff does not show, each with its reason. Leave out your account of the code and your idea of the routes: the subagent takes them from the diff.
 
-It answers with the id of the published guide, its routes with their sizes, what changed in an updated guide, and the defects it noticed.
+It answers with the id of the published guide, its routes with their sizes and, for an update, what changed in the guide.
 
 ## 2. Read the whole diff
 
@@ -82,7 +84,7 @@ Then read `bb diff-guide show` as the reader would: each step makes sense from t
 
 ## 6. Hand over
 
-The agent of the chat runs `bb diff-guide open <id>`: it opens the guide in the side panel. Answer in a few lines: the worktree and the base, how many lines and routes, and the route to start with. The review is the user's: when the subagent noticed defects, say how many and offer to list them after the user has read the guide.
+The agent of the chat runs `bb diff-guide open <id>`: it opens the guide in the side panel. Answer in a few lines: the worktree and the base, how many lines and routes, and the route to start with.
 
 ## Tests written before the code
 

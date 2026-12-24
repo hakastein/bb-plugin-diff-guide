@@ -117,7 +117,7 @@ It shows a handful of parts and what passes between them.
 
 ### 13. The texts describe the code and leave the judgement to the reader
 
-The agent keeps the defects it came across for after the reading.
+The guide says what the code does and where it is, and nothing about its defects.
 
 - Measured: reviewers who started from an automated review looked mostly at the places it pointed to. They found more minor issues, no more serious ones, and saved no time. 29 developers: [Tufano et al. 2024](https://arxiv.org/pdf/2411.11401), abstract.
 - Opinion: notes of the author guide the reader through the change, showing what to look at first and the reason behind each modification: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tip 5.
