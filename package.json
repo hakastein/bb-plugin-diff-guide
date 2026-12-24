@@ -2,7 +2,7 @@
   "name": "bb-plugin-diff-guide",
   "version": "0.1.0",
   "type": "module",
-  "description": "Guided review of a branch diff inside bb.",
+  "description": "Guides that walk a person through the code of a branch inside bb.",
   "license": "MIT",
   "author": "hakastein",
   "private": true,
@@ -21,7 +21,7 @@
   },
   "bb": {
     "name": "Diff Guide",
-    "description": "Guided review of a branch diff before its pull request is opened.",
+    "description": "Guides that walk a person through the code of a branch.",
     "branding": {
       "icon": "GitCompare"
     },

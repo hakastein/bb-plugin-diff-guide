@@ -1,6 +1,6 @@
 # Diff Guide
 
-A bb plugin for reviewing a branch before its pull request is opened. An agent writes a guide to the diff, the plugin checks that the guide covers every changed line.
+A bb plugin that walks a person through the code of a branch. An agent writes the guide: what to open first, what each part does and how the parts connect. The person does the review. The plugin checks that the guide covers every changed line.
 
 A guide is an overview and routes made of steps. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
