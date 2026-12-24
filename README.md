@@ -14,6 +14,12 @@ bb plugin install https://github.com/hakastein/bb-plugin-diff-guide
 
 ## Write a guide
 
+Ask the agent in a chat for a guide to the diff. The plugin brings the [`diff-guide` skill](skills/diff-guide/SKILL.md): it finds the worktree and the base of the current work, lays the diff out in routes and opens the guide. It also writes guides to tests that come before the code, updates a guide after code changes and shows earlier ones.
+
+The order, the size and the texts follow [rules drawn from research on code review](docs/reading-rules.md).
+
+The agent builds a guide with short commands:
+
 ```bash
 bb diff-guide create "Password reset" --base main     # prints the changed lines to place
 bb diff-guide update --overview "Adds password reset by email."
@@ -59,4 +65,5 @@ bb plugin dev
 | `src/cli`                         | The `bb diff-guide` commands                                                                    |
 | `src/rpc`                         | What the tab asks of the server                                                                 |
 | `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` and `diagram` draw                 |
+| `skills`                          | How an agent writes a guide                                                                     |
 | `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                          |
