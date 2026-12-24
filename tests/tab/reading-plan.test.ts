@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ChangedFile } from "../../src/domain/diff";
 import type { Piece } from "../../src/domain/piece";
-import { buildReadingPlan } from "../../src/tab/state/reading-plan";
+import { buildReadingPlan, groupByFile } from "../../src/tab/state/reading-plan";
 import { changedFile, createGuide, newFile, newLines, oldLines, wholeFile } from "../builders";
 
 /** A plan of a guide with one route; each argument is the code of a step. */
@@ -46,4 +46,20 @@ it("leaves out steps and routes whose code is no longer in the diff", () => {
     { step: { key: "r/2" } },
   ]);
   expect(planOf([], [wholeFile("a.ts")]).routes).toEqual([]);
+});
+
+it("groups neighbouring steps in one file and keeps their order", () => {
+  const { routes } = planOf(
+    [newFile("a.ts", 9), newFile("b.ts", 9)],
+    [newLines("a.ts", 1, 2)],
+    [newLines("a.ts", 3, 9)],
+    [newLines("a.ts", 1, 2), wholeFile("b.ts")],
+    [newLines("a.ts", 1, 9)],
+  );
+
+  expect(groupByFile(routes[0]?.steps ?? []).map(({ path, steps }) => [path, steps.map(({ key }) => key)])).toEqual([
+    ["a.ts", ["r/1", "r/2"]],
+    [null, ["r/3"]],
+    ["a.ts", ["r/4"]],
+  ]);
 });
