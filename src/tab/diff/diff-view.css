@@ -16,20 +16,6 @@
   opacity: 0.62;
 }
 
-/* Selected lines and the number next to the "Add to chat" button. */
-[data-line][data-selected-line],
-[data-column-number]:is([data-selected-line], [data-hovered]) {
-  opacity: 1 !important;
-}
-
-/* Room for the button between the number and the code. */
-[data-column-number] {
-  padding-inline-end: 28px;
-}
-[data-gutter-utility-slot] {
-  inset-inline-end: 2px;
-}
-
 /* Numbers of changed lines: a click marks the block as read, a bar shows what is unread. */
 [data-column-number][data-change] {
   cursor: pointer;

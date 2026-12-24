@@ -25,28 +25,8 @@ export function GuideTab({ threadId, guideId }: GuideTabProps) {
   }
   if (error !== null) return <Notice isError>{error}</Notice>;
   if (guides === null) return <Notice>Загрузка…</Notice>;
-  if (guides.length > 0) return <FinishedGuides guides={guides} onChoose={setChosenId} />;
+  if (guides.length > 0) return <Notice>Непрочитанных гайдов нет. Прошлые гайды покажет агент.</Notice>;
   return <Notice>В этом треде нет гайдов. Попросите агента собрать гайд по диффу.</Notice>;
-}
-
-function FinishedGuides({ guides, onChoose }: GuideChoice) {
-  return (
-    <div className="p-4 text-[14px] leading-5">
-      <p className="text-subtle-foreground">Непрочитанных гайдов нет. Прочитанные и слитые:</p>
-      <ul className="mt-2 -ml-2">
-        {guides.map(({ id, title }) => (
-          <li key={id}>
-            <button
-              onClick={() => onChoose(id)}
-              className="rounded-md px-2 py-1.5 text-left text-foreground hover:bg-accent"
-            >
-              {title}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 }
 
 interface GuideChoice {

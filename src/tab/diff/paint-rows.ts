@@ -47,7 +47,7 @@ function paintCode(code: Element, { step, isRead, isWrapped }: PaintOptions): vo
   }
 }
 
-function readRowLine(row: Element): RowLine | null {
+export function readRowLine(row: Element): RowLine | null {
   const number = Number(row.getAttribute("data-line") ?? 0);
   if (number === 0) return null;
   const type = row.getAttribute("data-line-type") ?? "";

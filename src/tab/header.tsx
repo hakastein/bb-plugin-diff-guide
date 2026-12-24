@@ -17,6 +17,8 @@ interface HeaderProps {
 
 export function Header({ session, guides, onChoose }: HeaderProps) {
   const lines = session.read.count(session.plan.files);
+  const current = session.plan.guide.id;
+  const offered = guides.filter(({ id, isFinished }) => id === current || !isFinished);
   return (
     <header className="flex h-11 shrink-0 items-stretch gap-1 border-b border-border-seam bg-sidebar px-2">
       <div role="tablist" className="flex shrink-0">
@@ -40,19 +42,18 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
           );
         })}
       </div>
-      {guides.length > 1 ? (
+      {offered.length > 1 ? (
         <select
           aria-label="Гайд"
-          value={session.plan.guide.id}
+          value={current}
           onChange={(event) => onChoose(event.target.value)}
           className="my-1.5 ml-2 min-w-0 truncate rounded-md border border-input bg-background px-2 text-[13px] text-foreground"
         >
-          {guides.filter((guide) => !guide.isFinished).map(renderOption)}
-          {guides.some((guide) => guide.isFinished) ? (
-            <optgroup label="Прочитанные и слитые">
-              {guides.filter((guide) => guide.isFinished).map(renderOption)}
-            </optgroup>
-          ) : null}
+          {offered.map(({ id, title }) => (
+            <option key={id} value={id}>
+              {title}
+            </option>
+          ))}
         </select>
       ) : null}
       <span className="flex-1" />
@@ -64,13 +65,5 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
         <ProgressBar {...lines} className="hidden w-24 @3xl:block" />
       </span>
     </header>
-  );
-}
-
-function renderOption({ id, title }: GuideSummary) {
-  return (
-    <option key={id} value={id}>
-      {title}
-    </option>
   );
 }

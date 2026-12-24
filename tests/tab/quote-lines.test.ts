@@ -74,6 +74,14 @@ it("names both paths of a renamed file and none for the missing side", () => {
   expect(quote(range, { kind: "deleted" })?.[2]).toBe("+++ /dev/null");
 });
 
+it("names the selected part of a line", () => {
+  const range = { start: 40, end: 40, side: "additions" } as const;
+  const name = (fragment: string) => quoteLines(file, text, range, fragment)?.split("\n").at(-1);
+
+  expect(name("new")).toBe("Выделено: `new`");
+  expect(name("`a`")).toBe("Выделено: `` `a` ``");
+});
+
 it("writes a fence longer than the ones in the code", () => {
   const code = { ...text, additionLines: ["```ts\n", ...text.additionLines.slice(1)] };
   const lines = quoteLines(file, code, { start: 1, end: 1, side: "additions" })?.split("\n");

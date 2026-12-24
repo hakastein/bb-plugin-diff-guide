@@ -11,6 +11,7 @@ import { GuideSelector } from "./src/cli/guide-selector";
 import { WorktreeLocator } from "./src/cli/worktree-locator";
 import { connectHost, RemoteDiffReader } from "./src/infrastructure/host/remote-diff-reader";
 import { RealtimeNotifier } from "./src/infrastructure/bb/realtime-notifier";
+import { ThreadPanel } from "./src/infrastructure/bb/thread-panel";
 import { BbThreadMachines } from "./src/infrastructure/bb/thread-machines";
 import { openDatabase } from "./src/infrastructure/persistence/database";
 import { DrizzleGuideRepository } from "./src/infrastructure/persistence/drizzle-guide-repository";
@@ -32,6 +33,7 @@ export default function plugin(bb: BbPluginApi): void {
       editor: new GuideEditor(guides, diffs, clock, ids),
       publisher: new GuidePublisher(guides, diffs, clock, new RealtimeNotifier(bb)),
       reader,
+      panel: new ThreadPanel(bb),
       selector: new GuideSelector(guides),
       locator: new WorktreeLocator(new BbThreadMachines(bb)),
     }),

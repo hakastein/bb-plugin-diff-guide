@@ -9,12 +9,13 @@ import { describeUnchangedFile } from "../labels";
 import type { Place, Stop } from "../state/reading-plan";
 import { getDiffKey, useFileDiff } from "../state/use-file-diff";
 import type { ReadingSession } from "../state/use-reading-session";
+import { AddToChat } from "./add-to-chat";
 import { listBlockLines } from "./changed-block";
 import diffStyles from "./diff-view.css" with { type: "text" };
 import { reachesHiddenLines } from "./hidden-lines";
 import { paintRows, type Highlight } from "./paint-rows";
 import { SHOWN_CONTEXT } from "./parse-file-patch";
-import { isAddToChat, useLineQuote } from "./use-line-quote";
+import { useCodeSelection } from "./use-code-selection";
 
 const LINE_HEIGHT = 22;
 const CODE_FONT = { "--diffs-font-size": "14px", "--diffs-line-height": `${LINE_HEIGHT}px` } as CSSProperties;
@@ -26,9 +27,6 @@ const FIXED_OPTIONS = {
   diffIndicators: "none",
   hunkSeparators: "line-info",
   unsafeCSS: diffStyles,
-  enableLineSelection: true,
-  enableGutterUtility: true,
-  lineHoverHighlight: "number",
 } as const;
 
 /** Space left above the code the pane scrolls to. */
@@ -56,9 +54,11 @@ function LoadedDiff(props: DiffViewProps) {
 
 function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDiffMetadata }) {
   const { mode } = useCodeTheme();
+  const pane = useRef<HTMLDivElement>(null);
   const view = useRef<CodeViewHandle<undefined, undefined>>(null);
+  const selected = useCodeSelection(pane);
+  const { restore } = selected;
   const { read, mark, isWrapped } = session;
-  const quote = useLineQuote(file, diff);
   const items = useMemo(() => [{ id: file.path, type: "diff" as const, fileDiff: diff }], [file.path, diff]);
   const ownStops = useMemo(() => place?.step.stops.filter((stop) => stop.file === file) ?? [], [place, file]);
   const step = useMemo(() => place && highlight(ownStops), [place, ownStops]);
@@ -88,23 +88,27 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
         if (node.shadowRoot === null) return;
         setRendered(true);
         paintRows(node.shadowRoot, { step, isWrapped, isRead: (line) => read.hasLine(file.path, line) });
+        restore(node.shadowRoot);
       },
       onLineNumberClick(line: OnLineClickProps | OnDiffLineClickProps) {
-        if (!("lineType" in line) || isAddToChat(line.event)) return;
+        if (!("lineType" in line)) return;
         if (line.lineType === "change-addition") toggleBlock(`+${line.lineNumber}`);
         if (line.lineType === "change-deletion") toggleBlock(`-${line.lineNumber}`);
       },
     };
-  }, [mode, file, step, ownStops, isWrapped, read, mark]);
+  }, [mode, file, step, ownStops, isWrapped, read, mark, restore]);
   return (
-    <CodeView
-      {...quote}
-      ref={view}
-      items={items}
-      className="min-h-0 flex-1 overflow-y-auto"
-      style={CODE_FONT}
-      options={options}
-    />
+    <>
+      <CodeView
+        ref={view}
+        containerRef={pane}
+        items={items}
+        className="min-h-0 flex-1 overflow-y-auto"
+        style={CODE_FONT}
+        options={options}
+      />
+      <AddToChat file={file} diff={diff} selected={selected} pane={pane} />
+    </>
   );
 }
 

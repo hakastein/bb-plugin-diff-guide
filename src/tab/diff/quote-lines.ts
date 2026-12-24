@@ -13,8 +13,16 @@ interface Row {
 
 type FileText = Pick<FileDiffMetadata, "additionLines" | "deletionLines">;
 
-/** Selected lines of a diff as a git patch in a Markdown code block; null when the file has no such lines. */
-export function quoteLines(file: ChangedFile, text: FileText, range: SelectedLineRange): string | null {
+/**
+ * Selected lines of a diff as a git patch in a Markdown code block; null when the file has no such lines.
+ * `fragment` is the part of a line the reader means.
+ */
+export function quoteLines(
+  file: ChangedFile,
+  text: FileText,
+  range: SelectedLineRange,
+  fragment: string | null = null,
+): string | null {
   const rows = listRows(file);
   const ends = [findRow(rows, range.start, range.side), findRow(rows, range.end, range.endSide ?? range.side)] as const;
   if (ends.includes(-1)) return null;
@@ -24,8 +32,19 @@ export function quoteLines(file: ChangedFile, text: FileText, range: SelectedLin
     newFileName: file.kind === "deleted" ? "/dev/null" : `b/${file.path}`,
   };
   const patch = formatPatch({ ...names, oldHeader: undefined, newHeader: undefined, hunks }, FILE_HEADERS_ONLY);
-  const fence = "`".repeat(Math.max(3, ...[...patch.matchAll(/`+/g)].map(([ticks]) => ticks.length + 1)));
-  return `${fence}diff\n${patch}${fence}`;
+  const fence = findFence(patch, 3);
+  const block = `${fence}diff\n${patch}${fence}`;
+  return fragment === null ? block : `${block}\nВыделено: ${toInlineCode(fragment)}`;
+}
+
+function toInlineCode(code: string): string {
+  const fence = findFence(code, 1);
+  return fence.length === 1 ? `\`${code}\`` : `${fence} ${code} ${fence}`;
+}
+
+/** Backticks that the code does not close. */
+function findFence(code: string, length: number): string {
+  return "`".repeat(Math.max(length, ...[...code.matchAll(/`+/g)].map(([ticks]) => ticks.length + 1)));
 }
 
 /** All lines of a file in the order a unified diff shows them. */
