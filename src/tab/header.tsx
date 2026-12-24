@@ -19,7 +19,7 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
   const lines = session.read.count(session.plan.files);
   return (
     <header className="flex h-11 shrink-0 items-stretch gap-1 border-b border-border-seam bg-sidebar px-2">
-      <div role="tablist" className="flex min-w-0">
+      <div role="tablist" className="flex shrink-0">
         {SECTIONS.map(({ id, title }) => {
           const isActive = session.section === id;
           return (
