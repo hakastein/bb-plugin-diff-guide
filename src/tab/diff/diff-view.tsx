@@ -77,7 +77,6 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
     return {
       ...FIXED_OPTIONS,
       themeType: mode,
-      disableBackground: file.oldLines === 0 || file.newLines === 0,
       expandUnchanged: step !== null && reachesHiddenLines(file, step.pieces, SHOWN_CONTEXT),
       overflow: isWrapped ? "wrap" : "scroll",
       onPostRender(node: HTMLElement) {
