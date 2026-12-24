@@ -67,7 +67,26 @@ export function listStops(route: ReadingRoute): Stop[] {
   return route.steps.flatMap((step) => step.stops);
 }
 
-/** Paths of the files a step shows, in reading order. */
+/** Neighbouring steps in one file; `path` is null for steps that go through several files. */
+export interface StepGroup {
+  path: string | null;
+  steps: ReadingStep[];
+}
+
+/** The steps keep their order, so a file the route comes back to starts another group. */
+export function groupByFile(steps: readonly ReadingStep[]): StepGroup[] {
+  const groups: StepGroup[] = [];
+  for (const step of steps) {
+    const [path = null, ...others] = listPaths(step);
+    const own = others.length === 0 ? path : null;
+    const group = groups.at(-1);
+    if (group?.path === own) group.steps.push(step);
+    else groups.push({ path: own, steps: [step] });
+  }
+  return groups;
+}
+
+/** Files of a step in reading order. */
 export function listPaths(step: ReadingStep): string[] {
   return [...new Set(step.stops.map(({ file }) => file.path))];
 }

@@ -5,7 +5,15 @@ import { cn } from "@/lib/utils";
 import { ReadIcon } from "./components/progress";
 import { UnreadList } from "./components/unread-list";
 import { formatFileCount } from "./labels";
-import { listPaths, listStops, type Place, type ReadingRoute, type ReadingStep, type Stop } from "./state/reading-plan";
+import {
+  groupByFile,
+  listPaths,
+  listStops,
+  type Place,
+  type ReadingRoute,
+  type ReadingStep,
+  type Stop,
+} from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 interface RouteListProps {
@@ -65,17 +73,28 @@ function RouteItem({ session, route, current, onOpenStop }: RouteListProps & { r
         )}
       </button>
       {isOpen
-        ? route.steps.map((step, index) => (
-            <StepItem
-              key={step.key}
-              step={step}
-              number={index + 1}
-              fileNames={plan.fileNames}
-              hasFiles={route.kind !== "unplaced"}
-              isCurrent={step === current.step}
-              isRead={read.hasAll(step.stops)}
-              onOpenStop={onOpenStop}
-            />
+        ? groupByFile(route.steps).map(({ path, steps }) => (
+            <div key={steps[0]?.key} className="mb-2">
+              {path !== null && route.kind !== "unplaced" ? (
+                <div
+                  title={path}
+                  className="flex items-center gap-2 px-2 pt-1 pb-0.5 text-[12px] leading-[18px] text-subtle-foreground"
+                >
+                  <Icon name="File" className="size-3.5 w-4 shrink-0" />
+                  <span className="truncate font-mono">{plan.fileNames.get(path)}</span>
+                </div>
+              ) : null}
+              {steps.map((step) => (
+                <StepItem
+                  key={step.key}
+                  session={session}
+                  step={step}
+                  number={route.steps.indexOf(step) + 1}
+                  current={current}
+                  onOpenStop={onOpenStop}
+                />
+              ))}
+            </div>
           ))
         : null}
       {isOpen && route.kind === "mechanical" && !isDone ? (
@@ -87,60 +106,72 @@ function RouteItem({ session, route, current, onOpenStop }: RouteListProps & { r
   );
 }
 
-interface StepItemProps {
+interface StepItemProps extends RouteListProps {
   step: ReadingStep;
   number: number;
-  fileNames: ReadonlyMap<string, string>;
-  /** False when the title of the step is the file itself. */
-  hasFiles: boolean;
-  isCurrent: boolean;
-  isRead: boolean;
-  onOpenStop(stop: Stop): void;
 }
 
-function StepItem({ step, number, fileNames, hasFiles, isCurrent, isRead, onOpenStop }: StepItemProps) {
+function StepItem({ session, step, number, current, onOpenStop }: StepItemProps) {
   const [first] = step.stops;
+  const isCurrent = step === current.step;
+  const isRead = session.read.hasAll(step.stops);
+  const paths = listPaths(step);
   return (
-    <button
-      aria-current={isCurrent ? "true" : undefined}
-      onClick={() => first && onOpenStop(first)}
-      className={cn(
-        "flex min-h-8 w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-[14px] leading-5 hover:bg-accent",
-        isRead ? "text-subtle-foreground" : "text-foreground",
-        isCurrent && "bg-accent font-medium text-foreground",
-      )}
-    >
-      <span className="w-4 shrink-0 text-right text-[13px] font-normal text-subtle-foreground tabular-nums">
-        {number}
-      </span>
-      <span className="min-w-0 flex-1">
-        {step.title}
-        {hasFiles ? <StepFiles paths={listPaths(step)} names={fileNames} /> : null}
-      </span>
-      {isRead ? <ReadIcon /> : null}
-    </button>
+    <div className={cn("rounded-md", isCurrent && "bg-accent", paths.length > 1 && "pb-1")}>
+      <button
+        aria-current={isCurrent ? "true" : undefined}
+        onClick={() => first && onOpenStop(first)}
+        className={cn(
+          "flex min-h-8 w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-[14px] leading-5 hover:bg-accent",
+          isRead ? "text-subtle-foreground" : "text-foreground",
+          isCurrent && "font-medium text-foreground",
+        )}
+      >
+        <span className="w-4 shrink-0 text-right text-[13px] font-normal text-subtle-foreground tabular-nums">
+          {number}
+        </span>
+        <span className="min-w-0 flex-1">{step.title}</span>
+        {isRead ? <ReadIcon /> : null}
+      </button>
+      {paths.length > 1 ? (
+        <StepFiles session={session} step={step} paths={paths} current={current} onOpenStop={onOpenStop} />
+      ) : null}
+    </div>
   );
 }
 
 /** Files listed under a step; the rest are counted. */
 const SHOWN_FILES = 3;
 
-function StepFiles({ paths, names }: { paths: string[]; names: ReadonlyMap<string, string> }) {
+function StepFiles({ session, step, paths, current, onOpenStop }: Omit<StepItemProps, "number"> & { paths: string[] }) {
   const shown = paths.length > SHOWN_FILES + 1 ? paths.slice(0, SHOWN_FILES) : paths;
   const hidden = paths.slice(shown.length);
-  const line = "block truncate text-[12px] leading-[18px] font-normal text-subtle-foreground";
   return (
-    <>
-      {shown.map((path) => (
-        <span key={path} title={path} className={`${line} font-mono`}>
-          {names.get(path) ?? path}
-        </span>
-      ))}
+    <div className="text-[12px] leading-[18px] text-subtle-foreground">
+      {shown.map((path) => {
+        const stops = step.stops.filter(({ file }) => file.path === path);
+        const isCurrent = stops.includes(current.stop);
+        return (
+          <button
+            key={path}
+            title={path}
+            aria-current={isCurrent ? "true" : undefined}
+            onClick={() => stops[0] && onOpenStop(stops[0])}
+            className={cn(
+              "flex w-full items-center gap-2 rounded-md py-0.5 pr-2 pl-8 text-left hover:bg-accent hover:text-foreground",
+              isCurrent && "text-foreground",
+            )}
+          >
+            <span className="min-w-0 flex-1 truncate font-mono">{session.plan.fileNames.get(path)}</span>
+            {session.read.hasAll(stops) && !session.read.hasAll(step.stops) ? <ReadIcon /> : null}
+          </button>
+        );
+      })}
       {hidden.length > 0 ? (
-        <span title={hidden.join("\n")} className={line}>
+        <div title={hidden.join("\n")} className="py-0.5 pl-8">
           и ещё {formatFileCount(hidden.length)}
-        </span>
+        </div>
       ) : null}
-    </>
+    </div>
   );
 }
