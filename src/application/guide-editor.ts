@@ -1,6 +1,6 @@
 import { countChangedLines, findUnplaced, type Unplaced } from "../domain/coverage";
 import { Guide, type DiffSource, type StepRef } from "../domain/guide";
-import { parsePieces } from "../domain/piece-notation";
+import { parsePiece, parsePieces } from "../domain/piece-notation";
 import type { StepDraft } from "../domain/route";
 import { getGuide } from "./get-guide";
 import type { CodeReader, CurrentCode } from "./code-reader";
@@ -77,13 +77,21 @@ export class GuideEditor {
     return this.reportStep(id, ref, code);
   }
 
+  /** `target` is a file, with the lines of its key code if there are any: `src/a.ts:10-14`. */
+  async describeFile(id: string, routeId: string, target: string, note: string, signal?: AbortSignal): Promise<string> {
+    const { diff } = await this.readCode(id, signal);
+    const piece = parsePiece(target, diff);
+    this.edit(id, (guide) => guide.route(routeId).describeFile(piece, note));
+    return piece.file;
+  }
+
   delete(id: string): void {
     this.guides.delete(getGuide(this.guides, id).id);
   }
 
   private readCode(id: string, signal?: AbortSignal): Promise<CurrentCode> {
-    const { source, pieces } = getGuide(this.guides, id);
-    return this.code.read(source, pieces, signal);
+    const { source, placements } = getGuide(this.guides, id);
+    return this.code.read(source, placements, signal);
   }
 
   private reportStep(id: string, ref: StepRef, { diff, edits }: CurrentCode): StepReport {

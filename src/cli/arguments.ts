@@ -1,5 +1,5 @@
-import { ROUTE_KINDS, ROUTE_LINE_LIMIT } from "../domain/route";
-import { NOTE_LIMIT, OVERVIEW_LIMIT, REASON_LIMIT, TITLE_LIMIT } from "../domain/texts";
+import { KEY_CODE_LIMIT, ROUTE_KINDS, ROUTE_LINE_LIMIT } from "../domain/route";
+import { FLOW_LIMIT, NOTE_LIMIT, OVERVIEW_LIMIT, REASON_LIMIT, TITLE_LIMIT } from "../domain/texts";
 
 export const PIECE_NOTATION =
   "src/a.ts:10-42,50 for new lines, src/a.ts:old:8-9 for removed ones, src/a.ts for the whole file. " +
@@ -26,6 +26,19 @@ export const reasonOption = {
   description:
     `What was changed and what for, in one or two sentences up to ${REASON_LIMIT} characters; ` +
     "required to publish a main route",
+} as const;
+export const flowOption = {
+  type: "string",
+  description:
+    `Mermaid flowchart shown on the card of the route, up to ${FLOW_LIMIT} characters, ` +
+    'starts with "flowchart TD" or "flowchart LR"; "" removes it',
+} as const;
+export const fileArgument = {
+  name: "file",
+  description:
+    "Changed file; with one range of lines, src/a.ts:10-14 or src/a.ts:old:8-9, " +
+    `the card shows them as key code, up to ${KEY_CODE_LIMIT} lines per route`,
+  required: true,
 } as const;
 export const overviewOption = {
   type: "string",

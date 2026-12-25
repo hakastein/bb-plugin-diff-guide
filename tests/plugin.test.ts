@@ -46,6 +46,11 @@ it("writes a guide with commands and reads it in the tab", async () => {
   await run("route", "create", "read", "Reading", "--reason", "Why");
   const step = await run("step", "create", "read", "Last line", "a.ts:11");
   expect(parse(step.stdout ?? "")).toEqual({ step: "read/1", step_lines: 1, route_lines: 1, unplaced_lines: 0 });
+  const described = await run("file", "describe", "read", "a.ts:11", "One more line");
+  expect(parse(described.stdout ?? "")).toEqual({ route: "read", file: "a.ts" });
+  expect(parse((await run("show")).stdout ?? "")).toMatchObject({
+    routes: [{ files: [{ file: "a.ts", note: "One more line", key_code: "a.ts:11" }] }],
+  });
   const published = await run("publish");
   expect(parse(published.stdout ?? "")).toMatchObject({ routes: [{ route: "read", steps: 1, lines: 1 }] });
 
@@ -74,6 +79,7 @@ it("keeps what is read when the code changes", async () => {
   await run("route", "create", "r", "Route", "--reason", "Why");
   await run("step", "create", "r", "Start", "a.ts:11-20");
   await run("step", "create", "r", "End", "a.ts:21-30");
+  await run("file", "describe", "r", "a.ts", "Twenty more lines");
   await run("publish");
   const [{ id } = { id: "" }] = (await call("listGuides", { threadId: "thr_1" })) as GuideSummary[];
   const open = async () => (await call("openGuide", { id })) as OpenGuide;

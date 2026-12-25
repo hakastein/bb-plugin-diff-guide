@@ -22,6 +22,9 @@ function fullGuide(id = "g1") {
     pieces: [newLines("z.ts", 5, 9), oldLines("a.ts", 1, 2), wholeFile("z.ts")],
   });
   guide.route("b").addStep({ title: "Two", pieces: [wholeFile("a.ts")], before: 1 });
+  guide.updateRoute("b", { flow: "flowchart TD\n  a --> b" });
+  guide.route("b").describeFile(newLines("z.ts", 5, 6), "With key code");
+  guide.route("b").describeFile(wholeFile("a.ts"), "Without");
   for (const node of ["y", "x"]) guide.diagram.addNode(node, node.toUpperCase());
   guide.diagram.connect("y", "x", "calls");
   guide.diagram.connect("x", "y");
@@ -54,7 +57,9 @@ it("deletes a guide with everything in it", () => {
   guides.delete("g1");
 
   const count = (table: string) => connection.prepare(`SELECT count(*) FROM ${table}`).pluck().get();
-  expect(["guides", "routes", "steps", "pieces", "nodes", "edges"].map(count)).toEqual([1, 2, 2, 4, 2, 2]);
+  expect(["guides", "routes", "route_files", "steps", "pieces", "nodes", "edges"].map(count)).toEqual([
+    1, 2, 2, 2, 4, 2, 2,
+  ]);
 });
 
 it("finds guides by thread and lists the latest updated first", () => {

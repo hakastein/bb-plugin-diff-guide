@@ -105,6 +105,16 @@ In Russian the words that carry the purpose are «чтобы», «потому �
 - «Помечаем ссылку использованной после первого входа, чтобы по старому письму никто не вошёл в аккаунт.»
 - «Отвечаем одинаково на любой адрес, потому что иначе по форме можно узнать, у кого есть аккаунт.»
 
+### The card of a route
+
+The overview shows each route as a card. From the card alone the person learns what happened in every file, and then opens the route to read it.
+
+- **File note** (`file describe`), for every file of a main route: what was done in it and what for, one sentence. Name what the file is when its name does not tell: "Sends the letters: added the letter with the link." A file touched by several routes gets its own note in each.
+- **Key code**: the lines that would explain the change to a colleague if you could show nothing else. The condition that decides, the call that does the work, the line that was wrong and what replaced it. Pick them for one or two files of a route, 12 lines in all, and only where they make sense without the code around them. Files that pass a value along do with the note.
+- **Flowchart** (`--flow`): for a route whose code chooses between outcomes or goes through several stages in order, when one sentence cannot hold them. It shows what happens to the person or the data, in their words. Three to seven nodes, `flowchart TD`, a question is a hexagon with labelled ways out: `used{{"Was the link used?"}} -->|yes| no["Show the error"]`. Put labels in double quotes.
+
+### The diagram of the overview
+
 **A diagram** helps when three or more parts of the change call each other or pass data across files, and the texts alone leave the picture unclear. Three to eight nodes; a node that a route covers takes the route's id, an edge says what is passed.
 
 ## 5. Build and check the guide
@@ -113,6 +123,13 @@ In Russian the words that carry the purpose are «чтобы», «потому �
 bb diff-guide create "Password reset" --worktree ~/work/shop --base origin/main --overview 'People who forgot the password can now set a new one by a link from a letter.'
 bb diff-guide route create request "Link by email" --reason 'Added a form that sends a link by email, so that people who forgot the password can get back in.'
 bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42 src/routes.ts:8
+bb diff-guide file describe request src/reset.ts:18-23 'Checks the address and sends the letter with the link.'
+bb diff-guide file describe request src/routes.ts 'Opens the form to people who are not signed in.'
+bb diff-guide route update request --flow 'flowchart TD
+  form("Address is sent") --> known{{"Is there an account?"}}
+  known -->|yes| letter["Send the letter"]
+  known -->|no| same["Give the same answer"]
+  letter --> same'
 bb diff-guide route create rest "Mechanical changes" --kind mechanical
 bb diff-guide unplaced
 bb diff-guide show
@@ -125,7 +142,7 @@ Commands work on the latest guide of the chat. When the chat has several guides 
 
 `unplaced` prints what no step contains. Put each remainder where its reason is; sweeping it into the mechanical route hides code from the person.
 
-**Read the texts before `publish`** as `show` prints them, like someone who has not seen the code. For each route say what the person will see when they open it, what was changed and what for. Rewrite a sentence that has to be read twice or that answers with a name from the code. Then compare each statement with the code of its step. The guide is ready when every route answers the three questions and `unplaced` is empty.
+**Read the texts before `publish`** as `show` prints them, like someone who has not seen the code. For each route say what the person will see when they open it, what was changed and what for, and what to expect in each of its files. Rewrite a sentence that has to be read twice or that answers with a name from the code. Then compare each statement with the code of its step, and each way through a flowchart with the condition in the code. The guide is ready when every route answers the three questions and `unplaced` is empty.
 
 ## 6. Hand over
 
@@ -153,8 +170,8 @@ The diff holds tests and few or no implementations. The reason of a route is the
 The code changed after the guide was written, or the user asks for a different layout. The brief names the reasons of the new edits.
 
 1. Run `bb diff-guide show --guide <id>` and read the diff again. Steps have moved to the current line numbers; `edited: true` marks those whose code was edited after the step was written.
-2. Read the code of every edited step and correct its title, note, pieces and the reason of its route where they no longer tell the change. A step without pieces has lost its code: delete it.
-3. Place what `unplaced` prints under its reason, or give it a new route. Give a reason to every main route that has none, correct the overview, read the texts as in section 5, then `publish`. The person's open tab offers to update. Answer with what changed in the guide and its link.
+2. Read the code of every edited step and correct its title, note and pieces, and the reason, the file notes, the key code and the flowchart of its route, where they no longer tell the change. A step without pieces has lost its code: delete it.
+3. Place what `unplaced` prints under its reason, or give it a new route. Give a reason to every main route that has none and a note to each of its files, correct the overview, read the texts as in section 5, then `publish`. The person's open tab offers to update. Answer with what changed in the guide and its link.
 
 Keep the ids and the order of routes that still fit: the person is in the middle of them.
 

@@ -3,9 +3,10 @@ import type { OpenGuide } from "../../application/guide-reader";
 import { findUnplaced } from "../../domain/coverage";
 import type { ChangedFile } from "../../domain/diff";
 import { Guide, type GuideState } from "../../domain/guide";
-import type { Piece } from "../../domain/piece";
+import type { LineRange } from "../../domain/line-range";
+import { findPieceProblem, type Piece, type Side } from "../../domain/piece";
 import { selectFileLines, type FileLines, type ReadLines } from "../../domain/read-lines";
-import type { RouteKind } from "../../domain/route";
+import type { FileNote, RouteKind } from "../../domain/route";
 import { getFileName, nameFiles } from "../labels";
 
 /** What the reader sees at once: neighbouring pieces of one step. */
@@ -20,11 +21,26 @@ export interface ReadingStep {
   stops: Stop[];
 }
 
+export interface KeyCodePiece {
+  file: ChangedFile;
+  lines: LineRange & { side: Side };
+}
+
+/** What a route does to one file. */
+export interface RouteFile extends FileLines {
+  note: string | null;
+  keyCode: KeyCodePiece | null;
+  firstStop: Stop;
+}
+
 export interface ReadingRoute {
   id: string;
   title: string;
   reason: string | null;
+  flow: string | null;
   kind: RouteKind | "unplaced";
+  /** In reading order. */
+  files: RouteFile[];
   steps: ReadingStep[];
 }
 
@@ -138,7 +154,8 @@ function buildRoute(route: GuideState["routes"][number], files: ReadonlyMap<stri
       return { key: `${route.id}/${number}`, title, note, stops: buildStops(pieces, files) };
     })
     .filter((step) => step.stops.length > 0);
-  return { id: route.id, title: route.title, reason: route.reason, kind: route.kind, steps };
+  const { id, title, reason, flow, kind } = route;
+  return { id, title, reason, flow, kind, files: buildRouteFiles(steps, route.files), steps };
 }
 
 function buildUnplacedRoute(guide: GuideState, files: ChangedFile[]): ReadingRoute {
@@ -147,7 +164,36 @@ function buildUnplacedRoute(guide: GuideState, files: ChangedFile[]): ReadingRou
   const steps = [...Map.groupBy(pieces, (piece) => piece.file)].map(([path, own]): ReadingStep => {
     return { key: `/${path}`, title: getFileName(path), note: null, stops: buildStops(own, byPath) };
   });
-  return { id: "", title: "Не разложено", reason: null, kind: "unplaced", steps };
+  return {
+    id: "",
+    title: "Не разложено",
+    reason: null,
+    flow: null,
+    kind: "unplaced",
+    files: buildRouteFiles(steps, []),
+    steps,
+  };
+}
+
+function buildRouteFiles(steps: readonly ReadingStep[], notes: readonly FileNote[]): RouteFile[] {
+  const stops = Map.groupBy(
+    steps.flatMap((step) => step.stops),
+    ({ file }) => file,
+  );
+  return [...stops].map(([file, own]): RouteFile => {
+    const described = notes.find(({ path }) => path === file.path);
+    const lines = described?.keyCode?.lines;
+    const isShown = lines && findPieceProblem({ file: file.path, lines }, file) === null;
+    return {
+      ...selectFileLines(
+        file,
+        own.flatMap(({ pieces }) => pieces),
+      ),
+      note: described?.note ?? null,
+      keyCode: isShown ? { file, lines } : null,
+      firstStop: own[0]!,
+    };
+  });
 }
 
 function buildStops(pieces: readonly Piece[], files: ReadonlyMap<string, ChangedFile>): Stop[] {

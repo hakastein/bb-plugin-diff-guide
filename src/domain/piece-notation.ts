@@ -10,13 +10,19 @@ const WITH_LINES = /^(?<file>.+?):(?<old>old:)?(?<ranges>\d+(?:-\d+)?(?:,\d+(?:-
  * `src/a.ts:old:8-9` as removed ones. Reports the problems of all pieces at once.
  */
 export function parsePieces(texts: readonly string[], diff: WorktreeDiff): PlacedPiece[] {
-  const pieces = texts.flatMap((text) => parsePiece(text, diff));
+  const pieces = texts.flatMap((text) => readPieces(text, diff));
   const problems = pieces.flatMap((piece) => findPieceProblem(piece, findFile(diff, piece.file)) ?? []);
   if (problems.length > 0) throw new GuideError("invalid_piece", [...new Set(problems)].join("\n"));
   return pieces.map((piece) => ({ ...piece, version: findFile(diff, piece.file)?.version ?? "" }));
 }
 
-function parsePiece(text: string, diff: WorktreeDiff): Piece[] {
+export function parsePiece(text: string, diff: WorktreeDiff): PlacedPiece {
+  const [piece, ...others] = parsePieces([text], diff);
+  if (piece === undefined || others.length > 0) throw new GuideError("invalid_piece", `${text} is more than one range`);
+  return piece;
+}
+
+function readPieces(text: string, diff: WorktreeDiff): Piece[] {
   const groups = findFile(diff, text) ? undefined : WITH_LINES.exec(text)?.groups;
   if (groups === undefined) return [{ file: text, lines: null }];
   return groups.ranges!.split(",").map((range) => {

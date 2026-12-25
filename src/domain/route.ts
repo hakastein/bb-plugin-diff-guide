@@ -2,11 +2,14 @@ import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
 import type { ChangedFile } from "./diff";
 import { movePiece, type PlacedPiece } from "./piece";
-import { parseNote, parseReason, parseTitle } from "./texts";
+import { parseFileNote, parseFlow, parseNote, parseReason, parseTitle } from "./texts";
 import type { VersionEdits } from "./version-edits";
 
 /** Changed lines a main route may hold; more than that is hard to review in one sitting. */
 export const ROUTE_LINE_LIMIT = 400;
+
+/** Lines of key code a route may show on its card. */
+export const KEY_CODE_LIMIT = 12;
 
 export const ROUTE_KINDS = ["main", "mechanical"] as const;
 export type RouteKind = (typeof ROUTE_KINDS)[number];
@@ -19,11 +22,20 @@ export interface StepState {
   pieces: PlacedPiece[];
 }
 
+export interface FileNote {
+  path: string;
+  note: string;
+  keyCode: PlacedPiece | null;
+}
+
 export interface RouteState {
   id: string;
   title: string;
   reason: string | null;
+  /** A flowchart in Mermaid. */
+  flow: string | null;
   kind: RouteKind;
+  files: FileNote[];
   steps: StepState[];
 }
 
@@ -38,16 +50,25 @@ export interface StepDraft {
 export interface RouteTexts {
   title: string;
   reason?: string | undefined;
+  flow?: string | undefined;
 }
 
 export class Route {
   constructor(private state: RouteState) {}
 
-  static create(id: string, kind: RouteKind, { title, reason = "" }: RouteTexts): Route {
+  static create(id: string, kind: RouteKind, { title, reason = "", flow = "" }: RouteTexts): Route {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) {
       throw new GuideError("invalid_id", `"${id}" is not lowercase letters, digits and dashes`);
     }
-    return new Route({ id, title: parseTitle(title), reason: parseReason(reason), kind, steps: [] });
+    return new Route({
+      id,
+      title: parseTitle(title),
+      reason: parseReason(reason),
+      flow: parseFlow(flow),
+      kind,
+      files: [],
+      steps: [],
+    });
   }
 
   get id(): string {
@@ -62,6 +83,14 @@ export class Route {
     return this.state.reason;
   }
 
+  get files(): readonly FileNote[] {
+    return this.state.files;
+  }
+
+  get paths(): string[] {
+    return [...new Set(this.steps.flatMap((step) => step.pieces.map((piece) => piece.file)))];
+  }
+
   get steps(): readonly StepState[] {
     return this.state.steps;
   }
@@ -69,14 +98,29 @@ export class Route {
   update({
     title,
     reason,
+    flow,
     kind,
   }: { [K in keyof RouteTexts]?: string | undefined } & { kind?: RouteKind | undefined }): void {
     this.state = {
       ...this.state,
       ...(title !== undefined && { title: parseTitle(title) }),
       ...(reason !== undefined && { reason: parseReason(reason) }),
+      ...(flow !== undefined && { flow: parseFlow(flow) }),
       ...(kind !== undefined && { kind }),
     };
+  }
+
+  describeFile(piece: PlacedPiece, note: string): void {
+    const described = { path: piece.file, note: parseFileNote(note), keyCode: piece.lines && piece };
+    const others = this.files.filter(({ path }) => path !== piece.file);
+    this.state = { ...this.state, files: [...others, described] };
+  }
+
+  removeFile(path: string): void {
+    const files = this.files.filter((file) => file.path !== path);
+    if (files.length === this.files.length)
+      throw new GuideError("not_found", `route ${this.id} does not describe ${path}`);
+    this.state = { ...this.state, files };
   }
 
   step(number: number): StepState {
@@ -111,7 +155,7 @@ export class Route {
     this.state = { ...this.state, steps: this.steps.filter((other) => other !== step) };
   }
 
-  /** Moves the steps to the files as they are now; returns the numbers of those whose code was edited. */
+  /** Moves the code to the files as they are now; returns the numbers of the steps whose code was edited. */
   follow(files: ReadonlyMap<string, ChangedFile>, edits: VersionEdits): number[] {
     const moved = this.steps.map((step) => {
       const pieces = step.pieces.map((piece) => movePiece(piece, files.get(piece.file), edits));
@@ -120,7 +164,11 @@ export class Route {
         isEdited: pieces.some(({ isEdited }) => isEdited),
       };
     });
-    this.state = { ...this.state, steps: moved.map(({ step }) => step) };
+    const described = this.files.map((file) => ({
+      ...file,
+      keyCode: file.keyCode && movePiece(file.keyCode, files.get(file.path), edits).piece,
+    }));
+    this.state = { ...this.state, files: described, steps: moved.map(({ step }) => step) };
     return moved.flatMap(({ step, isEdited }) => (isEdited ? [step.number] : []));
   }
 

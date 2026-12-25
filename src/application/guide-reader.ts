@@ -59,8 +59,8 @@ export class GuideReader {
 
   /** Moves the steps and the marks of the reader to the code as it is now. */
   async open(id: string): Promise<OpenGuide> {
-    const { source, pieces } = getGuide(this.guides, id);
-    const { diff, edits } = await this.code.read(source, [...pieces, ...this.marks.list(source)]);
+    const { source, placements } = getGuide(this.guides, id);
+    const { diff, edits } = await this.code.read(source, [...placements, ...this.marks.list(source)]);
     const { files } = diff;
     const guide = getGuide(this.guides, id);
     guide.follow(files, edits);
@@ -111,7 +111,7 @@ export class GuideReader {
   }
 
   private async follow(guide: Guide, signal?: AbortSignal): Promise<StepRef[]> {
-    const { diff, edits } = await this.code.read(guide.source, guide.pieces, signal);
+    const { diff, edits } = await this.code.read(guide.source, guide.placements, signal);
     return guide.follow(diff.files, edits);
   }
 

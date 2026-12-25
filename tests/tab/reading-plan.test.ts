@@ -115,3 +115,19 @@ describe("the place after the current one", () => {
     expect(findNext(places, position, readOnly(...read))).toBe(next);
   });
 });
+
+it("sums up what a route does to each file", () => {
+  const guide = createGuide();
+  const files = [changedFile("a.ts", { added: [{ from: 1, to: 4 }] }), newFile("b.ts", 2)];
+  guide.addRoute({ id: "r", title: "Route", kind: "main" });
+  guide.route("r").addStep({ title: "One", pieces: [newLines("b.ts", 1, 2), newLines("a.ts", 1, 1)] });
+  guide.route("r").addStep({ title: "Two", pieces: [newLines("a.ts", 3, 4)] });
+  guide.route("r").describeFile(newLines("a.ts", 3, 3), "Note");
+  const [route] = buildReadingPlan({ guide: guide.toState(), files }).routes;
+
+  expect(route?.files).toMatchObject([
+    { file: { path: "b.ts" }, lines: ["+1", "+2"], note: null, keyCode: null },
+    { file: { path: "a.ts" }, lines: ["+1", "+3", "+4"], note: "Note", keyCode: { lines: { from: 3, to: 3 } } },
+  ]);
+  expect(route?.files[1]?.firstStop).toBe(route?.steps[0]?.stops[1]);
+});

@@ -1,12 +1,15 @@
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import type { ChangedFile } from "../domain/diff";
 import type { ReadLines } from "../domain/read-lines";
+import { LineDelta } from "./components/file-info";
 import { ProgressBar, ReadIcon } from "./components/progress";
 import { UnreadList } from "./components/unread-list";
 import { Diagram } from "./diagram/diagram";
+import { KeyCode } from "./diff/key-code";
 import { formatFileCount, formatLineCount } from "./labels";
-import { listPaths, listStops, type ReadingRoute, type Stop } from "./state/reading-plan";
+import { listStops, type ReadingRoute, type RouteFile, type Stop } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 export function Overview({ session }: { session: ReadingSession }) {
@@ -38,14 +41,13 @@ export function Overview({ session }: { session: ReadingSession }) {
         <div className="mt-8">
           <UnreadList items={routes} isRead={(route) => read.hasAll(listStops(route))}>
             {(shown) => (
-              <ul aria-label="Маршруты" className="space-y-1">
+              <ul aria-label="Маршруты" className="space-y-3">
                 {shown.map((route) => (
                   <li key={`${route.kind}/${route.id}`}>
                     <RouteCard
                       route={route}
                       number={route.kind === "main" ? routes.indexOf(route) + 1 : null}
-                      fileNames={plan.fileNames}
-                      read={read}
+                      session={session}
                       onOpen={() => openRoute(route)}
                     />
                   </li>
@@ -76,54 +78,108 @@ function StartButton({ session, stops }: { session: ReadingSession; stops: Stop[
   );
 }
 
+const COMPACT_FLOW = `%%{init: ${JSON.stringify({
+  flowchart: { nodeSpacing: 24, rankSpacing: 28, padding: 10 },
+  themeVariables: { fontSize: "13px" },
+})}}%%`;
+
 interface RouteCardProps {
   route: ReadingRoute;
   number: number | null;
-  fileNames: ReadonlyMap<string, string>;
-  read: ReadLines;
+  session: ReadingSession;
   onOpen(): void;
 }
 
-const SHOWN_FILES = 4;
-
-function RouteCard({ route, number, fileNames, read, onOpen }: RouteCardProps) {
+function RouteCard({ route, number, session, onOpen }: RouteCardProps) {
+  const { plan, read, openStop } = session;
   const stops = listStops(route);
   const lines = read.count(stops);
   const isStarted = lines.read > 0 && lines.read < lines.total;
-  const paths = [...new Set(route.steps.flatMap(listPaths))];
-  const hidden = paths.length - SHOWN_FILES;
+  const isDescribed = route.files.some(({ note }) => note !== null);
   return (
-    <button
-      onClick={onOpen}
-      className="flex w-full items-start gap-3 rounded-lg bg-sidebar px-4 py-3 text-left hover:bg-accent"
-    >
-      <span className="w-5 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] leading-5 font-medium text-foreground">{route.title}</span>
-        {route.reason ? (
-          <span className="mt-1 mb-1.5 block max-w-[640px] text-[14px] leading-5 text-foreground">{route.reason}</span>
-        ) : null}
-        <span className="flex flex-wrap gap-x-3 font-mono text-[12px] leading-5 text-subtle-foreground">
-          {paths.slice(0, SHOWN_FILES).map((path) => (
-            <span key={path} title={path}>
-              {fileNames.get(path)}
+    <section aria-label={route.title} className="rounded-lg bg-sidebar p-1">
+      <button onClick={onOpen} className="flex w-full items-start gap-3 rounded-md px-3 py-2 text-left hover:bg-accent">
+        <span className="w-5 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start gap-3">
+            <span className="min-w-0 flex-1 text-[14px] leading-5 font-medium text-foreground">{route.title}</span>
+            <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
+              {isStarted ? `${lines.read} из ` : ""}
+              {formatLineCount(lines.total)}
             </span>
+            {read.hasAll(stops) ? (
+              <span className="flex w-20 shrink-0 justify-end">
+                <ReadIcon />
+              </span>
+            ) : (
+              <ProgressBar {...lines} className="mt-2 w-20 shrink-0" />
+            )}
+          </span>
+          {route.reason ? (
+            <span className="mt-1 block max-w-[640px] text-[14px] leading-5 text-foreground">{route.reason}</span>
+          ) : null}
+          {isDescribed ? null : <FileNames files={route.files} names={plan.fileNames} />}
+        </span>
+      </button>
+      {route.flow ? (
+        <Markdown content={`\`\`\`mermaid\n${COMPACT_FLOW}\n${route.flow}\n\`\`\``} className="mt-1 mr-3 mb-2 ml-11" />
+      ) : null}
+      {isDescribed ? (
+        <ul aria-label="Файлы" className="mr-3 mb-2 ml-8 space-y-1">
+          {route.files.map((file) => (
+            <li key={file.file.path}>
+              <FileRow
+                file={file}
+                name={plan.fileNames.get(file.file.path) ?? file.file.path}
+                onOpen={() => openStop(file.firstStop)}
+              />
+              {file.keyCode ? (
+                <div className="mt-1 mb-3 ml-3">
+                  <KeyCode guideId={plan.guide.id} piece={file.keyCode} />
+                </div>
+              ) : null}
+            </li>
           ))}
-          {hidden > 0 ? <span className="font-sans">и ещё {formatFileCount(hidden)}</span> : null}
-        </span>
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function FileRow({ file: { file, lines, note }, name, onOpen }: { file: RouteFile; name: string; onOpen(): void }) {
+  return (
+    <button onClick={onOpen} title={file.path} className="block w-full rounded-md px-3 py-1 text-left hover:bg-accent">
+      <span className="flex items-baseline gap-3">
+        <span className="min-w-0 truncate font-mono text-[13px] leading-5 text-foreground">{name}</span>
+        <LineDelta lines={lines} />
+        {FILE_KINDS[file.kind] ? (
+          <span className="shrink-0 text-[12px] leading-5 text-subtle-foreground">{FILE_KINDS[file.kind]}</span>
+        ) : null}
       </span>
-      <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
-        {isStarted ? `${lines.read} из ` : ""}
-        {formatLineCount(lines.total)}
-      </span>
-      {read.hasAll(stops) ? (
-        <span className="flex w-20 shrink-0 justify-end">
-          <ReadIcon />
-        </span>
-      ) : (
-        <ProgressBar {...lines} className="mt-2 w-20 shrink-0" />
-      )}
+      {note ? <span className="block max-w-[640px] text-[13px] leading-5 text-muted-foreground">{note}</span> : null}
     </button>
+  );
+}
+
+const FILE_KINDS: Partial<Record<ChangedFile["kind"], string>> = {
+  added: "новый файл",
+  deleted: "файл удалён",
+  renamed: "переименован",
+};
+
+const SHOWN_FILES = 4;
+
+function FileNames({ files, names }: { files: readonly RouteFile[]; names: ReadonlyMap<string, string> }) {
+  const hidden = files.length - SHOWN_FILES;
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-x-3 font-mono text-[12px] leading-5 text-subtle-foreground">
+      {files.slice(0, SHOWN_FILES).map(({ file: { path } }) => (
+        <span key={path} title={path}>
+          {names.get(path)}
+        </span>
+      ))}
+      {hidden > 0 ? <span className="font-sans">и ещё {formatFileCount(hidden)}</span> : null}
+    </span>
   );
 }
 

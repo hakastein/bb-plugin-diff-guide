@@ -2,8 +2,9 @@ import { and, desc, eq, isNotNull } from "drizzle-orm";
 import type { GuideRepository } from "../../application/ports";
 import { Guide, type GuideDetails, type GuideState } from "../../domain/guide";
 import type { PlacedPiece } from "../../domain/piece";
+import type { FileNote } from "../../domain/route";
 import type { Database } from "./database";
-import { edges, guides, nodes, pieces, routes, steps } from "./schema";
+import { edges, guides, nodes, pieces, routeFiles, routes, steps } from "./schema";
 
 export class DrizzleGuideRepository implements GuideRepository {
   constructor(private readonly db: Database) {}
@@ -15,7 +16,10 @@ export class DrizzleGuideRepository implements GuideRepository {
         with: {
           routes: {
             orderBy: routes.position,
-            with: { steps: { orderBy: steps.position, with: { pieces: { orderBy: pieces.position } } } },
+            with: {
+              files: { orderBy: routeFiles.position },
+              steps: { orderBy: steps.position, with: { pieces: { orderBy: pieces.position } } },
+            },
           },
           nodes: { orderBy: nodes.position },
           edges: { orderBy: edges.position },
@@ -25,11 +29,13 @@ export class DrizzleGuideRepository implements GuideRepository {
     if (row === undefined) return null;
     return new Guide({
       ...row,
-      routes: row.routes.map(({ id, title, reason, kind, steps }) => ({
+      routes: row.routes.map(({ id, title, reason, flow, kind, files, steps }) => ({
         id,
         title,
         reason,
+        flow,
         kind,
+        files: files.map(toFileNote),
         steps: steps.map(({ number, title, note, pieces }) => ({ number, title, note, pieces: pieces.map(toPiece) })),
       })),
       nodes: row.nodes.map(({ id, title }) => ({ id, title })),
@@ -69,6 +75,7 @@ export class DrizzleGuideRepository implements GuideRepository {
       tx.delete(routes).where(eq(routes.guideId, guide.id)).run();
       tx.delete(nodes).where(eq(nodes.guideId, guide.id)).run();
       for (const row of toRouteRows(state)) tx.insert(routes).values(row).run();
+      for (const row of toFileRows(state)) tx.insert(routeFiles).values(row).run();
       for (const row of toStepRows(state)) tx.insert(steps).values(row).run();
       for (const row of toPieceRows(state)) tx.insert(pieces).values(row).run();
       for (const row of toNodeRows(state)) tx.insert(nodes).values(row).run();
@@ -86,19 +93,41 @@ function toPiece({ file, version, side, fromLine, toLine }: typeof pieces.$infer
   return { file, version, lines: isWhole ? null : { side, from: fromLine, to: toLine } };
 }
 
+function toFileNote({ path, note, version, side, fromLine, toLine }: typeof routeFiles.$inferSelect): FileNote {
+  const isBare = version === null || side === null || fromLine === null || toLine === null;
+  return { path, note, keyCode: isBare ? null : { file: path, version, lines: { side, from: fromLine, to: toLine } } };
+}
+
 function toGuideRow({ routes, nodes, edges, ...details }: GuideState): typeof guides.$inferInsert {
   return details;
 }
 
 function toRouteRows(guide: GuideState): (typeof routes.$inferInsert)[] {
-  return guide.routes.map(({ id, title, reason, kind }, position) => ({
+  return guide.routes.map(({ id, title, reason, flow, kind }, position) => ({
     guideId: guide.id,
     id,
     title,
     reason,
+    flow,
     kind,
     position,
   }));
+}
+
+function toFileRows(guide: GuideState): (typeof routeFiles.$inferInsert)[] {
+  return guide.routes.flatMap((route) =>
+    route.files.map(({ path, note, keyCode }, position) => ({
+      guideId: guide.id,
+      routeId: route.id,
+      path,
+      position,
+      note,
+      version: keyCode?.version,
+      side: keyCode?.lines?.side,
+      fromLine: keyCode?.lines?.from,
+      toLine: keyCode?.lines?.to,
+    })),
+  );
 }
 
 function toStepRows(guide: GuideState): (typeof steps.$inferInsert)[] {

@@ -48,7 +48,7 @@ export function Files({ session }: { session: ReadingSession }) {
           <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border-seam px-4">
             {listButton}
             <FilePath path={file.path} className="flex-1" />
-            <LineDelta file={file} />
+            <LineDelta lines={current.lines} />
             <ViewButtons {...session} />
             <Button size="sm" variant="outline" className="text-[13px]" onClick={() => mark([current], !isRead)}>
               {isRead ? "Снять отметку" : "Прочитано"}

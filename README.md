@@ -2,7 +2,7 @@
 
 A bb plugin that tells a person what was changed in the code of a branch and what for. An agent writes the guide: the reasons of the change, one after another, each with the code that was changed for it. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. A route says what was changed and what for, and holds the code of that change. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route says what was changed and what for, and holds the code of that change. The card of a route says why each file was touched and can show the key lines of the diff and a flowchart. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
 The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1).
 
@@ -25,6 +25,7 @@ bb diff-guide create "Password reset" --base main     # prints the changed lines
 bb diff-guide update --overview "Adds password reset by email."
 bb diff-guide route create request "Link by email" --reason "Added a form that sends a link, so that people who forgot the password can get back in."
 bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42,50 --note "Answers the same for unknown emails"
+bb diff-guide file describe request src/reset.ts:18-23 "Checks the address and sends the letter"   # lines 18-23 are shown on the card
 bb diff-guide step update request/1 src/reset.ts:10-60   # fixes one step, the rest stays
 bb diff-guide unplaced                                # what is left
 bb diff-guide show                                    # the guide; marks steps whose code was edited
@@ -38,7 +39,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the routes. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read and opens the next unread place. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the cards of the routes; a click on a file opens the route at that file. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read and opens the next unread place. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 

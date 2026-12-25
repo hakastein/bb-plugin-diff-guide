@@ -47,8 +47,8 @@ export class GuidePublisher {
 
   /** The guide with its steps moved to the code as it is now. */
   private async readMoved(id: string, signal?: AbortSignal): Promise<{ guide: Guide; diff: WorktreeDiff }> {
-    const { source, pieces } = getGuide(this.guides, id);
-    const { diff, edits } = await this.code.read(source, pieces, signal);
+    const { source, placements } = getGuide(this.guides, id);
+    const { diff, edits } = await this.code.read(source, placements, signal);
     const guide = getGuide(this.guides, id);
     guide.follow(diff.files, edits);
     return { guide, diff };

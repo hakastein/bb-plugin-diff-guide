@@ -2,7 +2,7 @@ import type { GuideCheck, GuideProgress } from "../application/guide-reader";
 import type { Unplaced } from "../domain/coverage";
 import type { StepRef } from "../domain/guide";
 import { formatPieces } from "../domain/piece-notation";
-import type { RouteState, StepState } from "../domain/route";
+import type { FileNote, RouteState, StepState } from "../domain/route";
 import { formatStepRef } from "./step-ref";
 
 export function describeGuide(check: GuideCheck) {
@@ -43,9 +43,15 @@ function describeRoute(route: RouteState, edited: ReadonlySet<string>) {
     route: route.id,
     title: route.title,
     ...(route.reason !== null && { reason: route.reason }),
+    ...(route.flow !== null && { flow: route.flow }),
     ...(route.kind === "mechanical" && { kind: route.kind }),
+    ...(route.files.length > 0 && { files: route.files.map(describeFile) }),
     steps: route.steps.map((step) => describeStep({ route: route.id, number: step.number }, step, edited)),
   };
+}
+
+function describeFile({ path, note, keyCode }: FileNote) {
+  return { file: path, note, ...(keyCode && { key_code: formatPieces([keyCode]).join() }) };
 }
 
 function describeStep(ref: StepRef, { title, note, pieces }: StepState, edited: ReadonlySet<string>) {

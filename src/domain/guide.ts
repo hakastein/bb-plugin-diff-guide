@@ -106,6 +106,11 @@ export class Guide {
     return this.routeList.flatMap((route) => route.steps.flatMap((step) => step.pieces));
   }
 
+  /** All code whose lines have to follow the edits of the files. */
+  get placements(): PlacedPiece[] {
+    return [...this.pieces, ...this.routeList.flatMap((route) => route.files.flatMap(({ keyCode }) => keyCode ?? []))];
+  }
+
   update(changes: { title?: string | undefined; overview?: string | undefined; base?: string | undefined }): void {
     const { title, overview, base } = changes;
     this.details = {

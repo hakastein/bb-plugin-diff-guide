@@ -4,6 +4,7 @@ export const TITLE_LIMIT = 80;
 export const NOTE_LIMIT = 160;
 export const REASON_LIMIT = 200;
 export const OVERVIEW_LIMIT = 1500;
+export const FLOW_LIMIT = 800;
 
 export function parseTitle(text: string): string {
   return parseLine("title", text, TITLE_LIMIT) ?? reject("the title is empty");
@@ -15,6 +16,18 @@ export function parseNote(text: string): string | null {
 
 export function parseReason(text: string): string | null {
   return parseLine("reason", text, REASON_LIMIT);
+}
+
+export function parseFileNote(text: string): string {
+  return parseLine("file note", text, NOTE_LIMIT) ?? reject("the file note is empty");
+}
+
+export function parseFlow(text: string): string | null {
+  const flow = parseText("flow", text, FLOW_LIMIT);
+  if (flow !== null && !/^flowchart (TB|TD|LR)\s/.test(flow))
+    reject('the flow must start with "flowchart TD" or "flowchart LR"');
+  if (flow?.includes("```")) reject("the flow is Mermaid without a code fence");
+  return flow;
 }
 
 export function parseOverview(text: string): string | null {
