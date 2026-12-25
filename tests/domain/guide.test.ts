@@ -22,6 +22,16 @@ describe("routes", () => {
     expect(routeIds(guide)).toEqual(["b", "a", "c"]);
   });
 
+  it("change only in the given parts", () => {
+    const guide = createGuide();
+    guide.addRoute({ id: "r", title: "Route", reason: "Why", kind: "main" });
+
+    guide.updateRoute("r", { title: "Renamed" });
+    expect(guide.route("r").toState()).toMatchObject({ title: "Renamed", reason: "Why" });
+    guide.updateRoute("r", { reason: "" });
+    expect(guide.route("r").toState()).toMatchObject({ title: "Renamed", reason: null });
+  });
+
   it("keep the only mechanical one last", () => {
     const guide = guideWith("a", "b");
     guide.updateRoute("a", { kind: "mechanical" });

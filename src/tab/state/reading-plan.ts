@@ -23,6 +23,7 @@ export interface ReadingStep {
 export interface ReadingRoute {
   id: string;
   title: string;
+  reason: string | null;
   kind: RouteKind | "unplaced";
   steps: ReadingStep[];
 }
@@ -137,7 +138,7 @@ function buildRoute(route: GuideState["routes"][number], files: ReadonlyMap<stri
       return { key: `${route.id}/${number}`, title, note, stops: buildStops(pieces, files) };
     })
     .filter((step) => step.stops.length > 0);
-  return { id: route.id, title: route.title, kind: route.kind, steps };
+  return { id: route.id, title: route.title, reason: route.reason, kind: route.kind, steps };
 }
 
 function buildUnplacedRoute(guide: GuideState, files: ChangedFile[]): ReadingRoute {
@@ -146,7 +147,7 @@ function buildUnplacedRoute(guide: GuideState, files: ChangedFile[]): ReadingRou
   const steps = [...Map.groupBy(pieces, (piece) => piece.file)].map(([path, own]): ReadingStep => {
     return { key: `/${path}`, title: getFileName(path), note: null, stops: buildStops(own, byPath) };
   });
-  return { id: "", title: "Не разложено", kind: "unplaced", steps };
+  return { id: "", title: "Не разложено", reason: null, kind: "unplaced", steps };
 }
 
 function buildStops(pieces: readonly Piece[], files: ReadonlyMap<string, ChangedFile>): Stop[] {

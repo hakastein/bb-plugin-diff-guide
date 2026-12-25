@@ -31,6 +31,7 @@ export const routes = sqliteTable(
     id: text().notNull(),
     position: integer().notNull(),
     title: text().notNull(),
+    reason: text(),
     kind: text({ enum: ROUTE_KINDS }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.guideId, table.id] })],

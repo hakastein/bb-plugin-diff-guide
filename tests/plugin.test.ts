@@ -43,7 +43,7 @@ it("writes a guide with commands and reads it in the tab", async () => {
   const { run, call } = openPlugin(repo);
 
   await run("create", "Guide", "--base", "main", "--overview", "Overview");
-  await run("route", "create", "read", "Reading");
+  await run("route", "create", "read", "Reading", "--reason", "Why");
   const step = await run("step", "create", "read", "Last line", "a.ts:11");
   expect(parse(step.stdout ?? "")).toEqual({ step: "read/1", step_lines: 1, route_lines: 1, unplaced_lines: 0 });
   const published = await run("publish");
@@ -55,7 +55,10 @@ it("writes a guide with commands and reads it in the tab", async () => {
   expect(await call("readTitle", { id: guide?.id })).toBe("Guide");
   const marks = [{ file: "a.ts", version: files[0]?.version, lines: ["+11"] }];
   await call("markLines", { id: guide?.id, marks, isRead: true });
-  expect(await call("openGuide", { id: guide?.id })).toMatchObject({ guide: { title: "Guide" }, read: marks });
+  expect(await call("openGuide", { id: guide?.id })).toMatchObject({
+    guide: { title: "Guide", routes: [{ reason: "Why" }] },
+    read: marks,
+  });
   expect(parse((await run("list")).stdout ?? "")).toMatchObject([
     { guide: guide?.id, merged: false, read_lines: 1, changed_lines: 1 },
   ]);
@@ -68,7 +71,7 @@ it("keeps what is read when the code changes", async () => {
   repo.write({ "a.ts": numbered(30) });
   const { run, call } = openPlugin(repo);
   await run("create", "Guide", "--base", "main", "--overview", "Overview");
-  await run("route", "create", "r", "Route");
+  await run("route", "create", "r", "Route", "--reason", "Why");
   await run("step", "create", "r", "Start", "a.ts:11-20");
   await run("step", "create", "r", "End", "a.ts:21-30");
   await run("publish");

@@ -1,5 +1,5 @@
 import { ROUTE_KINDS, ROUTE_LINE_LIMIT } from "../domain/route";
-import { NOTE_LIMIT, OVERVIEW_LIMIT, TITLE_LIMIT } from "../domain/texts";
+import { NOTE_LIMIT, OVERVIEW_LIMIT, REASON_LIMIT, TITLE_LIMIT } from "../domain/texts";
 
 export const PIECE_NOTATION =
   "src/a.ts:10-42,50 for new lines, src/a.ts:old:8-9 for removed ones, src/a.ts for the whole file. " +
@@ -20,6 +20,12 @@ export const titleOption = { type: "string", description: `New title, up to ${TI
 export const noteOption = {
   type: "string",
   description: `One line shown under the title, up to ${NOTE_LIMIT} characters; "" removes it`,
+} as const;
+export const reasonOption = {
+  type: "string",
+  description:
+    `Why this part of the change was needed, what was before and what is now: one paragraph up to ${REASON_LIMIT} ` +
+    "characters; required to publish a main route",
 } as const;
 export const overviewOption = {
   type: "string",

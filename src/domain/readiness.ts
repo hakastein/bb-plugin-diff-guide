@@ -15,7 +15,9 @@ export function findProblems(guide: Guide, diff: WorktreeDiff): string[] {
 }
 
 function findRouteProblems(route: Route, diff: WorktreeDiff): string[] {
-  if (route.steps.length === 0) return [`route ${route.id} has no steps`];
+  const isMain = route.kind === "main";
+  const missing = isMain && route.reason === null ? [`route ${route.id} has no reason`] : [];
+  if (route.steps.length === 0) return [...missing, `route ${route.id} has no steps`];
   const problems = route.steps.flatMap((step) => {
     const own = step.pieces.flatMap((piece) => findPieceProblem(piece, findFile(diff, piece.file)) ?? []);
     if (step.pieces.length === 0) own.push("its code is gone");
@@ -25,8 +27,8 @@ function findRouteProblems(route: Route, diff: WorktreeDiff): string[] {
     route.steps.flatMap((step) => step.pieces),
     diff,
   );
-  if (route.kind === "main" && size > ROUTE_LINE_LIMIT) {
+  if (isMain && size > ROUTE_LINE_LIMIT) {
     problems.push(`route ${route.id} has ${size} changed lines, the limit is ${ROUTE_LINE_LIMIT}; split it`);
   }
-  return problems;
+  return [...missing, ...problems];
 }

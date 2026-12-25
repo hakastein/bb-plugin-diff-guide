@@ -11,7 +11,7 @@ import { ViewButtons } from "./components/view-buttons";
 import { DiffView } from "./diff/diff-view";
 import { getFileName, getFolder } from "./labels";
 import { RouteList } from "./route-list";
-import type { Place, ReadingStep, Stop } from "./state/reading-plan";
+import type { Place, ReadingRoute, ReadingStep, Stop } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 /** The guide step by step: routes on the left, the code of the current stop on the right. */
@@ -38,6 +38,7 @@ export function Routes({ session }: { session: ReadingSession }) {
       {(listButton) => (
         <>
           <div className="shrink-0 border-b border-border-seam px-4 pt-3 pb-2">
+            {route.reason && route.steps[0] === step ? <RouteReason route={route} /> : null}
             <StepHeader session={session} place={place} listButton={listButton} />
             {step.note ? <p className="max-w-3xl pb-1 text-[14px] leading-5 text-foreground">{step.note}</p> : null}
             <div className="flex min-h-8 items-center gap-3">
@@ -52,6 +53,15 @@ export function Routes({ session }: { session: ReadingSession }) {
   );
 }
 
+function RouteReason({ route }: { route: ReadingRoute }) {
+  return (
+    <div className="mb-2 max-w-3xl border-b border-border-seam pb-3 text-[14px] leading-5 text-foreground">
+      <p className="font-medium">{route.title}</p>
+      <p className="mt-1">{route.reason}</p>
+    </div>
+  );
+}
+
 interface StepHeaderProps {
   session: ReadingSession;
   place: Place;
@@ -61,14 +71,9 @@ interface StepHeaderProps {
 function StepHeader({ session, place, listButton }: StepHeaderProps) {
   const { position, following, previous, next } = session;
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-start gap-3">
       {listButton}
-      <h2
-        title={place.step.title}
-        className="min-w-0 flex-1 truncate text-[16px] leading-8 font-medium text-foreground"
-      >
-        {place.step.title}
-      </h2>
+      <h2 className="min-w-0 flex-1 py-1 text-[16px] leading-6 font-medium text-foreground">{place.step.title}</h2>
       {session.read.hasEdited(place.step.stops) ? <EditedLabel className="leading-8" /> : null}
       <Button
         size="sm"

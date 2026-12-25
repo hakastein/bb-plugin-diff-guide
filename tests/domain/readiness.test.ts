@@ -6,8 +6,8 @@ const diff = diffOf(newFile("a.ts", 401), newFile("lock.json", 900));
 
 it("accepts a guide that places everything", () => {
   const guide = createGuide({ overview: "Overview" });
-  guide.addRoute({ id: "one", title: "One", kind: "main" });
-  guide.addRoute({ id: "two", title: "Two", kind: "main" });
+  guide.addRoute({ id: "one", title: "One", reason: "Why", kind: "main" });
+  guide.addRoute({ id: "two", title: "Two", reason: "Why", kind: "main" });
   guide.addRoute({ id: "noise", title: "Noise", kind: "mechanical" });
   guide.route("one").addStep({ title: "Step", pieces: [newLines("a.ts", 1, 400)] });
   guide.route("two").addStep({ title: "Step", pieces: [newLines("a.ts", 390, 401)] });
@@ -19,7 +19,7 @@ it("accepts a guide that places everything", () => {
 it("names everything that is missing at once", () => {
   const guide = createGuide();
   guide.addRoute({ id: "empty", title: "Empty", kind: "main" });
-  guide.addRoute({ id: "long", title: "Long", kind: "main" });
+  guide.addRoute({ id: "long", title: "Long", reason: "Why", kind: "main" });
   guide.route("long").addStep({ title: "Removed", pieces: [] });
   guide
     .route("long")
@@ -27,6 +27,7 @@ it("names everything that is missing at once", () => {
 
   expect(findProblems(guide, diff)).toEqual([
     "the overview is empty",
+    "route empty has no reason",
     "route empty has no steps",
     "step long/1: its code is gone",
     "step long/2: a.ts: 400-500 ends after the last line, 401, of the new side",

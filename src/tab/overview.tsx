@@ -89,11 +89,14 @@ function RouteCard({ route, number, read, onOpen }: RouteCardProps) {
   return (
     <button
       onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-lg bg-sidebar px-4 py-3 text-left hover:bg-accent"
+      className="flex w-full items-start gap-3 rounded-lg bg-sidebar px-4 py-3 text-left hover:bg-accent"
     >
-      <span className="w-5 shrink-0 text-[13px] text-subtle-foreground tabular-nums">{number}</span>
+      <span className="w-5 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] leading-5 font-medium text-foreground">{route.title}</span>
+        {route.reason ? (
+          <span className="mt-1 mb-1.5 block max-w-[640px] text-[14px] leading-5 text-foreground">{route.reason}</span>
+        ) : null}
         <span className="block text-[13px] leading-5 text-subtle-foreground">
           {formatStepCount(route.steps.length)}
         </span>
@@ -107,7 +110,7 @@ function RouteCard({ route, number, read, onOpen }: RouteCardProps) {
           <ReadIcon />
         </span>
       ) : (
-        <ProgressBar {...lines} className="w-20 shrink-0" />
+        <ProgressBar {...lines} className="mt-2 w-20 shrink-0" />
       )}
     </button>
   );

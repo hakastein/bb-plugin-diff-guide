@@ -1,8 +1,8 @@
 # Diff Guide
 
-A bb plugin that walks a person through the code of a branch. An agent writes the guide: what to open first, what each part does and how the parts connect. The person does the review. The plugin checks that the guide covers every changed line.
+A bb plugin that tells a person what was changed in the code of a branch and what for. An agent writes the guide: the reasons of the change, one after another, each with the code that was changed for it. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route is one reason: how it was, what was wrong with that, how it is now. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
 The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1).
 
@@ -14,7 +14,7 @@ bb plugin install https://github.com/hakastein/bb-plugin-diff-guide
 
 ## Write a guide
 
-Ask the agent in a chat for a guide to the diff. The plugin brings the [`diff-guide` skill](skills/diff-guide/SKILL.md): the agent finds the worktree and the base of the current work, a fresh subagent reads the diff and lays it out in routes, and the answer holds a card that opens the guide. The skill also covers guides to tests that come before the code, updates after code changes and earlier guides.
+Ask the agent in a chat for a guide to the diff. The plugin brings the [`diff-guide` skill](skills/diff-guide/SKILL.md): the agent finds the worktree and the base of the current work, collects the reasons of the change and gives them to a fresh subagent, which compares them with the diff and lays it out in routes, and the answer holds a card that opens the guide. The skill also covers guides to tests that come before the code, updates after code changes and earlier guides.
 
 The order, the size and the texts follow [rules drawn from research on code review](docs/reading-rules.md).
 
@@ -23,8 +23,8 @@ The agent builds a guide with short commands:
 ```bash
 bb diff-guide create "Password reset" --base main     # prints the changed lines to place
 bb diff-guide update --overview "Adds password reset by email."
-bb diff-guide route create request "Requesting a reset"
-bb diff-guide step create request "The endpoint" src/reset.ts:10-42,50 --note "Answers the same for unknown emails"
+bb diff-guide route create request "Send a link by email" --reason "There was no way back into an account without the password."
+bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42,50 --note "Answers the same for unknown emails"
 bb diff-guide step update request/1 src/reset.ts:10-60   # fixes one step, the rest stays
 bb diff-guide unplaced                                # what is left
 bb diff-guide show                                    # the guide; marks steps whose code was edited

@@ -25,9 +25,10 @@ export class DrizzleGuideRepository implements GuideRepository {
     if (row === undefined) return null;
     return new Guide({
       ...row,
-      routes: row.routes.map(({ id, title, kind, steps }) => ({
+      routes: row.routes.map(({ id, title, reason, kind, steps }) => ({
         id,
         title,
+        reason,
         kind,
         steps: steps.map(({ number, title, note, pieces }) => ({ number, title, note, pieces: pieces.map(toPiece) })),
       })),
@@ -90,7 +91,14 @@ function toGuideRow({ routes, nodes, edges, ...details }: GuideState): typeof gu
 }
 
 function toRouteRows(guide: GuideState): (typeof routes.$inferInsert)[] {
-  return guide.routes.map(({ id, title, kind }, position) => ({ guideId: guide.id, id, title, kind, position }));
+  return guide.routes.map(({ id, title, reason, kind }, position) => ({
+    guideId: guide.id,
+    id,
+    title,
+    reason,
+    kind,
+    position,
+  }));
 }
 
 function toStepRows(guide: GuideState): (typeof steps.$inferInsert)[] {

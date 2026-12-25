@@ -2,6 +2,7 @@ import { GuideError } from "./guide-error";
 
 export const TITLE_LIMIT = 80;
 export const NOTE_LIMIT = 160;
+export const REASON_LIMIT = 500;
 export const OVERVIEW_LIMIT = 1500;
 
 export function parseTitle(text: string): string {
@@ -10,6 +11,10 @@ export function parseTitle(text: string): string {
 
 export function parseNote(text: string): string | null {
   return parseLine("note", text, NOTE_LIMIT);
+}
+
+export function parseReason(text: string): string | null {
+  return parseLine("reason", text, REASON_LIMIT);
 }
 
 export function parseOverview(text: string): string | null {

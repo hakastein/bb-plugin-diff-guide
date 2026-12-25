@@ -2,7 +2,7 @@ import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
 import type { ChangedFile } from "./diff";
 import { movePiece, type PlacedPiece } from "./piece";
-import { parseNote, parseTitle } from "./texts";
+import { parseNote, parseReason, parseTitle } from "./texts";
 import type { VersionEdits } from "./version-edits";
 
 /** Changed lines a main route may hold; more than that is hard to review in one sitting. */
@@ -22,6 +22,7 @@ export interface StepState {
 export interface RouteState {
   id: string;
   title: string;
+  reason: string | null;
   kind: RouteKind;
   steps: StepState[];
 }
@@ -34,15 +35,19 @@ export interface StepDraft {
   before?: number | undefined;
 }
 
-/** Steps on one topic in reading order. */
+export interface RouteTexts {
+  title: string;
+  reason?: string | undefined;
+}
+
 export class Route {
   constructor(private state: RouteState) {}
 
-  static create(id: string, title: string, kind: RouteKind): Route {
+  static create(id: string, kind: RouteKind, { title, reason = "" }: RouteTexts): Route {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) {
       throw new GuideError("invalid_id", `"${id}" is not lowercase letters, digits and dashes`);
     }
-    return new Route({ id, title: parseTitle(title), kind, steps: [] });
+    return new Route({ id, title: parseTitle(title), reason: parseReason(reason), kind, steps: [] });
   }
 
   get id(): string {
@@ -53,14 +58,23 @@ export class Route {
     return this.state.kind;
   }
 
+  get reason(): string | null {
+    return this.state.reason;
+  }
+
   get steps(): readonly StepState[] {
     return this.state.steps;
   }
 
-  update({ title, kind }: { title?: string | undefined; kind?: RouteKind | undefined }): void {
+  update({
+    title,
+    reason,
+    kind,
+  }: { [K in keyof RouteTexts]?: string | undefined } & { kind?: RouteKind | undefined }): void {
     this.state = {
       ...this.state,
       ...(title !== undefined && { title: parseTitle(title) }),
+      ...(reason !== undefined && { reason: parseReason(reason) }),
       ...(kind !== undefined && { kind }),
     };
   }

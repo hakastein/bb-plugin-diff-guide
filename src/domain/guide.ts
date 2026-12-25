@@ -3,7 +3,7 @@ import type { ChangedFile } from "./diff";
 import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
 import type { PlacedPiece } from "./piece";
-import { Route, type RouteKind, type RouteState } from "./route";
+import { Route, type RouteKind, type RouteState, type RouteTexts } from "./route";
 import { parseOverview, parseTitle } from "./texts";
 import type { VersionEdits } from "./version-edits";
 
@@ -38,9 +38,8 @@ export interface StepRef {
   number: number;
 }
 
-export interface RouteDraft {
+export interface RouteDraft extends RouteTexts {
   id: string;
-  title: string;
   kind: RouteKind;
   /** Id of the route to put this one before. */
   before?: string | undefined;
@@ -123,10 +122,10 @@ export class Guide {
     return route;
   }
 
-  addRoute({ id, title, kind, before }: RouteDraft): void {
+  addRoute({ id, kind, before, ...texts }: RouteDraft): void {
     if (this.routeList.some((route) => route.id === id))
       throw new GuideError("already_exists", `route ${id} already exists`);
-    this.place(Route.create(id, title, kind), before);
+    this.place(Route.create(id, kind, texts), before);
   }
 
   updateRoute(id: string, { before, ...changes }: Partial<Omit<RouteDraft, "id">>): void {
