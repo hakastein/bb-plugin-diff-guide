@@ -21,13 +21,12 @@ The reader knows the task and reads code. The page opens with the list of the wo
 - Opinion: a description says what is being changed and why, with the decisions that the source code does not reflect: [Google, Writing good CL descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html).
 - Opinion: describe the problem first, then what is done about it, in plain words, so that the reviewer can verify that the code behaves as intended: [Linux kernel, Submitting patches](https://docs.kernel.org/process/submitting-patches.html), "Describe your changes".
 
-### 2. Every decision has a source, and the code confirms it
+### 2. Every reason can be pointed at
 
-The agent that did the work hands over the decisions with the place each is known from: a line of code, a message of the user, an issue, the output of a run. Guesses of the agent and stories of attempts stay out. The writer of the guide compares the decisions with the code. Where there is no source, the guide tells what the old code did and what the new one does.
+A fresh agent writes the guide from the diff and the task. A reason comes from a line of the code, a comment, a test, the task or the documented behaviour of a library or the platform. Where none of them tells it, the guide says what the old code did and what the new one does. Another fresh agent reads the finished texts before the code, reports the questions they leave, then compares the statements with the code.
 
 - Opinion: an explanation that a model gives on request is reconstructed after the fact, and the reviewer cannot tell whether it is true: [Gullstrand Heander et al. 2026](https://drops.dagstuhl.de/storage/00lipics/lipics-vol394-esem2026/LIPIcs.ESEM.2026.89/LIPIcs.ESEM.2026.89.pdf), introduction.
 - Asked: trust is the central challenge in reviewing changes made by a model: workshops with 17 practitioners, the same paper.
-- Opinion: the record of the agent's work holds reasons and failed attempts that the diff does not show. Each item should name its source, and what the diff already shows is left out: [Estes et al. 2026](https://arxiv.org/pdf/2611.40622), a proposal not yet tried on reviewers.
 
 ### 3. A sentence is understood at the first reading
 
