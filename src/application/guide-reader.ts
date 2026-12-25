@@ -101,13 +101,12 @@ export class GuideReader {
   }
 
   /** Refused when the saved marks of a file belong to another version than the one on the screen. */
-  mark(id: string, marks: readonly FileMarks[], isRead: boolean): void {
+  mark(id: string, marks: readonly FileMarks[]): void {
     const { source } = getGuide(this.guides, id);
     const versions = new Map(this.marks.list(source).map(({ file, version }) => [file, version]));
     const outdated = marks.find(({ file, version }) => (versions.get(file) ?? version) !== version);
     if (outdated) throw new GuideError("outdated", `${outdated.file} is read in another version`);
-    if (isRead) this.marks.add(source, marks);
-    else this.marks.remove(source, marks);
+    this.marks.add(source, marks);
   }
 
   private async follow(guide: Guide, signal?: AbortSignal): Promise<StepRef[]> {

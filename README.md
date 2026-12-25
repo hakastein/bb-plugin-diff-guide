@@ -39,7 +39,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the routes. A route shows its title and files; a click opens its text, flowchart and key code. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Прочитано** marks the file as read and closes it. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the routes. A route shows its title and files; a click opens its text, flowchart and key code. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
@@ -47,7 +47,7 @@ Drag the edge of a list to change its width; the button at the top left of the c
 
 The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
 
-A bar on the left marks unread lines. Click a line number to mark its block as read or unread. A line read in one route is read everywhere, in every guide of the worktree.
+A changed line that has stayed on the screen for a second is read; a bar on the left marks the lines that are not. A line read in one route is read everywhere, in every guide of the worktree.
 
 When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code: lines that were not edited stay read, edited and new ones are unread, and their files are labelled **изменён**. Changes that no step contains are in **Не разложено** at the end of the guide.
 

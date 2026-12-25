@@ -29,7 +29,7 @@ export const tabContract = defineRpcContract({
     output: z.string(),
   },
   markLines: {
-    input: z.strictObject({ id: z.string(), marks: z.array(fileMarks), isRead: z.boolean() }),
+    input: z.strictObject({ id: z.string(), marks: z.array(fileMarks) }),
     output: z.null(),
   },
 });

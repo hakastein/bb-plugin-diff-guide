@@ -5,25 +5,20 @@ import { ReadLines, toFileMarks, type FileLines, type SavedMarks } from "../../d
 import type { tabContract } from "../../rpc/contract";
 import { describeError, isUnavailable } from "../labels";
 
-export type MarkLines = (items: readonly FileLines[], isRead: boolean) => void;
+export type MarkLines = (items: readonly FileLines[]) => void;
 
-/** Marks change on the screen at once and are saved behind it; `onFailure` restores the saved ones. */
-export function useReadLines(
-  guideId: string,
-  saved: readonly SavedMarks[],
-  onFailure: () => void,
-): { read: ReadLines; mark: MarkLines } {
+/** Marks change on the screen at once and are saved behind it. */
+export function useReadLines(guideId: string, saved: readonly SavedMarks[]): { read: ReadLines; mark: MarkLines } {
   const rpc = useRpc<typeof tabContract>();
   const [read, setRead] = useState(() => ReadLines.fromMarks(saved));
   useEffect(() => setRead(ReadLines.fromMarks(saved)), [saved]);
 
-  const mark: MarkLines = (items, isRead) => {
-    setRead((current) => (isRead ? current.add(items) : current.remove(items)));
-    rpc.call("markLines", { id: guideId, marks: items.map(toFileMarks), isRead }).catch((error: unknown) => {
-      toast.error("Отметка не сохранена", {
-        description: isUnavailable(error) ? "Файл открыт в другой версии." : describeError(error),
-      });
-      onFailure();
+  const mark: MarkLines = (items) => {
+    setRead((current) => current.add(items));
+    rpc.call("markLines", { id: guideId, marks: items.map(toFileMarks) }).catch((error: unknown) => {
+      // The code has changed since the guide was opened; the bar above the guide already says so.
+      if (isUnavailable(error)) return;
+      toast.error("Прочитанное не сохранено", { id: "diff-guide-marks", description: describeError(error) });
     });
   };
   return { read, mark };

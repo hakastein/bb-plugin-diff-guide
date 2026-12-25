@@ -59,7 +59,7 @@ it("writes a guide with commands and reads it in the tab", async () => {
   expect(parse(published.stdout ?? "")).toMatchObject({ link: `::diff-guide{id="${guide?.id}"}` });
   expect(await call("readTitle", { id: guide?.id })).toBe("Guide");
   const marks = [{ file: "a.ts", version: files[0]?.version, lines: ["+11"] }];
-  await call("markLines", { id: guide?.id, marks, isRead: true });
+  await call("markLines", { id: guide?.id, marks });
   expect(await call("openGuide", { id: guide?.id })).toMatchObject({
     guide: { title: "Guide", routes: [{ reason: "Why" }] },
     read: marks,
@@ -88,7 +88,6 @@ it("keeps what is read when the code changes", async () => {
   await call("markLines", {
     id,
     marks: [{ file: "a.ts", version: files[0]?.version, lines: ["+12", "+29"] }],
-    isRead: true,
   });
 
   repo.write({ "a.ts": `first\n${numbered(30).replace("line 12\n", "")}` });

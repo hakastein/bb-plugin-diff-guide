@@ -1,6 +1,5 @@
 import { useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { selectFileLines } from "../domain/read-lines";
@@ -25,13 +24,14 @@ interface RouteFileItemProps {
 }
 
 export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
-  const { plan, read, mark } = session;
-  const { file, lines, note, keyCode } = item;
+  const { plan, read } = session;
+  const { file, note, keyCode } = item;
   const box = useRef<HTMLLIElement>(null!);
   const style = useDiffStyle(box);
   const [opened, setOpened] = useState<{ anchor: LineAnchor | null } | null>(null);
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
-  const isRead = read.hasAll([whole]);
+  const shown = opened ? whole : item;
+  const progress = read.count([shown]);
   const origin = describeOrigin(item);
 
   const close = () => {
@@ -63,12 +63,17 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
               <span className="min-w-0 truncate font-mono text-[13px] leading-5 text-foreground">
                 {plan.fileNames.get(file.path)}
               </span>
-              <LineDelta lines={opened ? whole.lines : lines} />
+              <LineDelta lines={shown.lines} />
               {origin ? (
                 <span className="min-w-0 truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
               ) : null}
+              {progress.read > 0 && progress.read < progress.total ? (
+                <span className="shrink-0 text-[12px] leading-5 text-subtle-foreground tabular-nums">
+                  прочитано {progress.read} из {progress.total}
+                </span>
+              ) : null}
               {read.hasEdited([item]) ? <EditedLabel /> : null}
-              {read.hasAll([item]) ? (
+              {read.hasAll([shown]) ? (
                 <span className="self-center">
                   <ReadIcon />
                 </span>
@@ -81,22 +86,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
             ) : null}
           </span>
         </button>
-        {opened ? (
-          <>
-            <ViewButtons {...session} {...style} />
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-[13px]"
-              onClick={() => {
-                mark([whole], !isRead);
-                if (!isRead) close();
-              }}
-            >
-              {isRead ? "Снять отметку" : "Прочитано"}
-            </Button>
-          </>
-        ) : null}
+        {opened ? <ViewButtons {...session} {...style} /> : null}
       </div>
       {opened ? (
         <div className="mb-3">
@@ -105,7 +95,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
             path={file.path}
             className="max-w-[720px] pb-2 pl-6"
           />
-          <LoadedDiff guideId={plan.guide.id} file={file}>
+          <LoadedDiff session={session} file={file}>
             {(diff) => (
               <InlineDiff
                 session={session}
@@ -119,7 +109,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
         </div>
       ) : keyCode ? (
         <div onClick={openFromCode} className="mt-1 mb-3 ml-6 cursor-pointer rounded-md ring-border hover:ring-1">
-          <KeyCode guideId={plan.guide.id} piece={keyCode} />
+          <KeyCode session={session} piece={keyCode} />
         </div>
       ) : null}
     </li>

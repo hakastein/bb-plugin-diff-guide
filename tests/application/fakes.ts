@@ -62,10 +62,6 @@ export class InMemoryReadMarks implements ReadMarkRepository {
       this.replace(_, [file], [{ ...saved, lines: [...new Set([...saved.lines, ...lines])] }]);
     }
   }
-
-  remove(): void {
-    throw new Error("not used");
-  }
 }
 
 /** Knows the edits it is given, by `from..to`. */

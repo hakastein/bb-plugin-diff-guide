@@ -19,9 +19,9 @@ export interface ReadingSession {
   toggleWrap(): void;
 }
 
-export function useReadingSession(opened: OpenGuide, reload: () => void): ReadingSession {
+export function useReadingSession(opened: OpenGuide): ReadingSession {
   const plan = useMemo(() => buildReadingPlan(opened), [opened]);
-  const { read, mark } = useReadLines(opened.guide.id, opened.read, reload);
+  const { read, mark } = useReadLines(opened.guide.id, opened.read);
   const [section, show] = useState<Section>("guide");
   const [chosenPath, chooseFile] = useState(() => plan.files.find((item) => !read.hasAll([item]))?.file.path ?? null);
   const [isWrapped, setWrapped] = useState(true);

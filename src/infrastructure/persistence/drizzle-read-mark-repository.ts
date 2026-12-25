@@ -1,4 +1,4 @@
-import { and, eq, notExists } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { ReadMarkRepository } from "../../application/ports";
 import type { WorktreeRef } from "../../domain/guide";
 import { formatChangedLine, parseChangedLine, type ChangedLine } from "../../domain/piece";
@@ -54,23 +54,6 @@ export class DrizzleReadMarkRepository implements ReadMarkRepository {
       }
     });
   }
-
-  remove({ hostId, worktree }: WorktreeRef, marks: readonly FileMarks[]): void {
-    this.db.transaction((tx) => {
-      for (const { file: path, lines } of marks) {
-        const file = { hostId, worktree, path };
-        for (const [side, line] of lines.map(parseChangedLine)) {
-          tx.delete(readLines)
-            .where(and(isLineOf(file), eq(readLines.side, side), eq(readLines.line, line)))
-            .run();
-        }
-        const rest = tx.select().from(readLines).where(isLineOf(file));
-        tx.delete(readFiles)
-          .where(and(isFile(file), notExists(rest)))
-          .run();
-      }
-    });
-  }
 }
 
 function addFile(tx: Transaction, file: FileKey, version: string): void {
@@ -91,8 +74,4 @@ function addLines(tx: Transaction, table: LineTable, file: FileKey, lines: reado
 
 function isFile({ hostId, worktree, path }: FileKey) {
   return and(eq(readFiles.hostId, hostId), eq(readFiles.worktree, worktree), eq(readFiles.path, path));
-}
-
-function isLineOf({ hostId, worktree, path }: FileKey) {
-  return and(eq(readLines.hostId, hostId), eq(readLines.worktree, worktree), eq(readLines.path, path));
 }

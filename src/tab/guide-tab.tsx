@@ -50,7 +50,7 @@ interface GuideScreenProps extends GuideChoice {
 }
 
 function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps) {
-  const session = useReadingSession(opened, reload);
+  const session = useReadingSession(opened);
   const found = useGuideChanges(opened);
   return (
     <div

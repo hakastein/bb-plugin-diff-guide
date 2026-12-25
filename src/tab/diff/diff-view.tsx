@@ -25,7 +25,7 @@ export function DiffView({ session, file, diff, diffStyle }: DiffViewProps) {
   const pane = useRef<HTMLDivElement>(null);
   const selected = useCodeSelection(pane);
   const items = useMemo(() => [{ id: file.path, type: "diff" as const, fileDiff: diff }], [file.path, diff]);
-  const shared = useDiffOptions({ session, file, diffStyle, onRender: selected.restore });
+  const shared = useDiffOptions({ pane, session, file, diffStyle, onRender: selected.restore });
   const options = useMemo(() => ({ ...LAYOUT, ...shared }), [shared]);
   return (
     <>

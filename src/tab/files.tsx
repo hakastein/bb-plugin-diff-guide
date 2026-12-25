@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import type { FileLines } from "../domain/read-lines";
 import { FilePath, LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
 import { Notice } from "./components/notice";
+import { ReadIcon } from "./components/progress";
 import { Split } from "./components/split";
 import { UnreadList } from "./components/unread-list";
 import { ViewButtons } from "./components/view-buttons";
@@ -56,9 +56,8 @@ interface FilePaneProps {
 }
 
 function FilePane({ session, item, listButton }: FilePaneProps) {
-  const { plan, read, mark } = session;
+  const { plan, read } = session;
   const { file, lines } = item;
-  const isRead = read.hasAll([item]);
   const pane = useRef<HTMLDivElement>(null!);
   const style = useDiffStyle(pane);
   return (
@@ -68,12 +67,10 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
         <FilePath path={file.path} className="flex-1" />
         <LineDelta lines={lines} />
         <ViewButtons {...session} {...style} />
-        <Button size="sm" variant="outline" className="text-[13px]" onClick={() => mark([item], !isRead)}>
-          {isRead ? "Снять отметку" : "Прочитано"}
-        </Button>
+        {read.hasAll([item]) ? <ReadIcon /> : null}
       </div>
       <FileNotes routes={plan.routes} path={file.path} className="shrink-0 border-b border-border-seam px-4 py-2" />
-      <LoadedDiff guideId={plan.guide.id} file={file}>
+      <LoadedDiff session={session} file={file}>
         {(diff) => <DiffView key={file.path} session={session} file={file} diff={diff} diffStyle={style.diffStyle} />}
       </LoadedDiff>
     </div>

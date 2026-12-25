@@ -39,7 +39,6 @@ export interface ReadMarkRepository {
   replace(worktree: WorktreeRef, paths: readonly string[], marks: readonly SavedMarks[]): void;
   /** The files have no marks yet or marks of the same version. */
   add(worktree: WorktreeRef, marks: readonly FileMarks[]): void;
-  remove(worktree: WorktreeRef, marks: readonly FileMarks[]): void;
 }
 
 /** Tells open tabs that a guide is ready to read. */

@@ -44,7 +44,7 @@ export function InlineDiff({ session, file, diff, diffStyle, anchor }: InlineDif
     },
     [restore, page],
   );
-  const options = useDiffOptions({ session, file, diffStyle, onRender });
+  const options = useDiffOptions({ pane, session, file, diffStyle, onRender });
   return (
     <div ref={pane} className="overflow-clip rounded-md bg-background">
       <FileDiff fileDiff={diff} options={options} metrics={METRICS} style={CODE_FONT} />

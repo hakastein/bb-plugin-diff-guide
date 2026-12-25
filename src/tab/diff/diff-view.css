@@ -11,13 +11,7 @@
   user-select: none;
 }
 
-/* Numbers of changed lines: a click marks the block as read, a bar shows what is unread. */
-[data-column-number][data-change] {
-  cursor: pointer;
-}
-[data-column-number][data-change]:hover {
-  color: var(--foreground);
-}
+/* A bar shows what is unread. */
 [data-column-number][data-change]:not([data-read]) {
   box-shadow: inset 3px 0 var(--timeline-accent);
 }

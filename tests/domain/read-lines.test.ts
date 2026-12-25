@@ -27,15 +27,6 @@ describe("read lines", () => {
     expect(nothing.hasAll([whole])).toBe(false);
     expect(read.hasAll([whole])).toBe(true);
     expect(read.count([whole])).toEqual({ read: 0, total: 0 });
-    expect(read.remove([whole]).hasAll([whole])).toBe(false);
-  });
-
-  it("lose only the lines that are unmarked", () => {
-    const all = selectFileLines(a, [wholeFile("a.ts")]);
-    const rest = nothing.add([all]).remove([selectFileLines(a, [newLines("a.ts", 2, 3)])]);
-
-    expect(rest.count([all])).toEqual({ read: 8, total: 10 });
-    expect(rest.hasLine("a.ts", "+2")).toBe(false);
   });
 });
 

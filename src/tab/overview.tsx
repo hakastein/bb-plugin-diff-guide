@@ -136,7 +136,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
             ))}
           </ul>
           {route.kind === "mechanical" && !isRead ? (
-            <Button size="sm" variant="outline" className="mt-2 text-[13px]" onClick={() => mark(route.files, true)}>
+            <Button size="sm" variant="outline" className="mt-2 text-[13px]" onClick={() => mark(route.files)}>
               Отметить всё прочитанным
             </Button>
           ) : null}

@@ -113,14 +113,4 @@ export class ReadLines {
     }
     return new ReadLines(byFile, this.edited);
   }
-
-  remove(items: readonly FileLines[]): ReadLines {
-    const byFile = new Map(this.byFile);
-    for (const { file, lines } of items) {
-      const rest = (byFile.get(file.path) ?? new Set()).difference(new Set(lines));
-      if (rest.size > 0) byFile.set(file.path, rest);
-      else byFile.delete(file.path);
-    }
-    return new ReadLines(byFile, this.edited);
-  }
 }
