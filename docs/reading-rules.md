@@ -23,14 +23,14 @@ The reader knows the task and reads code. The page opens with the list of the wo
 
 ### 2. Every reason can be pointed at
 
-A fresh agent writes the guide from the diff and the task. A reason comes from a line of the code, a comment, a test, the task or the documented behaviour of a library or the platform. Where none of them tells it, the guide says what the old code did and what the new one does. Another fresh agent reads the finished texts before the code, reports the questions they leave, then compares the statements with the code.
+A fresh agent writes the guide from the diff and the task. A reason comes from a line of the code, a comment, a test, the task or the documented behaviour of a library or the platform. Where none of them tells it, the guide only says what was done. Another fresh agent cuts the finished texts down and compares them with the code.
 
 - Opinion: an explanation that a model gives on request is reconstructed after the fact, and the reviewer cannot tell whether it is true: [Gullstrand Heander et al. 2026](https://drops.dagstuhl.de/storage/00lipics/lipics-vol394-esem2026/LIPIcs.ESEM.2026.89/LIPIcs.ESEM.2026.89.pdf), introduction.
 - Asked: trust is the central challenge in reviewing changes made by a model: workshops with 17 practitioners, the same paper.
 
 ### 3. A sentence is understood at the first reading
 
-Sentences are full, with a verb and a conjunction. They say what was done, without a narrator. The need comes before the thing that serves it, so the reader does not stop to ask what it is for. Names from the code and facts about a library appear where the sentence is unclear without them.
+One sentence is the norm for a route and for a file. It is written the way a programmer tells a colleague about a change while both look at the code, so what the code shows at a glance is left out. Every fact is told once.
 
 - Ours: a check the author can run without a reader.
 

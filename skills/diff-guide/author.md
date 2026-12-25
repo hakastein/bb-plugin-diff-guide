@@ -29,11 +29,11 @@ Decompose the task and write down for each item its files and what made it neces
 Write the titles and the overview by [texts.md](texts.md).
 
 - **Route title**: what was done, two to seven words: "Added the export to CSV", «Добавлена выгрузка в CSV».
-- **Overview**: the task in the terms of the code, two to five sentences. What already did the main work, what was left to do, which assumption of the old code broke. When the task sounds like one line and the diff has hundreds, say what the rest of them do.
+- **Overview**: two or three sentences. What already did the main work, and what the rest of the diff is for.
 - **Diagram of the overview** (`node create`, `edge create`): when three or more parts of the change call each other or pass data across files. Three to eight nodes; a node that a route covers takes the route's id, an edge says what is passed.
 
 ```bash
-bb diff-guide create "Password reset" --worktree ~/work/shop --base origin/main --overview 'Letters and their repeats are done by `MailQueue`, which already sends invoices. What was left: an endpoint that takes the address, a table for one-time links and the form for a new password.'
+bb diff-guide create "Password reset" --worktree ~/work/shop --base origin/main --overview 'The letters go through `MailQueue`, which already sends invoices. New are the one-time links and the form for a password.'
 bb diff-guide move create src/mail/reset.ts src/reset/letter.ts
 bb diff-guide route create request 'Added the endpoint `POST /reset`'
 bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:1-42 src/routes.ts:8
@@ -62,17 +62,17 @@ Your routes: <for each: id, its pieces of code, what made this work necessary>
 
 The writers put the texts into the guide and answer with what does not fit the split. Correct it where they are right.
 
-## 5. Have the guide read
+## 5. Have the texts edited
 
-Start one reader. The brief:
+Start one editor. The brief:
 
 ```text
-You are the first person to read a guide to a diff. Follow <absolute path of this directory>/reader.md.
+You edit the texts of a guide to a diff. Follow <absolute path of this directory>/editor.md.
 Worktree: <path>, base: <ref>, guide: <id>
 Task: <as you got it>
 ```
 
-Rewrite every text it stopped at. Build the text differently: an added sentence brings the next question.
+The editor writes into the guide. Leave its texts as they are.
 
 ## 6. Publish
 
