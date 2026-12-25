@@ -13,7 +13,7 @@ What a rule stands on:
 
 ### 1. The guide tells what was changed and what for
 
-Each route opens with its reason: how it was, what was wrong with that, how it is now. The code below shows the edit made for it.
+Each route says in one or two sentences what was changed and what for: "we do X so that Y". The code below shows the edit.
 
 - Asked: "the most difficult thing when doing a code review is understanding the reason of the change". Interviews at Microsoft; no other challenge emerged as clearly: [Bacchelli and Bird 2013](https://web.eecs.umich.edu/~weimerw/2018-481/readings/codereview.pdf), "Code Review is Understanding". Reviewers of unfamiliar files call a description good when it states "what was changed and why": the same paper, "A Priori Understanding".
 - Asked: to understand a change, reviewers connect its goals to the parts of the code that fulfil them. Cues that name the goals early and tie them to the code can streamline a review: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), the annotation layer of the mental model.
@@ -29,9 +29,9 @@ The agent that did the work hands over the reasons with the place each is known 
 - Asked: trust is the central challenge in reviewing changes made by a model: workshops with 17 practitioners, the same paper.
 - Opinion: the record of the agent's work holds reasons and failed attempts that the diff does not show. Each item should name its source, and what the diff already shows is left out: [Estes et al. 2026](https://arxiv.org/pdf/2611.40622), a proposal not yet tried on reviewers.
 
-### 3. The texts alone retell the change
+### 3. A sentence is understood at the first reading
 
-Someone who reads only the overview, the reasons, the titles and the notes can say for each file what was changed and what for. Facts about a library, a browser or a data format appear where the edit makes no sense without them.
+Before opening a route the reader knows what they will see there, what was changed and what for. Sentences are full, with a verb and a conjunction. Names from the code and facts about a library appear where the sentence is unclear without them.
 
 - Ours: a check the author can run without a reader.
 

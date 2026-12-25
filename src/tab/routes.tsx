@@ -55,10 +55,9 @@ export function Routes({ session }: { session: ReadingSession }) {
 
 function RouteReason({ route }: { route: ReadingRoute }) {
   return (
-    <div className="mb-2 max-w-3xl border-b border-border-seam pb-3 text-[14px] leading-5 text-foreground">
-      <p className="font-medium">{route.title}</p>
-      <p className="mt-1">{route.reason}</p>
-    </div>
+    <p className="mb-2 max-w-3xl border-b border-border-seam pb-3 text-[14px] leading-5 text-foreground">
+      {route.reason}
+    </p>
   );
 }
 

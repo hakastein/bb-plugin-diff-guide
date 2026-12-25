@@ -5,8 +5,8 @@ import type { ReadLines } from "../domain/read-lines";
 import { ProgressBar, ReadIcon } from "./components/progress";
 import { UnreadList } from "./components/unread-list";
 import { Diagram } from "./diagram/diagram";
-import { formatFileCount, formatLineCount, formatStepCount } from "./labels";
-import { listStops, type ReadingRoute, type Stop } from "./state/reading-plan";
+import { formatFileCount, formatLineCount } from "./labels";
+import { listPaths, listStops, type ReadingRoute, type Stop } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 export function Overview({ session }: { session: ReadingSession }) {
@@ -44,6 +44,7 @@ export function Overview({ session }: { session: ReadingSession }) {
                     <RouteCard
                       route={route}
                       number={route.kind === "main" ? routes.indexOf(route) + 1 : null}
+                      fileNames={plan.fileNames}
                       read={read}
                       onOpen={() => openRoute(route)}
                     />
@@ -78,14 +79,19 @@ function StartButton({ session, stops }: { session: ReadingSession; stops: Stop[
 interface RouteCardProps {
   route: ReadingRoute;
   number: number | null;
+  fileNames: ReadonlyMap<string, string>;
   read: ReadLines;
   onOpen(): void;
 }
 
-function RouteCard({ route, number, read, onOpen }: RouteCardProps) {
+const SHOWN_FILES = 4;
+
+function RouteCard({ route, number, fileNames, read, onOpen }: RouteCardProps) {
   const stops = listStops(route);
   const lines = read.count(stops);
   const isStarted = lines.read > 0 && lines.read < lines.total;
+  const paths = [...new Set(route.steps.flatMap(listPaths))];
+  const hidden = paths.length - SHOWN_FILES;
   return (
     <button
       onClick={onOpen}
@@ -97,8 +103,13 @@ function RouteCard({ route, number, read, onOpen }: RouteCardProps) {
         {route.reason ? (
           <span className="mt-1 mb-1.5 block max-w-[640px] text-[14px] leading-5 text-foreground">{route.reason}</span>
         ) : null}
-        <span className="block text-[13px] leading-5 text-subtle-foreground">
-          {formatStepCount(route.steps.length)}
+        <span className="flex flex-wrap gap-x-3 font-mono text-[12px] leading-5 text-subtle-foreground">
+          {paths.slice(0, SHOWN_FILES).map((path) => (
+            <span key={path} title={path}>
+              {fileNames.get(path)}
+            </span>
+          ))}
+          {hidden > 0 ? <span className="font-sans">и ещё {formatFileCount(hidden)}</span> : null}
         </span>
       </span>
       <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">

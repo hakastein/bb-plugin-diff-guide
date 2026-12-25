@@ -24,8 +24,8 @@ export const noteOption = {
 export const reasonOption = {
   type: "string",
   description:
-    `Why this part of the change was needed, what was before and what is now: one paragraph up to ${REASON_LIMIT} ` +
-    "characters; required to publish a main route",
+    `What was changed and what for, in one or two sentences up to ${REASON_LIMIT} characters; ` +
+    "required to publish a main route",
 } as const;
 export const overviewOption = {
   type: "string",

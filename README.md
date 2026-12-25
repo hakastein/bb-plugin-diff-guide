@@ -2,7 +2,7 @@
 
 A bb plugin that tells a person what was changed in the code of a branch and what for. An agent writes the guide: the reasons of the change, one after another, each with the code that was changed for it. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. A route is one reason: how it was, what was wrong with that, how it is now. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route says what was changed and what for, and holds the code of that change. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
 The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1).
 
@@ -23,7 +23,7 @@ The agent builds a guide with short commands:
 ```bash
 bb diff-guide create "Password reset" --base main     # prints the changed lines to place
 bb diff-guide update --overview "Adds password reset by email."
-bb diff-guide route create request "Send a link by email" --reason "There was no way back into an account without the password."
+bb diff-guide route create request "Link by email" --reason "Added a form that sends a link, so that people who forgot the password can get back in."
 bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42,50 --note "Answers the same for unknown emails"
 bb diff-guide step update request/1 src/reset.ts:10-60   # fixes one step, the rest stays
 bb diff-guide unplaced                                # what is left

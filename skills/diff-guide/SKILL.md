@@ -77,30 +77,42 @@ Write the list of reasons with their files before running commands.
 
 ## 4. Write the texts
 
-Write in the language of the chat, in short plain sentences, the way you would tell a colleague at your desk. The person should understand the text before seeing the code.
+Before opening a route the person asks: what will I see here, what was changed, what for? The text answers in the first sentence, the way you would tell a colleague at the next desk.
 
-- **Overview**: what was asked for and what people get, then how the rest of the change follows from it. Two to four sentences; the routes with their reasons are listed next to it.
-- **Route title**: what was done, as an action: "Accept a link only once".
-- **Route reason** (`--reason`): how it was, what was wrong with that, how it is now. Two to four sentences.
-- **Step title**: what this edit changes, as an action.
-- **Step note** (`--note`): what this edit gives to the reason of its route, when the title does not say it.
+**We do X so that Y. We do X because Y.**
 
-Say what happens to the person who uses the program or to the code that calls this one. Name a function or a file when the reader has to find it on the screen. A fact about a library, a browser or a data format earns its place when the edit makes no sense without it; then say what it led to.
+- **Route title**: two to five words that name the change, for the list: "One-time links".
+- **Route reason** (`--reason`): one or two full sentences. The first says what was changed, the second half of it says what for.
+- **Step title**: the same for one edit, starting with a verb: "Mark the link as used".
+- **Step note** (`--note`): one sentence, when the title leaves the question "what for?" open. Most steps do without it.
+- **Overview**: what people can do now, and why more code was touched than that alone needs. Two or three sentences.
 
-| Describes the code                                                                  | Tells the change                                                                                                                                                         |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Title: "The `used_at` column"                                                       | Title: "Remember when a link was used"                                                                                                                                   |
-| Note: "`consume()` runs an UPDATE with `used_at IS NULL` and returns the row count" | Note: "Two requests at once cannot both use the link: the second finds it already marked"                                                                                |
-| Reason: "Tokens are stored in `password_resets` and checked by `ResetService`"      | Reason: "A link from the letter worked any number of times, so an old letter gave access to the account. Now the first use marks the link, and the next one is refused." |
+How to write a sentence that is read once:
+
+- Start with the action, in plain verbs: added, check, save, skip.
+- Join the action and the purpose in one sentence with "so that", "because", "if", "when". Keep the extra word that makes the sentence easier; ten easy words are shorter to read than five dense ones.
+- Say what a person sees or does: "the old letter opened the account again". A name from the code or a fact about a library appears when the sentence is unclear without it.
+- The purpose in a route reason is what the person gets. How the code achieves it goes to the note of the step.
+- Give one purpose, the closest to this code. What was before is told only when the purpose needs it, in the same sentence.
+
+Good reasons:
+
+- "Mark the link as used after the first visit, so that nobody can open the account with an old letter."
+- "Answer the same for any address, because otherwise the form would show who has an account."
+
+In Russian the words that carry the purpose are «чтобы», «потому что», «если», «когда», and verbs do the work:
+
+- «Помечаем ссылку использованной после первого входа, чтобы по старому письму никто не вошёл в аккаунт.»
+- «Отвечаем одинаково на любой адрес, потому что иначе по форме можно узнать, у кого есть аккаунт.»
 
 **A diagram** helps when three or more parts of the change call each other or pass data across files, and the texts alone leave the picture unclear. Three to eight nodes; a node that a route covers takes the route's id, an edge says what is passed.
 
 ## 5. Build and check the guide
 
 ```bash
-bb diff-guide create "Password reset" --worktree ~/work/shop --base origin/main --overview 'People who forgot the password can set a new one by a link from a letter.'
-bb diff-guide route create request "Send a link by email" --reason 'There was no way back into an account without the password. Now the login page has a form that sends a link.'
-bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42 src/routes.ts:8 --note 'Answers the same for unknown addresses, so the form does not reveal who has an account'
+bb diff-guide create "Password reset" --worktree ~/work/shop --base origin/main --overview 'People who forgot the password can now set a new one by a link from a letter.'
+bb diff-guide route create request "Link by email" --reason 'Added a form that sends a link by email, so that people who forgot the password can get back in.'
+bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42 src/routes.ts:8
 bb diff-guide route create rest "Mechanical changes" --kind mechanical
 bb diff-guide unplaced
 bb diff-guide show
@@ -113,7 +125,7 @@ Commands work on the latest guide of the chat. When the chat has several guides 
 
 `unplaced` prints what no step contains. Put each remainder where its reason is; sweeping it into the mechanical route hides code from the person.
 
-**Retell the change before `publish`.** Read only the texts that `show` prints and answer for each changed file: what was changed in it, and what for. Rewrite the text where the answer needs the code or your memory. Then compare each statement with the code of its step. The guide is ready when the texts alone retell the whole change and `unplaced` is empty.
+**Read the texts before `publish`** as `show` prints them, like someone who has not seen the code. For each route say what the person will see when they open it, what was changed and what for. Rewrite a sentence that has to be read twice or that answers with a name from the code. Then compare each statement with the code of its step. The guide is ready when every route answers the three questions and `unplaced` is empty.
 
 ## 6. Hand over
 
@@ -142,7 +154,7 @@ The code changed after the guide was written, or the user asks for a different l
 
 1. Run `bb diff-guide show --guide <id>` and read the diff again. Steps have moved to the current line numbers; `edited: true` marks those whose code was edited after the step was written.
 2. Read the code of every edited step and correct its title, note, pieces and the reason of its route where they no longer tell the change. A step without pieces has lost its code: delete it.
-3. Place what `unplaced` prints under its reason, or give it a new route. Give a reason to every main route that has none, correct the overview, retell the change as in section 5, then `publish`. The person's open tab offers to update. Answer with what changed in the guide and its link.
+3. Place what `unplaced` prints under its reason, or give it a new route. Give a reason to every main route that has none, correct the overview, read the texts as in section 5, then `publish`. The person's open tab offers to update. Answer with what changed in the guide and its link.
 
 Keep the ids and the order of routes that still fit: the person is in the middle of them.
 

@@ -2,7 +2,7 @@ import { GuideError } from "./guide-error";
 
 export const TITLE_LIMIT = 80;
 export const NOTE_LIMIT = 160;
-export const REASON_LIMIT = 500;
+export const REASON_LIMIT = 200;
 export const OVERVIEW_LIMIT = 1500;
 
 export function parseTitle(text: string): string {
