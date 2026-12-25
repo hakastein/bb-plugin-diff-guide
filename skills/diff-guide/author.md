@@ -22,7 +22,6 @@ Decompose the task and write down for each item its files and what made it neces
 - **The next ones are what it broke or required**, then work that stands on its own.
 - **One route is one piece of work across all its files**, even when routes are small and share files.
 - **Everything the work took is in its route**: tests, documentation, imports, renames, lock files, generated code.
-- **A route aims at 200 changed lines**, 400 is the limit.
 - **The files of a route** stand in the order of its steps: from the entry point along the calls, then the tests and the rest.
 
 ## 3. Create the routes

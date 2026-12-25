@@ -77,7 +77,7 @@ describe("after an edit at the start of a file", () => {
   function openEdited() {
     const opened = openReader({ "/repo": diffOf({ ...newFile("a.ts", 12), version: "2" }) }, [before], edits);
     const guide = createGuide();
-    guide.addRoute({ id: "r", title: "Route", kind: "main" });
+    guide.addRoute({ id: "r", title: "Route" });
     guide.route("r").addStep({ title: "Start", pieces: [newLines("a.ts", 1, 4)] });
     guide.route("r").addStep({ title: "End", pieces: [newLines("a.ts", 5, 10)] });
     opened.guides.save(guide);

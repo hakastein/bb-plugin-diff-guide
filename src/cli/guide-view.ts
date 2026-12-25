@@ -45,7 +45,6 @@ function describeRoute(route: RouteState, edited: ReadonlySet<string>) {
     title: route.title,
     ...(route.reason !== null && { reason: route.reason }),
     ...(route.flow !== null && { flow: route.flow }),
-    ...(route.kind === "mechanical" && { kind: route.kind }),
     ...(route.files.length > 0 && { files: route.files.map(describeFile) }),
     steps: route.steps.map((step) => describeStep({ route: route.id, number: step.number }, step, edited)),
   };

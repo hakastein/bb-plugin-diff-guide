@@ -25,7 +25,7 @@ export function Diagram({ session, onOpenRoute }: DiagramProps) {
       <div className="relative origin-top-left" style={{ width, height, marginLeft, transform: `scale(${scale})` }}>
         <Edges layout={layout} />
         {layout.nodes.map(({ id, title, x, y }) => {
-          const route = routes.find((candidate) => candidate.kind !== "unplaced" && candidate.id === id);
+          const route = routes.find((candidate) => candidate.id === id);
           return (
             <div key={id} title={title} className="absolute" style={{ ...layout.node, left: x, top: y }}>
               {route ? (

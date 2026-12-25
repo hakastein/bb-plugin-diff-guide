@@ -6,7 +6,7 @@ import { Guide, type GuideState } from "../../domain/guide";
 import type { LineRange } from "../../domain/line-range";
 import { findPieceProblem, type Piece, type Side } from "../../domain/piece";
 import { selectFileLines, type FileLines } from "../../domain/read-lines";
-import type { FileNote, RouteKind } from "../../domain/route";
+import type { FileNote } from "../../domain/route";
 import { nameFiles } from "../labels";
 
 export interface KeyCodePiece {
@@ -21,11 +21,11 @@ export interface RouteFile extends FileLines {
 }
 
 export interface ReadingRoute {
+  /** Empty for the code that no route contains. */
   id: string;
   title: string;
   reason: string | null;
   flow: string | null;
-  kind: RouteKind | "unplaced";
   /** In reading order. */
   files: RouteFile[];
 }
@@ -42,16 +42,15 @@ export interface ReadingPlan {
 
 export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "files">): ReadingPlan {
   const byPath = new Map(files.map((file) => [file.path, file]));
-  const routes = guide.routes.map(({ id, title, reason, flow, kind, files: notes, steps }): ReadingRoute => {
+  const routes = guide.routes.map(({ id, title, reason, flow, files: notes, steps }): ReadingRoute => {
     const pieces = steps.flatMap((step) => step.pieces);
-    return { id, title, reason, flow, kind, files: buildRouteFiles(pieces, notes, byPath) };
+    return { id, title, reason, flow, files: buildRouteFiles(pieces, notes, byPath) };
   });
   const unplaced: ReadingRoute = {
     id: "",
     title: "Не разложено",
     reason: null,
     flow: null,
-    kind: "unplaced",
     files: buildRouteFiles(findUnplaced(new Guide(guide), { files }).pieces, [], byPath),
   };
   return {

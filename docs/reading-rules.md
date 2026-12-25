@@ -1,6 +1,6 @@
 # How a diff is laid out for reading
 
-Rules for the order, the size and the texts of a guide, each with the evidence it stands on. The [skill](../skills/diff-guide/SKILL.md) turns them into instructions for the agent.
+Rules for the order and the texts of a guide, each with the evidence it stands on. The [skill](../skills/diff-guide/SKILL.md) turns them into instructions for the agent.
 
 What a rule stands on:
 
@@ -102,21 +102,9 @@ A step shows one edit whole and aims at one screen, about 50 lines. A route open
 - Asked: the best distance between two related parts is "visible on the screen at the same time": [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principle 5.
 - Ours: 50 lines as the size of a screen.
 
-## Size
-
-### 12. A route aims at 200 changed lines and never exceeds 400
-
-One route is one sitting. A longer one is split where the topic splits, or at the border between two parts of the system.
-
-- Measured by the vendor of a review tool: in 2,500 reviews at Cisco the density of defects found fell above 200 lines and was almost zero after 400. The advice is 200–400 lines within 60–90 minutes, at most 500 lines an hour: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tips 1–3; the numbers for 200 and 400 are under figure 1 of [the white paper](https://files.cnblogs.com/dangjian/BestPracticesForPeerCodeReview.pdf). These are observations: large and small reviews also differed in their code.
-- Measured: reviewers found 59% of the defects in a small change (31 lines shown) and 35% in large ones (233 and 490 lines). 50 participants: [Baum et al. 2019](https://tobiasbaum.github.io/rp/memoryCodeOrderAndReview.pdf), section 4.2, sizes in table 3.
-- Opinion: 100 lines is a reasonable change, 1000 is usually too large: [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
-
-Smaller is better is confirmed. A sharp border at 400 is not: 233 and 490 lines gave about the same result. The limit keeps a route within one sitting.
-
 ## Tests
 
-### 13. Tests follow the code they check, in the same route
+### 12. Tests follow the code they check, in the same route
 
 - Asked: related parts belong together (rule 7).
 - Opinion: a self-contained change includes its tests: [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
@@ -124,7 +112,7 @@ Smaller is better is confirmed. A sharp border at 400 is not: 233 and 490 lines 
 
 ## The rest
 
-### 14. Mechanical changes stay with the work that caused them
+### 13. Mechanical changes stay with the work that caused them
 
 Import edits, renames, lock files and generated code. The card of a route folds every file to its note, so these are easy to skim there.
 
@@ -132,7 +120,7 @@ Import edits, renames, lock files and generated code. The card of a route folds 
 - Asked: reviewers count generated files, boilerplate and renames as easy: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), table III.
 - Opinion: data files and generated code can be scanned, code written by a person is read line by line: [Google, What to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html), "Every Line".
 
-### 15. A diagram appears when the parts of the change call each other across files
+### 14. A diagram appears when the parts of the change call each other across files
 
 It shows a handful of parts and what passes between them.
 
@@ -140,7 +128,7 @@ It shows a handful of parts and what passes between them.
 - Opinion: a whole call graph is overwhelming and hard to navigate, smaller pieces work: the same paper, section I.
 - Ours: three to eight nodes.
 
-### 16. The guide explains the change, the person does the review
+### 15. The guide explains the change, the person does the review
 
 The texts say what was done and why. The opinion of the code is the reader's.
 

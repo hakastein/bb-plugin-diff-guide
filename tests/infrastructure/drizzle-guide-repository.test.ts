@@ -15,7 +15,7 @@ beforeEach(() => {
 
 function fullGuide(id = "g1") {
   const guide = createGuide({ id, overview: "Overview" });
-  for (const route of ["b", "a"]) guide.addRoute({ id: route, title: route, reason: `Why ${route}`, kind: "main" });
+  for (const route of ["b", "a"]) guide.addRoute({ id: route, title: route, reason: `Why ${route}` });
   guide.route("b").addStep({
     title: "One",
     note: "Note",

@@ -1,4 +1,4 @@
-import { KEY_CODE_LIMIT, ROUTE_KINDS, ROUTE_LINE_LIMIT } from "../domain/route";
+import { KEY_CODE_LIMIT } from "../domain/route";
 import { FLOW_LIMIT, NOTE_LIMIT, OVERVIEW_LIMIT, REASON_LIMIT, TITLE_LIMIT } from "../domain/texts";
 
 export const PIECE_NOTATION =
@@ -25,7 +25,7 @@ export const reasonOption = {
   type: "string",
   description:
     `What was done and why this way, in two to four short sentences up to ${REASON_LIMIT} characters; ` +
-    "required to publish a main route",
+    "required to publish",
 } as const;
 export const flowOption = {
   type: "string",
@@ -43,11 +43,4 @@ export const fileArgument = {
 export const overviewOption = {
   type: "string",
   description: `What the change does, Markdown up to ${OVERVIEW_LIMIT} characters; required to publish`,
-} as const;
-export const kindOption = {
-  type: "enum",
-  values: ROUTE_KINDS,
-  description:
-    `main: up to ${ROUTE_LINE_LIMIT} changed lines. ` +
-    "mechanical: imports, renames, lock files and generated code; one per guide, always last, any length",
 } as const;

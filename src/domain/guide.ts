@@ -3,7 +3,7 @@ import type { ChangedFile, FileMove } from "./diff";
 import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
 import type { PlacedPiece } from "./piece";
-import { Route, type RouteKind, type RouteState, type RouteTexts } from "./route";
+import { Route, type RouteState, type RouteTexts } from "./route";
 import { parseOverview, parseTitle } from "./texts";
 import type { VersionEdits } from "./version-edits";
 
@@ -41,7 +41,6 @@ export interface StepRef {
 
 export interface RouteDraft extends RouteTexts {
   id: string;
-  kind: RouteKind;
   /** Id of the route to put this one before. */
   before?: string | undefined;
 }
@@ -103,7 +102,6 @@ export class Guide {
     return this.details.overview;
   }
 
-  /** In reading order; the mechanical route is always the last. */
   get routes(): readonly Route[] {
     return this.routeList;
   }
@@ -147,10 +145,10 @@ export class Guide {
     return route;
   }
 
-  addRoute({ id, kind, before, ...texts }: RouteDraft): void {
+  addRoute({ id, before, ...texts }: RouteDraft): void {
     if (this.routeList.some((route) => route.id === id))
       throw new GuideError("already_exists", `route ${id} already exists`);
-    this.place(Route.create(id, kind, texts), before);
+    this.place(Route.create(id, texts), before);
   }
 
   updateRoute(id: string, { before, ...changes }: Partial<Omit<RouteDraft, "id">>): void {
@@ -186,12 +184,6 @@ export class Guide {
   }
 
   private place(route: Route, before: string | undefined): void {
-    const routes = insertBefore(this.routeList, route, before === undefined ? undefined : this.route(before));
-    const [last, extra] = routes.filter(({ kind }) => kind === "mechanical");
-    if (last && extra) {
-      const existing = last === route ? extra : last;
-      throw new GuideError("already_exists", `route ${existing.id} is already the mechanical one`);
-    }
-    this.routeList = last ? insertBefore(routes, last, undefined) : routes;
+    this.routeList = insertBefore(this.routeList, route, before === undefined ? undefined : this.route(before));
   }
 }

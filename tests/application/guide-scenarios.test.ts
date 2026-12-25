@@ -37,7 +37,7 @@ beforeEach(() => {
 
 async function createGuideWithRoute(): Promise<string> {
   const { guide } = await editor.create(draft);
-  editor.edit(guide.id, (edited) => edited.addRoute({ id: "r", title: "Route", reason: "Why", kind: "main" }));
+  editor.edit(guide.id, (edited) => edited.addRoute({ id: "r", title: "Route", reason: "Why" }));
   return guide.id;
 }
 

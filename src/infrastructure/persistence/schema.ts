@@ -1,7 +1,6 @@
 import { relations } from "drizzle-orm";
 import { foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { FileMove } from "../../domain/diff";
-import { ROUTE_KINDS } from "../../domain/route";
 
 export const guides = sqliteTable(
   "guides",
@@ -35,7 +34,6 @@ export const routes = sqliteTable(
     title: text().notNull(),
     reason: text(),
     flow: text(),
-    kind: text({ enum: ROUTE_KINDS }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.guideId, table.id] })],
 );

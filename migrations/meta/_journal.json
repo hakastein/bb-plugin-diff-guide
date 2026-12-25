@@ -50,6 +50,13 @@
       "when": 1798201556354,
       "tag": "0006_guide_moves",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798206802699,
+      "tag": "0007_route_kind",
+      "breakpoints": true
     }
   ]
 }

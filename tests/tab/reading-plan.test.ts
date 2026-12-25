@@ -7,7 +7,7 @@ import { changedFile, createGuide, newFile, newLines, oldLines, wholeFile } from
 /** A plan of a guide with one route; each argument is the code of a step. */
 function planOf(files: ChangedFile[], ...steps: PlacedPiece[][]) {
   const guide = createGuide();
-  guide.addRoute({ id: "r", title: "Route", kind: "main" });
+  guide.addRoute({ id: "r", title: "Route" });
   for (const [index, pieces] of steps.entries()) guide.route("r").addStep({ title: `Step ${index + 1}`, pieces });
   return buildReadingPlan({ guide: guide.toState(), files });
 }
@@ -22,7 +22,7 @@ it("ends with the changes no step contains", () => {
   const files = [newFile("src/a.ts", 3), changedFile("logo.png", { binary: true })];
   const { routes } = planOf(files, [newLines("src/a.ts", 1, 2)]);
 
-  expect(routes.map(({ kind }) => kind)).toEqual(["main", "unplaced"]);
+  expect(routes.map(({ id }) => id)).toEqual(["r", ""]);
   expect(routes[1]?.files.map(({ file, lines }) => [file.path, lines])).toEqual([
     ["src/a.ts", ["+3"]],
     ["logo.png", []],
@@ -53,7 +53,7 @@ it("lists a file of a route once, with the lines of all its steps", () => {
 it("shows what is said about a file, without key code that does not fit it", () => {
   const files = [newFile("a.ts", 4), newFile("b.ts", 2)];
   const guide = createGuide();
-  guide.addRoute({ id: "r", title: "Route", kind: "main" });
+  guide.addRoute({ id: "r", title: "Route" });
   guide.route("r").addStep({ title: "Step", pieces: files.map(({ path }) => wholeFile(path)) });
   guide.route("r").describeFile(newLines("a.ts", 3, 3), "Fits");
   guide.route("r").describeFile(oldLines("b.ts", 9, 9), "Does not fit");

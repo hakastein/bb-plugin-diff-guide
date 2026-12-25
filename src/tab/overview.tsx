@@ -3,7 +3,6 @@ import { flushSync } from "react-dom";
 import { useResizeObserver } from "usehooks-ts";
 import { Virtualizer } from "@pierre/diffs/react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { CodeText } from "./components/code-text";
@@ -43,10 +42,10 @@ export function Overview({ session }: { session: ReadingSession }) {
         ) : null}
         <ul aria-label="Маршруты" className="mt-8 space-y-1.5">
           {routes.map((route, index) => (
-            <li key={`${route.kind}/${route.id}`}>
+            <li key={route.id}>
               <RouteCard
                 route={route}
-                number={route.kind === "main" ? index + 1 : null}
+                number={route.id ? index + 1 : null}
                 session={session}
                 isOpen={openIds.has(route.id)}
                 onToggle={() => toggle(route)}
@@ -73,7 +72,7 @@ interface RouteCardProps {
 }
 
 function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps) {
-  const { plan, read, mark } = session;
+  const { plan, read } = session;
   const lines = read.count(route.files);
   const isStarted = lines.read > 0 && lines.read < lines.total;
   const isRead = read.hasAll(route.files);
@@ -144,11 +143,6 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
               <RouteFileItem key={file.file.path} route={route} item={file} session={session} />
             ))}
           </ul>
-          {route.kind === "mechanical" && !isRead ? (
-            <Button size="sm" variant="outline" className="mt-2 text-[13px]" onClick={() => mark(route.files)}>
-              Отметить всё прочитанным
-            </Button>
-          ) : null}
         </div>
       ) : null}
     </section>

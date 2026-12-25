@@ -5,14 +5,8 @@ import { movePiece, type PlacedPiece } from "./piece";
 import { parseFileNote, parseFlow, parseNote, parseReason, parseTitle } from "./texts";
 import type { VersionEdits } from "./version-edits";
 
-/** Changed lines a main route may hold; more than that is hard to review in one sitting. */
-export const ROUTE_LINE_LIMIT = 400;
-
 /** Lines of key code a route may show on its card. */
 export const KEY_CODE_LIMIT = 12;
-
-export const ROUTE_KINDS = ["main", "mechanical"] as const;
-export type RouteKind = (typeof ROUTE_KINDS)[number];
 
 export interface StepState {
   /** Stays the same when the step moves. */
@@ -34,7 +28,6 @@ export interface RouteState {
   reason: string | null;
   /** A flowchart in Mermaid. */
   flow: string | null;
-  kind: RouteKind;
   files: FileNote[];
   steps: StepState[];
 }
@@ -56,7 +49,7 @@ export interface RouteTexts {
 export class Route {
   constructor(private state: RouteState) {}
 
-  static create(id: string, kind: RouteKind, { title, reason = "", flow = "" }: RouteTexts): Route {
+  static create(id: string, { title, reason = "", flow = "" }: RouteTexts): Route {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) {
       throw new GuideError("invalid_id", `"${id}" is not lowercase letters, digits and dashes`);
     }
@@ -65,7 +58,6 @@ export class Route {
       title: parseTitle(title),
       reason: parseReason(reason),
       flow: parseFlow(flow),
-      kind,
       files: [],
       steps: [],
     });
@@ -73,10 +65,6 @@ export class Route {
 
   get id(): string {
     return this.state.id;
-  }
-
-  get kind(): RouteKind {
-    return this.state.kind;
   }
 
   get reason(): string | null {
@@ -95,18 +83,12 @@ export class Route {
     return this.state.steps;
   }
 
-  update({
-    title,
-    reason,
-    flow,
-    kind,
-  }: { [K in keyof RouteTexts]?: string | undefined } & { kind?: RouteKind | undefined }): void {
+  update({ title, reason, flow }: { [K in keyof RouteTexts]?: string | undefined }): void {
     this.state = {
       ...this.state,
       ...(title !== undefined && { title: parseTitle(title) }),
       ...(reason !== undefined && { reason: parseReason(reason) }),
       ...(flow !== undefined && { flow: parseFlow(flow) }),
-      ...(kind !== undefined && { kind }),
     };
   }
 
