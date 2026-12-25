@@ -29,7 +29,7 @@ export function createCli(dependencies: CliDependencies): PluginCliRegistration 
   };
   return defineCli({
     name: "diff-guide",
-    summary: "Write a guide that tells what was changed in a worktree and what for",
+    summary: "Write a guide that tells how a task became the code of a worktree",
     description: DESCRIPTION,
     commands: Object.fromEntries(Object.entries(commands).map(([name, command]) => [name, reportGuideErrors(command)])),
   });

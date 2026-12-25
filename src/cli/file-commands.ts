@@ -13,7 +13,7 @@ export const fileCommands = ({ editor, selector }: CliDependencies) => ({
       {
         name: "note",
         description:
-          `What was done in the file and what for, one line up to ${NOTE_LIMIT} characters; ` +
+          `Why the edit is in this file and why it is done this way, one line up to ${NOTE_LIMIT} characters; ` +
           "required for every file of a main route",
         required: true,
       },

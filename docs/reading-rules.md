@@ -11,9 +11,9 @@ What a rule stands on:
 
 ## What to tell
 
-### 1. The guide tells what was changed and what for
+### 1. The guide tells how the task became the code
 
-Each route says in one or two sentences what was changed and what for: "we do X so that Y". The code below shows the edit.
+The reader knows the task. A task has many solutions, and the diff shows only the one that was taken. Each route tells one decision: what in the old code forced it, what was done and why this way. A text that could have been written before the code existed retells the task and is left out.
 
 - Asked: "the most difficult thing when doing a code review is understanding the reason of the change". Interviews at Microsoft; no other challenge emerged as clearly: [Bacchelli and Bird 2013](https://web.eecs.umich.edu/~weimerw/2018-481/readings/codereview.pdf), "Code Review is Understanding". Reviewers of unfamiliar files call a description good when it states "what was changed and why": the same paper, "A Priori Understanding".
 - Asked: to understand a change, reviewers connect its goals to the parts of the code that fulfil them. Cues that name the goals early and tie them to the code can streamline a review: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), the annotation layer of the mental model.
@@ -21,9 +21,9 @@ Each route says in one or two sentences what was changed and what for: "we do X 
 - Opinion: a description says what is being changed and why, with the decisions that the source code does not reflect: [Google, Writing good CL descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html).
 - Opinion: describe the problem first, then what is done about it, in plain words, so that the reviewer can verify that the code behaves as intended: [Linux kernel, Submitting patches](https://docs.kernel.org/process/submitting-patches.html), "Describe your changes".
 
-### 2. Reasons come from the work, and the code confirms them
+### 2. Every decision has a source, and the code confirms it
 
-The agent that did the work hands over the reasons with the place each is known from. The writer of the guide compares them with the code. A reason nobody recorded is called unknown.
+The agent that did the work hands over the decisions with the place each is known from: a line of code, a message of the user, an issue, the output of a run. Guesses of the agent and stories of attempts stay out. The writer of the guide compares the decisions with the code. Where there is no source, the guide tells what the old code did and what the new one does.
 
 - Opinion: an explanation that a model gives on request is reconstructed after the fact, and the reviewer cannot tell whether it is true: [Gullstrand Heander et al. 2026](https://drops.dagstuhl.de/storage/00lipics/lipics-vol394-esem2026/LIPIcs.ESEM.2026.89/LIPIcs.ESEM.2026.89.pdf), introduction.
 - Asked: trust is the central challenge in reviewing changes made by a model: workshops with 17 practitioners, the same paper.
@@ -31,13 +31,13 @@ The agent that did the work hands over the reasons with the place each is known 
 
 ### 3. A sentence is understood at the first reading
 
-Before opening a route the reader knows what they will see there, what was changed and what for. Sentences are full, with a verb and a conjunction. Names from the code and facts about a library appear where the sentence is unclear without them.
+Sentences are full, with a verb and a conjunction. Names from the code and facts about a library appear where the sentence is unclear without them.
 
 - Ours: a check the author can run without a reader.
 
 ### 4. The reader knows what to expect in a file before opening it
 
-The card of a route says for each file what was done in it and what for. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
+The card of a route says for each file why the edit is there and why it is done this way. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
 
 - Asked: reviewers form expectations and later compare them with the code: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), section IV, "Context Building".
 - Ours: 12 lines of code on a card, so that the cards can still be looked through.
@@ -54,7 +54,7 @@ The overview says what the change does and why, then the reader opens the first 
 
 ### 6. The route that does what was asked comes first
 
-The first route holds the edit the branch exists for. The routes it made necessary follow, in the order their reasons appear.
+The first route holds the edit the branch exists for. The routes it made necessary follow, in the order they became necessary.
 
 - Measured: what comes last gets less attention. In an experiment with 106 developers one of two defects had 64% lower odds of being found in the last file than in the first; the position of the other defect made no difference. Over 219,476 pull requests earlier files got more comments: [Fregnan et al. 2022](https://arxiv.org/pdf/2208.04259), sections 4.1 and 4.2.
 - Measured: each additional file in a pull request lowers the odds that a file gets any comment by about 8.7%: [Rahman et al. 2026](https://arxiv.org/pdf/2609.22610), abstract.
@@ -64,9 +64,9 @@ Reviewers disagree here: some first get the easy parts out of the way ([Gonçalv
 
 ## How to group
 
-### 7. Code changed for one reason stays together, even across files
+### 7. Code changed by one decision stays together, even across files
 
-A route follows its reason through all the files it touches.
+A route follows its decision through all the files it touches.
 
 - Asked: 102 of 123 respondents preferred related parts close to each other. When closeness conflicted with "definition first", 76% of those with a preference chose closeness: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principles 1 and 3, tables II and IV.
 - Measured: in a sample of 9,310 pull requests, about 40% have more than half of their changed functions connected by calls. In 15 pull requests read by hand, the callees needed to understand a caller were often in another file: [CG-Diff 2026](https://arxiv.org/pdf/2609.32057), section I, RQ1 and RQ2.
@@ -76,7 +76,7 @@ Which order finds more defects is not proven: the experiment that tested the pri
 
 ### 8. The reader sees why the code is grouped this way
 
-Each route names its reason, and its steps follow one principle from start to end.
+Each route names its decision, and its steps follow one principle from start to end.
 
 - Asked: 112 of 130 respondents put an order without a sensible rule among the worst. Interviewees asked for visible groups with sensible names: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principle 6, table III.
 
@@ -150,7 +150,7 @@ It shows a handful of parts and what passes between them.
 
 ### 17. The guide explains the change, the person does the review
 
-The texts say what was changed and what for. The opinion of the code is the reader's.
+The texts say what was decided and why. The opinion of the code is the reader's.
 
 - Measured: reviewers who started from an automated review looked mostly at the places it pointed to. They found more minor issues, no more serious ones, and saved no time. 29 developers: [Tufano et al. 2024](https://arxiv.org/pdf/2411.11401), abstract.
 - Opinion: notes of the author guide the reader through the change, showing what to look at first and the reason behind each modification: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tip 5.

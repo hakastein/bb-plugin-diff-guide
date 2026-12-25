@@ -24,7 +24,7 @@ export const noteOption = {
 export const reasonOption = {
   type: "string",
   description:
-    `What was changed and what for, in one or two sentences up to ${REASON_LIMIT} characters; ` +
+    `Which decision was made and why, in two to four short sentences up to ${REASON_LIMIT} characters; ` +
     "required to publish a main route",
 } as const;
 export const flowOption = {

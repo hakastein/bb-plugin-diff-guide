@@ -1,8 +1,8 @@
 import { GuideError } from "./guide-error";
 
 export const TITLE_LIMIT = 80;
-export const NOTE_LIMIT = 160;
-export const REASON_LIMIT = 200;
+export const NOTE_LIMIT = 200;
+export const REASON_LIMIT = 400;
 export const OVERVIEW_LIMIT = 1500;
 export const FLOW_LIMIT = 800;
 
