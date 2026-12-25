@@ -15,6 +15,8 @@ const CODE_FONT = {
   "--diffs-gap-block": "4px",
 } as CSSProperties;
 
+const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 4 };
+
 /** A few lines of the diff, as they are now. */
 export function KeyCode({ guideId, piece }: { guideId: string; piece: KeyCodePiece }) {
   const { file, lines } = piece;
@@ -40,7 +42,7 @@ export function KeyCode({ guideId, piece }: { guideId: string; piece: KeyCodePie
       className="overflow-hidden rounded-md bg-background"
       style={{ minHeight: countShownLines(file, { file: file.path, lines }) * LINE_HEIGHT }}
     >
-      {diff ? <FileDiff fileDiff={diff} options={options} style={CODE_FONT} /> : null}
+      {diff ? <FileDiff fileDiff={diff} options={options} metrics={METRICS} style={CODE_FONT} /> : null}
     </div>
   );
 }

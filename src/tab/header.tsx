@@ -4,8 +4,7 @@ import { ProgressBar } from "./components/progress";
 import type { ReadingSession, Section } from "./state/use-reading-session";
 
 const SECTIONS: { id: Section; title: string }[] = [
-  { id: "overview", title: "Обзор" },
-  { id: "routes", title: "Маршруты" },
+  { id: "guide", title: "Гайд" },
   { id: "files", title: "Файлы" },
 ];
 

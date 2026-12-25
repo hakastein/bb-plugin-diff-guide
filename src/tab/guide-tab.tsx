@@ -1,4 +1,5 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 import type { OpenGuide } from "../application/guide-reader";
 import type { GuideSummary } from "../rpc/contract";
 import { ChangesBar } from "./components/changes-bar";
@@ -6,11 +7,10 @@ import { Notice } from "./components/notice";
 import { Files } from "./files";
 import { Header } from "./header";
 import { Overview } from "./overview";
-import { Routes } from "./routes";
 import { describeError } from "./labels";
 import { useGuideChanges } from "./state/use-guide-changes";
 import { useOpenGuide, useThreadGuides } from "./state/use-guides";
-import { useReadingSession, type ReadingSession } from "./state/use-reading-session";
+import { useReadingSession } from "./state/use-reading-session";
 
 interface GuideTabProps {
   threadId: string | null;
@@ -55,22 +55,17 @@ function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps
   return (
     <div
       data-diff-guide
-      tabIndex={-1}
-      className="@container flex h-full min-h-0 flex-col bg-background text-[14px] leading-5 text-foreground outline-none"
-      onKeyDown={(event) => turnPage(event, session)}
+      className="@container flex h-full min-h-0 flex-col bg-background text-[14px] leading-5 text-foreground"
     >
       <Header session={session} {...choice} />
       <ChangesBar found={found} isUpdating={isUpdating} onUpdate={reload} />
-      {session.section === "overview" ? <Overview session={session} /> : null}
-      {session.section === "routes" ? <Routes session={session} /> : null}
-      {session.section === "files" ? <Files session={session} /> : null}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* Stays laid out under the files, so that the reader comes back to the same place. */}
+        <div className={cn("absolute inset-0 flex flex-col", session.section !== "guide" && "invisible")}>
+          <Overview session={session} />
+        </div>
+        {session.section === "files" ? <Files session={session} /> : null}
+      </div>
     </div>
   );
-}
-
-function turnPage(event: KeyboardEvent, session: ReadingSession): void {
-  const isTyping = event.target instanceof HTMLElement && event.target.closest("textarea,input,select") !== null;
-  if (session.section !== "routes" || isTyping || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key === "ArrowRight" || event.key === "j") session.next();
-  if (event.key === "ArrowLeft" || event.key === "k") session.previous();
 }

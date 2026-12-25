@@ -6,15 +6,6 @@
   --diffs-light-bg: var(--background);
 }
 
-/* Code outside the current step. */
-[data-code][data-focused] :is([data-line], [data-column-number]):not([data-focus]) {
-  opacity: 0.42;
-}
-
-[data-focused] :is([data-line], [data-column-number])[data-read] {
-  opacity: 0.62;
-}
-
 :host([data-selected-column="deletions"]) [data-additions],
 :host([data-selected-column="additions"]) [data-deletions] {
   user-select: none;

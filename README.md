@@ -2,7 +2,7 @@
 
 A bb plugin that tells a person what was changed in the code of a branch and what for. An agent writes the guide: the reasons of the change, one after another, each with the code that was changed for it. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. A route says what was changed and what for, and holds the code of that change. The card of a route says why each file was touched and can show the key lines of the diff and a flowchart. Each step shows one or more pieces of the diff. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route says what was changed and what for, and holds the code of that change. The card of a route says why each file was touched and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
 The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1).
 
@@ -39,7 +39,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the cards of the routes; a click on a file opens the route at that file. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read and opens the next unread place. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the cards of the routes. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Прочитано** marks the file as read and closes it. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
@@ -47,9 +47,9 @@ Drag the edge of a list to change its width; the button at the top left of the c
 
 The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
 
-A bar on the left marks unread lines. Click a line number to mark its block as read or unread. A line read in one step is read everywhere, in every guide of the worktree.
+A bar on the left marks unread lines. Click a line number to mark its block as read or unread. A line read in one route is read everywhere, in every guide of the worktree.
 
-When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code: lines that were not edited stay read, edited and new ones are unread, and their steps are labelled **изменён**. Changes that no step contains are in **Не разложено** at the end of the routes.
+When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code: lines that were not edited stay read, edited and new ones are unread, and their files are labelled **изменён**. Changes that no step contains are in **Не разложено** at the end of the guide.
 
 Select any code and press **Add to chat** to quote it in the message to the agent. The quote is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column.
 

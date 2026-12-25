@@ -7,15 +7,15 @@ description: Write a guide that tells what was changed in the code of a branch a
 
 **A guide answers one question: what was changed in the code, and what for.**
 
-Every edit has a **reason**: the task asked for it, or another edit made it necessary. The guide leads from reason to reason and shows under each one the code that was changed for it. The person reads the reason, looks at the code and sees for themselves that the one follows from the other.
+Every edit has a **reason**: the task asked for it, or another edit made it necessary. The guide is one page that leads from reason to reason and names under each one the files that were changed for it. A click on a file opens all its changes in place. The person reads the reason, looks at the code and sees for themselves that the one follows from the other.
 
 The person does the review. The guide, the messages between agents and the answer in the chat tell what was changed and why; the opinion of the code is the person's.
 
 - The **overview** states the task and what follows from it.
 - A **route** is one reason with all the code changed for it.
-- A **step** is one edit, shown whole.
+- A **step** says which lines of the diff belong to the route. The card of the route adds them up by file. The titles and notes of steps are for the agent that updates the guide later; the person reads the card.
 
-Every changed line belongs to at least one step, so the person who walks all routes has seen the whole change.
+Every changed line belongs to at least one step, so the person who opens the files of all routes has seen the whole change.
 
 Go from the request to a published guide without questions. Name your choice of worktree and base in the final answer; one command changes them.
 
@@ -68,7 +68,7 @@ Write the list of reasons with their files before running commands.
 - **The next routes follow from it**, in the order the person would ask: this is on now, so what stopped working, and what had to change because of that? What has its own reason comes after them.
 - **Code with one reason stays together** across files. Two reasons in one topic are two routes.
 - **A step is one edit shown whole**: the entire new function or the entire changed block, about a screen. Pieces of several files share a step when they are one edit, such as a value passed through them. A long new file is split at its functions.
-- **A file is opened once in a route.** Come back to it in another route when the code there has another reason. A function changed for two reasons is shown whole in the first, and the note names the second.
+- **A file is opened once in a route.** Come back to it in another route when the code there has another reason. A function changed for two reasons is shown whole in the first, and the file note names the second.
 - **Inside a route, follow the call from the entry point**: the button, the endpoint or the command, then what it calls. Types, schemas, settings and shared helpers go right before the step that uses them.
 - **A route is one sitting**: aim at 200 changed lines, 400 is the limit. A larger reason is made of smaller ones; give each a route.
 - **Tests go with the reason they confirm**, after the code, or before it when they tell the rules more briefly than the code does. When they would push the route over the limit, give them a route of their own right after it.
@@ -77,7 +77,7 @@ Write the list of reasons with their files before running commands.
 
 ## 4. Write the texts
 
-Before opening a route the person asks: what will I see here, what was changed, what for? The text answers in the first sentence, the way you would tell a colleague at the next desk.
+Looking at a card the person asks: what will I see here, what was changed, what for? The text answers in the first sentence, the way you would tell a colleague at the next desk.
 
 **We do X so that Y. We do X because Y.**
 
@@ -92,7 +92,7 @@ How to write a sentence that is read once:
 - Start with the action, in plain verbs: added, check, save, skip.
 - Join the action and the purpose in one sentence with "so that", "because", "if", "when". Keep the extra word that makes the sentence easier; ten easy words are shorter to read than five dense ones.
 - Say what a person sees or does: "the old letter opened the account again". A name from the code or a fact about a library appears when the sentence is unclear without it.
-- The purpose in a route reason is what the person gets. How the code achieves it goes to the note of the step.
+- The purpose in a route reason is what the person gets. How the code achieves it goes to the note of the file.
 - Give one purpose, the closest to this code. What was before is told only when the purpose needs it, in the same sentence.
 
 Good reasons:
@@ -107,7 +107,7 @@ In Russian the words that carry the purpose are «чтобы», «потому �
 
 ### The card of a route
 
-The overview shows each route as a card. From the card alone the person learns what happened in every file, and then opens the route to read it.
+The page shows each route as a card. From the card alone the person learns what happened in every file, and then opens the files to read them. An open file shows the notes of all routes that touch it, so together they tell the whole change of the file.
 
 - **File note** (`file describe`), for every file of a main route: what was done in it and what for, one sentence. Name what the file is when its name does not tell: "Sends the letters: added the letter with the link." A file touched by several routes gets its own note in each.
 - **Key code**: the lines that would explain the change to a colleague if you could show nothing else. The condition that decides, the call that does the work, the line that was wrong and what replaced it. Pick them for one or two files of a route, 12 lines in all, and only where they make sense without the code around them. Files that pass a value along do with the note.
