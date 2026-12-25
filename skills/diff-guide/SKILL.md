@@ -5,7 +5,7 @@ description: Write a guide that walks a programmer through the code of a branch 
 
 # Diff guide
 
-**A guide walks a programmer through the code the way its author would: here is the task, this is the work it was split into, this is what I did in each file and why.**
+**A guide walks a programmer through the code of a task: the work it was split into, what was done in each file and why.**
 
 Think of how a task is decomposed before the work: write the service, add the controller, put a button on the page. The guide is the same list after the work, with the code under every item. From the list alone the reader sees the whole change; from an item, which files it took and what was done in each; from a file, the code.
 
@@ -51,7 +51,7 @@ The list is ready when each changed file has a decision with a source or the wor
 
 Start it with an empty context, not as a fork of the chat, and wait for its answer. The brief holds only this:
 
-- the task in these words: "Write a guide that walks a programmer through this code as its author would: the task split into pieces of work, what was done in each file and why. It is not a review: the person does the review.";
+- the task in these words: "Write a guide that walks a programmer through this code: the task split into pieces of work, what was done in each file and why. It is not a review: the person does the review.";
 - the path of this file and the sections to follow;
 - the worktree and the base, or the id of the guide to update;
 - the language of the chat and what the user asked for in their own words;
@@ -86,26 +86,36 @@ Write the list of the work with its files before running commands. Read it alone
 
 ## 4. Write the texts
 
-Write as the author who shows the code to a colleague. Every text starts with what was done, then says why.
+**Every text says what was done, without a narrator: "Removed the hardcoded address", «Убран хардкод адреса».** The edit comes first, then the reason. Leave out "we" and "I". Name the edit itself: from "the file takes the view from the session" the reader cannot tell whether the line is new, moved or replaced.
 
-- **Route title**: what was done, two to seven words with a verb: "Added the button that switches the view", "Wrote the hook `useDiffStyle`". The titles in a row are the decomposition of the task.
-- **Route text** (`--reason`): two to four short sentences. **The old code does X. With this task that breaks because Y. So we do Z.** Tell the parts this work has, with the names from the code.
-- **Step title**: names the edit, starting with a verb. **Step note** (`--note`): most steps do without it.
+In Russian the edit is a short participle:
+
+| What happened     | Template                             | Example                                                                           |
+| ----------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| new code          | Добавлен X: что он делает            | «Добавлен проп `onCodeResize`, он вызывается из `onResize` панели с кодом.»       |
+| removed           | Убран X из Y. Откуда значение теперь | «Убран хардкод `diffStyle: "unified"` из `FIXED_OPTIONS`. Вид берётся из сессии.» |
+| replaced          | X заменён на Y там-то                | «`WrapButton` заменён на `ViewButtons` в шапке файла.»                            |
+| moved             | X перенесён в Y                      | «Кнопка перенесена в `ViewButtons`.»                                              |
+| corrected         | Исправлен X: что происходит теперь   | «Исправлена `readRowLine`: слева возвращается `data-alt-line`.»                   |
+| a value passed on | В X передан Y                        | «В `Split` передан `session.setCodeWidth`.»                                       |
+| a limit           | X ограничен Y                        | «Выделение ограничено одной колонкой.»                                            |
+| a test            | Добавлен тест: что проверяется       | «Добавлен тест: один диапазон цитируется слева и справа.»                         |
+| documentation     | Описан X                             | «Описаны обе кнопки и порог 760 px.»                                              |
+
+How the new code works is told in the same form: «при нажатии запоминается колонка», «лишние строки отбрасываются по знаку». The cause is told as a plain fact, with the one who acts: «`listRows` собирал строки всего диффа», «Chrome переносит конец выделения».
+
+- **Route title**: what was done, two to seven words: "Added the button that switches the view", «Добавлена кнопка переключения». The titles in a row are the decomposition of the task.
+- **Route text** (`--reason`): two to four short sentences. **The old code did X. With this task that breaks because Y. So Z was done.** Tell the parts this work has, with the names from the code.
+- **Step title**: names the edit in the same form. **Step note** (`--note`): most steps do without it.
 - **Overview**: the task in the terms of the code, two to five sentences. What already did the main work, what was left to do, which assumption of the old code broke, where most of the lines went.
 
 **The check for every text: could it have been written before the code existed?** Then it retells the task.
 
-| Says nothing about the code                                           | Tells what was done and why                                                                                          |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| "Mark the link as used, so that nobody can enter with an old letter." | "`useLink` checks and marks the link in one `UPDATE`. With two queries, two quick clicks would both pass the check." |
-| "The view used to be here, among the constant settings."              | "Removed the hardcoded `diffStyle: "unified"` from `FIXED_OPTIONS`. The view now comes from the session."            |
-| "The same above the code of a step."                                  | "Replaced `WrapButton` with `ViewButtons` above the code of a step."                                                 |
-
-The same in Russian:
-
-- «`useLink` проверяет ссылку и помечает её использованной одним `UPDATE`. С двумя запросами два быстрых клика оба прошли бы проверку.»
-- «Убрали хардкод `diffStyle: "unified"` из `FIXED_OPTIONS`. Теперь вид берём из сессии.»
-- «Заменили `WrapButton` на `ViewButtons` над кодом шага.»
+| Says nothing about the code                                           | Tells what was done and why                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| "Mark the link as used, so that nobody can enter with an old letter." | "The check and the mark are joined in one `UPDATE`. With two queries, two quick clicks would both pass the check." |
+| "The view used to be here, among the constant settings."              | "Removed the hardcoded `diffStyle: "unified"` from `FIXED_OPTIONS`. The view now comes from the session."          |
+| "The same above the code of a step."                                  | "Replaced `WrapButton` with `ViewButtons` above the code of a step."                                               |
 
 How to write a sentence that is read once:
 
@@ -119,7 +129,7 @@ How to write a sentence that is read once:
 
 The page shows each route as its title and files, and a click opens the card. From the card alone the person learns what happened in every file, and then opens the files to read them. An open file shows the notes of all routes that touch it, so together they tell the whole change of the file.
 
-- **File note** (`file describe`), for every file of a main route: first what was done in the file, then why, when the code does not show it. One or two short sentences: "Removed the hardcoded address", "Added the prop `onCodeResize` and call it from `onResize`", "Passed `session.setCodeWidth` to `Split`". A file with one obvious edit does with the first half. Each note stands on its own: the reader may open that file only. A file touched by several routes gets its own note in each.
+- **File note** (`file describe`), for every file of a main route: first what was done in the file, then why, when the code does not show it. One or two short sentences: "Removed the hardcoded address", "Added the prop `onCodeResize`, called from `onResize`", "Passed `session.setCodeWidth` to `Split`". A file with one obvious edit does with the first half. Each note stands on its own: the reader may open that file only. A file touched by several routes gets its own note in each.
 - **Moved code**: git shows a file that was moved and rewritten as one deleted and one new. When the code of a deleted file lives on in another, describe it with `--moved-to <file>`: the page says "moved to" instead of "deleted".
 - **Key code**: the lines where the decision is visible: the condition that decides, the call that does the work, the line that was wrong and what replaced it. Pick them for one or two files of a route, 12 lines in all, and only where they make sense without the code around them. Files that pass a value along do with the note.
 - **Flowchart** (`--flow`): for a route whose code chooses between outcomes or goes through several stages in order, when one sentence cannot hold them. The nodes name conditions, calls and results as they are in the code. Three to seven nodes, `flowchart TD`, a question is a hexagon with labelled ways out: `used{{"Was the link used?"}} -->|yes| no["Show the error"]`. Put labels in double quotes.
@@ -134,7 +144,7 @@ The page shows each route as its title and files, and a click opens the card. Fr
 bb diff-guide create "Password reset" --worktree ~/work/shop --base origin/main --overview 'Letters and their repeats are done by `MailQueue`, which already sends invoices. What was left: an endpoint that takes the address, a table for one-time links and the form for a new password.'
 bb diff-guide route create request 'Added the endpoint `POST /reset`' --reason 'The handler answers before it looks for the account. If it looked first, a registered address would take longer to answer, and the delay would tell who has an account.'
 bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42 src/routes.ts:8
-bb diff-guide file describe request src/reset.ts:18-23 'Added `requestReset`: puts `SendResetLetter` into `MailQueue` and answers at once. The search for the account is inside the job.'
+bb diff-guide file describe request src/reset.ts:18-23 'Added `requestReset`: `SendResetLetter` is put into `MailQueue`, the answer is sent at once. The search for the account is inside the job.'
 bb diff-guide file describe request src/routes.ts 'Added the route outside the `auth` group: the person has no session yet.'
 bb diff-guide route update request --flow 'flowchart TD
   handler("requestReset") --> same["202, the same for every address"]
@@ -154,7 +164,7 @@ Commands work on the latest guide of the chat. When the chat has several guides 
 
 `unplaced` prints what no step contains. Put each remainder with the work it belongs to; sweeping it into the mechanical route hides code from the person.
 
-**Read the texts before `publish`** as `show` prints them, like someone who has not seen the code. First the titles in a row: is the whole task there? Then for each file: what was done? Rewrite a text that could have been written before the code existed, and a sentence that has to be read twice. Then compare each statement with the code of its step, and each way through a flowchart with the condition in the code. Cross out a cause that neither the brief nor the code gives. The guide is ready when every file says what was done in it and `unplaced` is empty.
+**Read the texts before `publish`** as `show` prints them, like someone who has not seen the code. First the titles in a row: is the whole task there? Is every text free of a narrator? Then for each file: what was done? Rewrite a text that could have been written before the code existed, and a sentence that has to be read twice. Then compare each statement with the code of its step, and each way through a flowchart with the condition in the code. Cross out a cause that neither the brief nor the code gives. The guide is ready when every file says what was done in it and `unplaced` is empty.
 
 ## 6. Hand over
 

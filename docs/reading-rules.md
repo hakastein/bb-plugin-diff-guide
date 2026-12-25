@@ -31,7 +31,7 @@ The agent that did the work hands over the decisions with the place each is know
 
 ### 3. A sentence is understood at the first reading
 
-Sentences are full, with a verb and a conjunction. Names from the code and facts about a library appear where the sentence is unclear without them.
+Sentences are full, with a verb and a conjunction. They say what was done, without a narrator. Names from the code and facts about a library appear where the sentence is unclear without them.
 
 - Ours: a check the author can run without a reader.
 
