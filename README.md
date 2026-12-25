@@ -1,8 +1,8 @@
 # Diff Guide
 
-A bb plugin that tells a person how a task became the code of a branch. An agent writes the guide: the decisions that were made, one after another, each with the code it changed. The person does the review. The plugin checks that the guide covers every changed line.
+A bb plugin that walks a programmer through the code of a branch. An agent writes the guide: the task split into pieces of work, and what was done in each file and why. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. A route is one decision: what forced it, what was done and why this way, with the code of that change. The card of a route says why each file was changed and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route is one piece of work with the code changed for it. The card of a route says what was done in each file and why, and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
 The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1).
 
@@ -23,9 +23,9 @@ The agent builds a guide with short commands:
 ```bash
 bb diff-guide create "Password reset" --base main     # prints the changed lines to place
 bb diff-guide update --overview "Adds password reset by email."
-bb diff-guide route create request "The answer does not depend on the account" --reason "The form answers before it looks for the account: otherwise the delay would tell who is registered."
+bb diff-guide route create request "Added the endpoint that sends the letter" --reason "The form answers before it looks for the account: otherwise the delay would tell who is registered."
 bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42,50 --note "Answers the same for unknown emails"
-bb diff-guide file describe request src/reset.ts:18-23 "The search for the account moved into the job of the queue"   # lines 18-23 are shown on the card
+bb diff-guide file describe request src/reset.ts:18-23 "Moved the search for the account into the job of the queue"   # lines 18-23 are shown on the card
 bb diff-guide step update request/1 src/reset.ts:10-60   # fixes one step, the rest stays
 bb diff-guide unplaced                                # what is left
 bb diff-guide show                                    # the guide; marks steps whose code was edited
@@ -39,7 +39,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the cards of the routes. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Прочитано** marks the file as read and closes it. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the list of the work with its files, the diagram and the cards of the routes. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Прочитано** marks the file as read and closes it. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 

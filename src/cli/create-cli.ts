@@ -14,7 +14,7 @@ Build it one command at a time, then publish it. Commands print YAML.
   bb diff-guide create "Password reset" --base main
   bb diff-guide route create request "Requesting a reset"
   bb diff-guide step create request "The endpoint" src/reset.ts:10-42,50
-  bb diff-guide file describe request src/reset.ts:10-14 "The endpoint that sends the letter"
+  bb diff-guide file describe request src/reset.ts:10-14 "Added the endpoint that sends the letter"
   bb diff-guide publish
 
 Pieces of code: ${PIECE_NOTATION}`;
@@ -29,7 +29,7 @@ export function createCli(dependencies: CliDependencies): PluginCliRegistration 
   };
   return defineCli({
     name: "diff-guide",
-    summary: "Write a guide that tells how a task became the code of a worktree",
+    summary: "Write a guide that walks a programmer through the code of a worktree",
     description: DESCRIPTION,
     commands: Object.fromEntries(Object.entries(commands).map(([name, command]) => [name, reportGuideErrors(command)])),
   });

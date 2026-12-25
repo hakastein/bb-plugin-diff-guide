@@ -13,6 +13,8 @@ const CODE_FONT = {
   "--diffs-font-size": "13px",
   "--diffs-line-height": `${LINE_HEIGHT}px`,
   "--diffs-gap-block": "4px",
+  "--diffs-overflow-override": "hidden",
+  "--diffs-scrollbar-gutter-override": "0px",
 } as CSSProperties;
 
 const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 4 };

@@ -6,22 +6,29 @@ import { printYaml } from "./output";
 
 export const fileCommands = ({ editor, selector }: CliDependencies) => ({
   "file describe": cliCommand({
-    summary: "Say why a route touches a file; replaces what was said before",
+    summary: "Say what a route does to a file; replaces what was said before",
     positionals: [
       routeArgument,
       fileArgument,
       {
         name: "note",
         description:
-          `Why the edit is in this file and why it is done this way, one line up to ${NOTE_LIMIT} characters; ` +
+          `What was done in the file, then why when the code does not show it, one line up to ${NOTE_LIMIT} characters; ` +
           "required for every file of a main route",
         required: true,
       },
     ],
-    options: guideOption,
+    options: {
+      ...guideOption,
+      "moved-to": {
+        type: "string",
+        description: "For a deleted file: the changed file that holds its code now; the guide shows it as moved",
+      },
+    },
     async run({ options, positionals: { route, file, note } }, context) {
       const id = selector.select(options.guide, context);
-      return printYaml({ route, file: await editor.describeFile(id, route, file, note, context.signal) });
+      const text = { target: file, note, movedTo: options["moved-to"] };
+      return printYaml({ route, file: await editor.describeFile(id, route, text, context.signal) });
     },
   }),
 

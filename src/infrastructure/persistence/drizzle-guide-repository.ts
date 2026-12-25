@@ -93,9 +93,22 @@ function toPiece({ file, version, side, fromLine, toLine }: typeof pieces.$infer
   return { file, version, lines: isWhole ? null : { side, from: fromLine, to: toLine } };
 }
 
-function toFileNote({ path, note, version, side, fromLine, toLine }: typeof routeFiles.$inferSelect): FileNote {
+function toFileNote({
+  path,
+  note,
+  movedTo,
+  version,
+  side,
+  fromLine,
+  toLine,
+}: typeof routeFiles.$inferSelect): FileNote {
   const isBare = version === null || side === null || fromLine === null || toLine === null;
-  return { path, note, keyCode: isBare ? null : { file: path, version, lines: { side, from: fromLine, to: toLine } } };
+  return {
+    path,
+    note,
+    movedTo,
+    keyCode: isBare ? null : { file: path, version, lines: { side, from: fromLine, to: toLine } },
+  };
 }
 
 function toGuideRow({ routes, nodes, edges, ...details }: GuideState): typeof guides.$inferInsert {
@@ -116,12 +129,13 @@ function toRouteRows(guide: GuideState): (typeof routes.$inferInsert)[] {
 
 function toFileRows(guide: GuideState): (typeof routeFiles.$inferInsert)[] {
   return guide.routes.flatMap((route) =>
-    route.files.map(({ path, note, keyCode }, position) => ({
+    route.files.map(({ path, note, movedTo, keyCode }, position) => ({
       guideId: guide.id,
       routeId: route.id,
       path,
       position,
       note,
+      movedTo,
       version: keyCode?.version,
       side: keyCode?.lines?.side,
       fromLine: keyCode?.lines?.from,

@@ -3,8 +3,8 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import type { ChangedFile } from "../domain/diff";
 import { selectFileLines } from "../domain/read-lines";
+import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
 import { EditedLabel, ReadIcon } from "./components/progress";
@@ -13,6 +13,7 @@ import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { readRowLine } from "./diff/paint-rows";
+import { describeOrigin } from "./labels";
 import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
@@ -31,6 +32,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
   const [opened, setOpened] = useState<{ anchor: LineAnchor | null } | null>(null);
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const isRead = read.hasAll([whole]);
+  const origin = describeOrigin(item);
 
   const close = () => {
     flushSync(() => setOpened(null));
@@ -62,8 +64,8 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
                 {plan.fileNames.get(file.path)}
               </span>
               <LineDelta lines={opened ? whole.lines : lines} />
-              {FILE_KINDS[file.kind] ? (
-                <span className="shrink-0 text-[12px] leading-5 text-subtle-foreground">{FILE_KINDS[file.kind]}</span>
+              {origin ? (
+                <span className="min-w-0 truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
               ) : null}
               {read.hasEdited([item]) ? <EditedLabel /> : null}
               {read.hasAll([item]) ? (
@@ -73,7 +75,9 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
               ) : null}
             </span>
             {note ? (
-              <span className="block max-w-[720px] text-[13px] leading-5 text-muted-foreground">{note}</span>
+              <span className="block max-w-[720px] text-[13px] leading-5 text-muted-foreground">
+                <CodeText text={note} />
+              </span>
             ) : null}
           </span>
         </button>
@@ -121,9 +125,3 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
     </li>
   );
 }
-
-const FILE_KINDS: Partial<Record<ChangedFile["kind"], string>> = {
-  added: "новый файл",
-  deleted: "файл удалён",
-  renamed: "переименован",
-};

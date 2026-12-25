@@ -50,8 +50,13 @@ function describeRoute(route: RouteState, edited: ReadonlySet<string>) {
   };
 }
 
-function describeFile({ path, note, keyCode }: FileNote) {
-  return { file: path, note, ...(keyCode && { key_code: formatPieces([keyCode]).join() }) };
+function describeFile({ path, note, movedTo, keyCode }: FileNote) {
+  return {
+    file: path,
+    note,
+    ...(movedTo !== null && { moved_to: movedTo }),
+    ...(keyCode && { key_code: formatPieces([keyCode]).join() }),
+  };
 }
 
 function describeStep(ref: StepRef, { title, note, pieces }: StepState, edited: ReadonlySet<string>) {

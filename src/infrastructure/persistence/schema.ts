@@ -47,6 +47,7 @@ export const routeFiles = sqliteTable(
     path: text().notNull(),
     position: integer().notNull(),
     note: text().notNull(),
+    movedTo: text(),
     side: text({ enum: ["new", "old"] }),
     fromLine: integer(),
     toLine: integer(),

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { ReadingRoute } from "../state/reading-plan";
+import { CodeText } from "./code-text";
 
 interface FileNotesProps {
   routes: readonly ReadingRoute[];
@@ -18,7 +19,12 @@ export function FileNotes({ routes, path, className }: FileNotesProps) {
     <ul className={cn("space-y-1 text-[13px] leading-5", className)}>
       {notes.map(({ id, title, note }) => (
         <li key={id}>
-          <span className="text-subtle-foreground">{title}:</span> <span className="text-foreground">{note}</span>
+          <span className="text-subtle-foreground">
+            <CodeText text={title} />:
+          </span>{" "}
+          <span className="text-foreground">
+            <CodeText text={note} />
+          </span>
         </li>
       ))}
     </ul>

@@ -11,9 +11,9 @@ What a rule stands on:
 
 ## What to tell
 
-### 1. The guide tells how the task became the code
+### 1. The guide shows the work the task was split into
 
-The reader knows the task. A task has many solutions, and the diff shows only the one that was taken. Each route tells one decision: what in the old code forced it, what was done and why this way. A text that could have been written before the code existed retells the task and is left out.
+The reader knows the task and reads code. The page opens with the list of the work, so the whole change is seen at once. Each route is one piece of that work: what was done in the code, what in the old code forced it and why it is done this way. A text that could have been written before the code existed retells the task and is left out.
 
 - Asked: "the most difficult thing when doing a code review is understanding the reason of the change". Interviews at Microsoft; no other challenge emerged as clearly: [Bacchelli and Bird 2013](https://web.eecs.umich.edu/~weimerw/2018-481/readings/codereview.pdf), "Code Review is Understanding". Reviewers of unfamiliar files call a description good when it states "what was changed and why": the same paper, "A Priori Understanding".
 - Asked: to understand a change, reviewers connect its goals to the parts of the code that fulfil them. Cues that name the goals early and tie them to the code can streamline a review: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), the annotation layer of the mental model.
@@ -37,7 +37,7 @@ Sentences are full, with a verb and a conjunction. Names from the code and facts
 
 ### 4. The reader knows what to expect in a file before opening it
 
-The card of a route says for each file why the edit is there and why it is done this way. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
+The card of a route says for each file what was done in it, then why when the code does not show it. A file whose code moved elsewhere is shown as moved. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
 
 - Asked: reviewers form expectations and later compare them with the code: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), section IV, "Context Building".
 - Ours: 12 lines of code on a card, so that the cards can still be looked through.
@@ -64,9 +64,9 @@ Reviewers disagree here: some first get the easy parts out of the way ([Gonçalv
 
 ## How to group
 
-### 7. Code changed by one decision stays together, even across files
+### 7. Code of one piece of work stays together, even across files
 
-A route follows its decision through all the files it touches.
+A route follows its work through all the files it touches.
 
 - Asked: 102 of 123 respondents preferred related parts close to each other. When closeness conflicted with "definition first", 76% of those with a preference chose closeness: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principles 1 and 3, tables II and IV.
 - Measured: in a sample of 9,310 pull requests, about 40% have more than half of their changed functions connected by calls. In 15 pull requests read by hand, the callees needed to understand a caller were often in another file: [CG-Diff 2026](https://arxiv.org/pdf/2609.32057), section I, RQ1 and RQ2.
@@ -76,7 +76,7 @@ Which order finds more defects is not proven: the experiment that tested the pri
 
 ### 8. The reader sees why the code is grouped this way
 
-Each route names its decision, and its steps follow one principle from start to end.
+The title of a route says what was done, and its steps follow one principle from start to end.
 
 - Asked: 112 of 130 respondents put an order without a sensible rule among the worst. Interviewees asked for visible groups with sensible names: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principle 6, table III.
 
@@ -150,7 +150,7 @@ It shows a handful of parts and what passes between them.
 
 ### 17. The guide explains the change, the person does the review
 
-The texts say what was decided and why. The opinion of the code is the reader's.
+The texts say what was done and why. The opinion of the code is the reader's.
 
 - Measured: reviewers who started from an automated review looked mostly at the places it pointed to. They found more minor issues, no more serious ones, and saved no time. 29 developers: [Tufano et al. 2024](https://arxiv.org/pdf/2411.11401), abstract.
 - Opinion: notes of the author guide the reader through the change, showing what to look at first and the reason behind each modification: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tip 5.

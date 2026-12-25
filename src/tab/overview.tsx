@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Virtualizer } from "@pierre/diffs/react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
+import { CodeText } from "./components/code-text";
 import { ProgressBar, ReadIcon } from "./components/progress";
 import { UnreadList } from "./components/unread-list";
 import { Diagram } from "./diagram/diagram";
@@ -28,6 +29,7 @@ export function Overview({ session }: { session: ReadingSession }) {
         {guide.overview ? (
           <Markdown content={guide.overview} className="mt-5 max-w-[720px] text-[14px] leading-6" />
         ) : null}
+        <Contents session={session} onOpenRoute={scrollToRoute} />
         {guide.nodes.length > 0 ? (
           <div className="mt-8">
             <Diagram session={session} onOpenRoute={scrollToRoute} />
@@ -52,6 +54,44 @@ export function Overview({ session }: { session: ReadingSession }) {
         </div>
       </div>
     </Virtualizer>
+  );
+}
+
+interface ContentsProps {
+  session: ReadingSession;
+  onOpenRoute(route: ReadingRoute): void;
+}
+
+function Contents({ session: { plan, read }, onOpenRoute }: ContentsProps) {
+  const routes = plan.routes.filter(({ kind }) => kind === "main");
+  if (routes.length < 2) return null;
+  return (
+    <nav aria-label="Что сделано" className="mt-6 max-w-[720px]">
+      <h2 className="text-[13px] leading-5 text-subtle-foreground">Что сделано</h2>
+      <ol className="mt-1 -ml-2">
+        {routes.map((route, index) => (
+          <li key={route.id}>
+            <button
+              onClick={() => onOpenRoute(route)}
+              className="flex w-full gap-2 rounded-md px-2 py-1 text-left hover:bg-accent"
+            >
+              <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
+                {index + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] leading-5 text-foreground">
+                  <CodeText text={route.title} />
+                </span>
+                <span className="block font-mono text-[12px] leading-5 text-subtle-foreground">
+                  {route.files.map(({ file }) => plan.fileNames.get(file.path)).join(", ")}
+                </span>
+              </span>
+              {read.hasAll(route.files) ? <ReadIcon /> : null}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -80,7 +120,9 @@ function RouteCard({ route, number, session }: RouteCardProps) {
       <span className="w-5 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-3">
-          <h2 className="min-w-0 flex-1 text-[14px] leading-5 font-medium text-foreground">{route.title}</h2>
+          <h2 className="min-w-0 flex-1 text-[14px] leading-5 font-medium text-foreground">
+            <CodeText text={route.title} />
+          </h2>
           <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
             {isStarted ? `${lines.read} из ` : ""}
             {formatLineCount(lines.total)}
@@ -94,7 +136,9 @@ function RouteCard({ route, number, session }: RouteCardProps) {
           )}
         </div>
         {route.reason ? (
-          <p className="mt-1 max-w-[720px] text-[14px] leading-5 text-foreground">{route.reason}</p>
+          <p className="mt-1 max-w-[720px] text-[14px] leading-5 text-foreground">
+            <CodeText text={route.reason} />
+          </p>
         ) : null}
         {route.flow ? (
           <Markdown content={`\`\`\`mermaid\n${COMPACT_FLOW}\n${route.flow}\n\`\`\``} className="my-3" />
