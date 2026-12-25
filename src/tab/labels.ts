@@ -1,7 +1,6 @@
 import { experimental_PluginRpcCallError as RpcCallError } from "@get-bb/plugin-sdk/app";
 import type { ChangedFile } from "../domain/diff";
 import type { GuideChanges } from "./state/guide-changes";
-import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 
 export function pluralize(count: number, one: string, few: string, many: string): string {
   const forms: Partial<Record<Intl.LDMLPluralRule, string>> = { one, few, many };
@@ -36,15 +35,6 @@ export function describeOrigin({ kind, path, oldPath }: ChangedFile): string | n
   if (kind === "deleted") return "файл удалён";
   if (oldPath === null) return null;
   return `перемещён из ${getFolder(oldPath) === getFolder(path) ? getFileName(oldPath) : oldPath}`;
-}
-
-/** A piece of a guide for the agent: it finds the place by the ids. */
-export function quoteRoute(guideId: string, { id, title, reason }: ReadingRoute): string {
-  return [`Гайд \`${guideId}\`, этап \`${id}\`: ${title}`, ...(reason ? [reason] : [])].join("\n\n");
-}
-
-export function quoteFileNote(guideId: string, route: ReadingRoute, { file, note }: RouteFile): string {
-  return [`Гайд \`${guideId}\`, этап \`${route.id}\`, \`${file.path}\``, ...(note ? [note] : [])].join("\n\n");
 }
 
 /** What happened to a file that has no changed lines. */

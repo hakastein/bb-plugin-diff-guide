@@ -6,8 +6,10 @@ import { describeError } from "../labels";
 import type { KeyCodePiece } from "../state/reading-plan";
 import type { ReadingSession } from "../state/use-reading-session";
 import { useFileDiff } from "../state/use-file-diff";
+import { AddToChat } from "./add-to-chat";
 import { cutPiece } from "./cut-piece";
 import diffStyles from "./diff-view.css" with { type: "text" };
+import { useCodeSelection } from "./use-code-selection";
 import { useSeenLines } from "./use-seen-lines";
 
 const LINE_HEIGHT = 20;
@@ -26,6 +28,7 @@ export function KeyCode({ session, piece }: { session: ReadingSession; piece: Ke
   const { file, lines } = piece;
   const pane = useRef<HTMLDivElement>(null);
   useSeenLines(pane, file, session);
+  const selected = useCodeSelection(pane);
   const { mode } = useCodeTheme();
   const { data, error } = useFileDiff(session.plan.guide.id, file);
   const diff = useMemo(() => data && cutPiece(file, data, lines), [data, file, lines]);
@@ -50,6 +53,7 @@ export function KeyCode({ session, piece }: { session: ReadingSession; piece: Ke
       style={{ minHeight: countShownLines(file, { file: file.path, lines }) * LINE_HEIGHT }}
     >
       {diff ? <FileDiff fileDiff={diff} options={options} metrics={METRICS} style={CODE_FONT} /> : null}
+      {data ? <AddToChat file={file} diff={data} selected={selected} /> : null}
     </div>
   );
 }

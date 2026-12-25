@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { OpenGuide } from "../application/guide-reader";
 import type { GuideSummary } from "../rpc/contract";
 import { ChangesBar } from "./components/changes-bar";
 import { Notice } from "./components/notice";
+import { TextSelection } from "./components/text-selection";
 import { Files } from "./files";
 import { Header } from "./header";
 import { Overview } from "./overview";
@@ -52,8 +53,10 @@ interface GuideScreenProps extends GuideChoice {
 function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps) {
   const session = useReadingSession(opened);
   const found = useGuideChanges(opened);
+  const screen = useRef<HTMLDivElement>(null);
   return (
     <div
+      ref={screen}
       data-diff-guide
       className="@container flex h-full min-h-0 flex-col bg-background text-[14px] leading-5 text-foreground"
     >
@@ -66,6 +69,7 @@ function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps
         </div>
         {session.section === "files" ? <Files session={session} /> : null}
       </div>
+      <TextSelection pane={screen} />
     </div>
   );
 }

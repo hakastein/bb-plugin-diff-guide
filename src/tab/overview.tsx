@@ -8,9 +8,8 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { CodeText } from "./components/code-text";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { QuoteButton } from "./components/quote-button";
 import { Diagram } from "./diagram/diagram";
-import { formatFileCount, formatLineCount, quoteRoute } from "./labels";
+import { formatFileCount, formatLineCount } from "./labels";
 import { RouteFileItem } from "./route-file";
 import type { ReadingRoute } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
@@ -95,14 +94,11 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
       className="rounded-lg bg-sidebar"
     >
-      <div
-        ref={header}
-        className={cn("flex items-start gap-1 rounded-lg bg-sidebar pr-2", isOpen && "sticky top-0 z-20")}
-      >
+      <div ref={header} className={cn("rounded-lg bg-sidebar", isOpen && "sticky top-0 z-20")}>
         <button
           aria-expanded={isOpen}
           onClick={toggle}
-          className="flex min-w-0 flex-1 items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-accent"
+          className="flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-accent"
         >
           <Icon
             name="ChevronRight"
@@ -132,7 +128,6 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
             <ProgressBar {...lines} className="mt-2 w-20 shrink-0" />
           )}
         </button>
-        <QuoteButton quote={quoteRoute(plan.guide.id, route)} className="mt-1.5" />
       </div>
       {isOpen ? (
         <div className="pr-3 pb-3 pl-[58px]">
@@ -144,7 +139,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           {route.flow ? (
             <Markdown content={`\`\`\`mermaid\n${COMPACT_FLOW}\n${route.flow}\n\`\`\``} className="my-3" />
           ) : null}
-          <ul aria-label="Файлы" className="mt-1.5 -ml-1 space-y-1">
+          <ul aria-label="Файлы" className="mt-4 space-y-4">
             {route.files.map((file) => (
               <RouteFileItem key={file.file.path} route={route} item={file} session={session} />
             ))}

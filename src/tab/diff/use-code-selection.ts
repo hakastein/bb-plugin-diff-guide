@@ -12,15 +12,7 @@ import {
   type Column,
   type SelectedCode,
 } from "./code-selection";
-
-/** Marks the menu at the selection: a click in it leaves the selection as it is. */
-export const SELECTION_MENU = "data-selection-menu";
-
-/** Where the menu at the selection goes; it moves with the code. */
-export interface SelectionAnchor {
-  contextElement: Element;
-  getBoundingClientRect(): DOMRect;
-}
+import { isInSelectionMenu, type SelectionAnchor } from "../components/selection-menu";
 
 export interface CodeSelection extends SelectedCode {
   anchor: SelectionAnchor;
@@ -62,7 +54,7 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
     };
     const findRoot = () => pane.current?.querySelector("diffs-container")?.shadowRoot ?? null;
     const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0 || isInMenu(event)) return;
+      if (event.button !== 0 || isInSelectionMenu(event)) return;
       startY = event.clientY;
       setSelection(null);
       if (event.shiftKey) return;
@@ -74,7 +66,7 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
       pointer = buttons === 1 ? { x, y } : null;
     };
     const onPointerUp = (event: PointerEvent) => {
-      if (event.button !== 0 || isInMenu(event)) return;
+      if (event.button !== 0 || isInSelectionMenu(event)) return;
       const { clientX: x, clientY: y } = event;
       const side = y - startY > DRAG_THRESHOLD ? "bottom" : "top";
       cancelAnimationFrame(frame);
@@ -114,10 +106,6 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
 
 /** A shorter way down is a selection within one line. */
 const DRAG_THRESHOLD = 6;
-
-function isInMenu({ target }: Event): boolean {
-  return target instanceof Element && target.closest(`[${SELECTION_MENU}]`) !== null;
-}
 
 function isInPage(root: ShadowRoot, span: CodeSpan): boolean {
   return listSpanRows(root, span).length > 0;
