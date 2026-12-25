@@ -62,18 +62,20 @@ Your routes: <for each: id, its pieces of code, what made this work necessary>
 
 The writers put the texts into the guide and answer with what does not fit the split. Correct it where they are right.
 
-## 5. Have the texts edited
+## 5. Judge and rewrite until the texts pass
 
-Start one editor. The brief:
+Start a judge for every writer, all at once; the first one also gets the overview. The brief:
 
 ```text
-You edit the texts of a guide to a diff. Follow <absolute path of this directory>/editor.md.
+You judge the texts of a guide to a diff. Follow <absolute path of this directory>/judge.md.
 Worktree: <path>, base: <ref>, guide: <id>
 Task: <as you got it>
+Your routes: <ids>
+Your texts: <all of these routes, or the ones that were rewritten>
 ```
 
-The editor writes into the guide. Leave its texts as they are.
+Give the texts that failed to a fresh writer. The brief of section 4 gets one more line, `Rewrite: <each text that failed, with the words and the reason of the judge>`. Then a fresh judge reads the rewritten texts. Go on until all pass, three rounds at most.
 
 ## 6. Publish
 
-Run `bb diff-guide publish`. Answer with the link it printed, the routes with their sizes and, for an update, what changed in the guide.
+Run `bb diff-guide publish`. Answer with the link it printed, the routes with their sizes, the texts that still fail and, for an update, what changed in the guide.

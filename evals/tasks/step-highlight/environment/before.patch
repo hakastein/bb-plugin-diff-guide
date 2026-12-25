@@ -1,0 +1,263 @@
+diff --git a/src/tab/components/split.tsx b/src/tab/components/split.tsx
+index cefd587..73d3f6b 100644
+--- a/src/tab/components/split.tsx
++++ b/src/tab/components/split.tsx
+@@ -15,12 +15,13 @@ interface SplitProps {
+   isListOpen: boolean;
+   onToggleList(): void;
+   list: ReactNode;
++  onCodeResize(width: number): void;
+   children(listButton: ReactNode): ReactNode;
+ }
+ 
+ /** A list on the left and code on the right; in a narrow panel the list opens from a bar on top. */
+ export function Split(props: SplitProps) {
+-  const { id, label, barTitle, barCount, isListOpen, onToggleList, list, children } = props;
++  const { id, label, barTitle, barCount, isListOpen, onToggleList, list, onCodeResize, children } = props;
+   const root = useRef<HTMLDivElement>(null!);
+   const [isWide, setWide] = useState<boolean | null>(null);
+   useResizeObserver({
+@@ -73,7 +74,7 @@ export function Split(props: SplitProps) {
+               <ResizableHandle className="bg-border-seam after:w-2 hover:bg-ring data-[separator=active]:bg-ring" />
+             </>
+           ) : null}
+-          <ResizablePanel id="code" className="flex flex-col">
++          <ResizablePanel id="code" className="flex flex-col" onResize={({ inPixels }) => onCodeResize(inPixels)}>
+             {children(isWide ? <ListButton label={label} isHidden={isHidden} onClick={toggle} /> : null)}
+           </ResizablePanel>
+         </ResizablePanelGroup>
+diff --git a/src/tab/components/view-buttons.tsx b/src/tab/components/view-buttons.tsx
+new file mode 100644
+index 0000000..8e32cde
+--- /dev/null
++++ b/src/tab/components/view-buttons.tsx
+@@ -0,0 +1,44 @@
++import { Icon } from "@/components/ui/icon";
++import { cn } from "@/lib/utils";
++import type { ReadingSession } from "../state/use-reading-session";
++
++type ViewButtonsProps = Pick<ReadingSession, "diffStyle" | "setDiffStyle" | "isWrapped" | "toggleWrap">;
++
++export function ViewButtons({ diffStyle, setDiffStyle, isWrapped, toggleWrap }: ViewButtonsProps) {
++  const isSplit = diffStyle === "split";
++  return (
++    <div className="flex shrink-0">
++      <ViewButton
++        label="Две колонки"
++        icon="Columns2"
++        isOn={isSplit}
++        onClick={() => setDiffStyle(isSplit ? "unified" : "split")}
++      />
++      <ViewButton label="Перенос строк" icon="TextWrap" isOn={isWrapped} onClick={toggleWrap} />
++    </div>
++  );
++}
++
++interface ViewButtonProps {
++  label: string;
++  icon: string;
++  isOn: boolean;
++  onClick(): void;
++}
++
++function ViewButton({ label, icon, isOn, onClick }: ViewButtonProps) {
++  return (
++    <button
++      aria-label={label}
++      title={label}
++      aria-pressed={isOn}
++      onClick={onClick}
++      className={cn(
++        "grid size-7 shrink-0 place-items-center rounded-md hover:bg-accent",
++        isOn ? "text-foreground" : "text-subtle-foreground",
++      )}
++    >
++      <Icon name={icon} className="size-4" />
++    </button>
++  );
++}
+diff --git a/src/tab/components/wrap-button.tsx b/src/tab/components/wrap-button.tsx
+deleted file mode 100644
+index 6a505b3..0000000
+--- a/src/tab/components/wrap-button.tsx
++++ /dev/null
+@@ -1,22 +0,0 @@
+-import { Icon } from "@/components/ui/icon";
+-import { cn } from "@/lib/utils";
+-import type { ReadingSession } from "../state/use-reading-session";
+-
+-type WrapButtonProps = Pick<ReadingSession, "isWrapped" | "toggleWrap">;
+-
+-export function WrapButton({ isWrapped, toggleWrap }: WrapButtonProps) {
+-  return (
+-    <button
+-      aria-label="Перенос строк"
+-      title="Перенос строк"
+-      aria-pressed={isWrapped}
+-      onClick={toggleWrap}
+-      className={cn(
+-        "grid size-7 shrink-0 place-items-center rounded-md hover:bg-accent",
+-        isWrapped ? "text-foreground" : "text-subtle-foreground",
+-      )}
+-    >
+-      <Icon name="TextWrap" className="size-4" />
+-    </button>
+-  );
+-}
+diff --git a/src/tab/diff/diff-view.tsx b/src/tab/diff/diff-view.tsx
+index 16199ca..baaf2ba 100644
+--- a/src/tab/diff/diff-view.tsx
++++ b/src/tab/diff/diff-view.tsx
+@@ -23,7 +23,6 @@ const FIXED_OPTIONS = {
+   layout: { paddingTop: 8, paddingBottom: 96, gap: 0 },
+   itemMetrics: { lineHeight: LINE_HEIGHT },
+   disableFileHeader: true,
+-  diffStyle: "unified",
+   diffIndicators: "none",
+   hunkSeparators: "line-info",
+   unsafeCSS: diffStyles,
+@@ -58,7 +57,7 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
+   const view = useRef<CodeViewHandle<undefined, undefined>>(null);
+   const selected = useCodeSelection(pane);
+   const { restore } = selected;
+-  const { read, mark, isWrapped } = session;
++  const { read, mark, isWrapped, diffStyle } = session;
+   const items = useMemo(() => [{ id: file.path, type: "diff" as const, fileDiff: diff }], [file.path, diff]);
+   const ownStops = useMemo(() => place?.step.stops.filter((stop) => stop.file === file) ?? [], [place, file]);
+   const step = useMemo(() => place && highlight(ownStops), [place, ownStops]);
+@@ -85,6 +84,7 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
+     return {
+       ...FIXED_OPTIONS,
+       themeType: mode,
++      diffStyle,
+       expandUnchanged: step !== null && reachesHiddenLines(file, step.pieces, SHOWN_CONTEXT),
+       overflow: isWrapped ? "wrap" : "scroll",
+       onPostRender(node: HTMLElement) {
+@@ -99,7 +99,7 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
+         if (line.lineType === "change-deletion") toggleBlock(`-${line.lineNumber}`);
+       },
+     };
+-  }, [mode, file, step, ownStops, isWrapped, read, mark, restore]);
++  }, [mode, file, step, ownStops, isWrapped, diffStyle, read, mark, restore]);
+   return (
+     <>
+       <CodeView
+diff --git a/src/tab/files.tsx b/src/tab/files.tsx
+index cce4e14..0e91cb4 100644
+--- a/src/tab/files.tsx
++++ b/src/tab/files.tsx
+@@ -4,7 +4,7 @@ import { FilePath, LineDelta } from "./components/file-info";
+ import { Notice } from "./components/notice";
+ import { Split } from "./components/split";
+ import { UnreadList } from "./components/unread-list";
+-import { WrapButton } from "./components/wrap-button";
++import { ViewButtons } from "./components/view-buttons";
+ import { DiffView } from "./diff/diff-view";
+ import { FileTree } from "./file-tree";
+ import { formatFileCount, getFileName } from "./labels";
+@@ -26,6 +26,7 @@ export function Files({ session }: { session: ReadingSession }) {
+       barCount={formatFileCount(plan.files.length)}
+       isListOpen={isListOpen}
+       onToggleList={() => setListOpen(!isListOpen)}
++      onCodeResize={session.setCodeWidth}
+       list={
+         <UnreadList items={plan.files} isRead={(item) => read.hasAll([item])} current={current}>
+           {(shown) => (
+@@ -48,7 +49,7 @@ export function Files({ session }: { session: ReadingSession }) {
+             {listButton}
+             <FilePath path={file.path} className="flex-1" />
+             <LineDelta file={file} />
+-            <WrapButton {...session} />
++            <ViewButtons {...session} />
+             <Button size="sm" variant="outline" className="text-[13px]" onClick={() => mark([current], !isRead)}>
+               {isRead ? "Снять отметку" : "Прочитано"}
+             </Button>
+diff --git a/src/tab/routes.tsx b/src/tab/routes.tsx
+index 597e63d..005616a 100644
+--- a/src/tab/routes.tsx
++++ b/src/tab/routes.tsx
+@@ -7,7 +7,7 @@ import type { ReadLines } from "../domain/read-lines";
+ import { Notice } from "./components/notice";
+ import { EditedLabel, ReadIcon } from "./components/progress";
+ import { Split } from "./components/split";
+-import { WrapButton } from "./components/wrap-button";
++import { ViewButtons } from "./components/view-buttons";
+ import { DiffView } from "./diff/diff-view";
+ import { getFileName, getFolder } from "./labels";
+ import { RouteList } from "./route-list";
+@@ -32,6 +32,7 @@ export function Routes({ session }: { session: ReadingSession }) {
+       barCount={`${route.steps.indexOf(step) + 1} из ${route.steps.length}`}
+       isListOpen={isListOpen}
+       onToggleList={() => setListOpen(!isListOpen)}
++      onCodeResize={session.setCodeWidth}
+       list={<RouteList session={session} current={place} onOpenStop={openStop} />}
+     >
+       {(listButton) => (
+@@ -41,7 +42,7 @@ export function Routes({ session }: { session: ReadingSession }) {
+             {step.note ? <p className="max-w-3xl pb-1 text-[14px] leading-5 text-foreground">{step.note}</p> : null}
+             <div className="flex min-h-8 items-center gap-3">
+               <StopTabs step={step} current={stop} read={session.read} onOpen={openStop} />
+-              <WrapButton {...session} />
++              <ViewButtons {...session} />
+             </div>
+           </div>
+           <DiffView key={stop.file.path} session={session} file={stop.file} place={place} />
+diff --git a/src/tab/state/use-diff-style.ts b/src/tab/state/use-diff-style.ts
+new file mode 100644
+index 0000000..87f9dc5
+--- /dev/null
++++ b/src/tab/state/use-diff-style.ts
+@@ -0,0 +1,19 @@
++import { useCallback, useState } from "react";
++import { useLocalStorage } from "usehooks-ts";
++
++export type DiffStyle = "unified" | "split";
++
++export interface DiffStyleState {
++  diffStyle: DiffStyle;
++  setDiffStyle(style: DiffStyle): void;
++  setCodeWidth(width: number): void;
++}
++
++const MIN_WIDTH_FOR_SPLIT = 760;
++
++export function useDiffStyle(): DiffStyleState {
++  const [chosen, setDiffStyle] = useLocalStorage<DiffStyle | null>("diff-guide.diff-style", null);
++  const [isWide, setWide] = useState(false);
++  const setCodeWidth = useCallback((width: number) => setWide(width >= MIN_WIDTH_FOR_SPLIT), []);
++  return { diffStyle: chosen ?? (isWide ? "split" : "unified"), setDiffStyle, setCodeWidth };
++}
+diff --git a/src/tab/state/use-reading-session.ts b/src/tab/state/use-reading-session.ts
+index 1b31099..ff4123d 100644
+--- a/src/tab/state/use-reading-session.ts
++++ b/src/tab/state/use-reading-session.ts
+@@ -10,12 +10,13 @@ import {
+   type ReadingPlan,
+   type Stop,
+ } from "./reading-plan";
++import { useDiffStyle, type DiffStyleState } from "./use-diff-style";
+ import { useReadLines, type MarkLines } from "./use-read-lines";
+ 
+ export type Section = "overview" | "routes" | "files";
+ 
+ /** One guide on the screen: what is read and where the reader is. */
+-export interface ReadingSession {
++export interface ReadingSession extends DiffStyleState {
+   plan: ReadingPlan;
+   read: ReadLines;
+   mark: MarkLines;
+@@ -50,12 +51,14 @@ export function useReadingSession(opened: OpenGuide, reload: () => void): Readin
+   );
+   const [filePath, setFilePath] = useState(() => plan.files.find((item) => !read.hasAll([item]))?.file.path ?? null);
+   const [isWrapped, setWrapped] = useState(true);
++  const style = useDiffStyle();
+   const position = findPosition(plan.places, bookmark);
+   const setPosition = (next: number) => setBookmark(createBookmark(plan.places, next));
+ 
+   const following = findNext(plan.places, position, read);
+ 
+   return {
++    ...style,
+     plan,
+     read,
+     mark,

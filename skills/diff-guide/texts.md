@@ -1,16 +1,24 @@
 # The language of a guide
 
-Write the way an experienced programmer tells a colleague about their change while both look at the code: briefly, to the point, in words people use.
+Tell a colleague at the next desk what is done in this code and why. They know the task and have the diff open.
 
-- **One sentence is the norm**, for the text of a route and for the note of a file. A second one has to carry something the reader needs and the code does not show.
-- **Leave out what the code shows at a glance**: what is called from where, what was extracted, how a button toggles. What remains is what the edit is for, or the trap it goes around. When nothing remains, say what was done and stop: «Добавлена выгрузка в Excel.»
-- **Say a thing once.** The text of a route adds to its title, a note adds to the text of the route, and the task is known to the reader. A note never leans on another note: a file is also opened alone, where «та же проверка» points nowhere.
-- **Plain words before names.** A name from the code is for something the reader will look for in this very file. Names go in backticks.
-- **A reason lives inside the sentence**: «…, иначе два клика прошли бы оба». "Therefore" stands only where one thing really follows from the other.
-- **An edit is something done to the code**: «добавлено», «убрано», «ограничено», without "we". Code does not come to behave differently by itself, so «черновик остаётся после выхода» becomes «черновик перенесён в базу».
+**We do X so that Y. We do X because Y.**
 
-| Machine                                                                                                                                                                  | Person                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| «Добавлен `getSubtotal`: он возвращает сумму товаров. Общая сумма заказа не подходит: в неё входит доставка.»                                                            | «Порог бесплатной доставки считается по сумме товаров, без самой доставки.»                    |
-| «В `Session`, общее состояние покупателя, добавлены поля `useCurrency`. Поэтому валюта в каталоге и корзине одна и та же.»                                               | «Валюта теперь общая для каталога и корзины.»                                                  |
-| «Проверка и отметка ссылки выполнялись двумя запросами. При двух быстрых кликах это ломается, потому что оба проходят проверку. Поэтому они объединены в один `UPDATE`.» | «Проверка и отметка ссылки объединены в один `UPDATE`, иначе два быстрых клика прошли бы оба.» |
+> Письмо отправляем через очередь, чтобы страница не ждала почтовый сервер.
+>
+> Корзину теперь собирает и гость, поэтому добавляем в неё колонку `guest_key`.
+>
+> Хозяину заказа показываем причину отказа, всем остальным показываем 404.
+>
+> Убран второй запрос за ценой, она уже есть в заказе.
+>
+> Добавлен тест на пустую корзину.
+
+- **Begin with what is done**: «добавлен», «убран», «заменён» for an edit, «запрещено», «закрыт» for a ban, «проверяем», «передаём», «показываем» for what the code does now. When the program itself is the doer, it stands first: «`MailQueue` отправляет письмо».
+- **Name a new thing by its use**: «Адрес запоминаем в `lastAddress`, чтобы не спрашивать его второй раз».
+- **Write a whole sentence.** «Потому что» and «поэтому» tie an edit to its cause, «чтобы» to what it gives. Keep the word that makes it easy to read: «к кнопке печати добавлена кнопка PDF», «проверка, что заказ чужой».
+- **Ten to twenty words carry a text.** When a file has several edits, tell the one a reader would ask about; the diff shows the others.
+- **Give one reason, the nearest to this edit**, and one the code does not show. Where there is none, say what was done and stop.
+- **A new thing is told as added.** The reader goes from the top down and learns about a new field, flag, setting or function from the text.
+- **Claim as much as the code does**: one cleared cache is «кэш цен», not «кэш».
+- **Each text is read alone**: it names what it speaks of. Names from the code go in backticks.

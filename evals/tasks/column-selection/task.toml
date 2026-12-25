@@ -1,0 +1,33 @@
+schema_version = "1.4"
+artifacts = ["/guide/guide.json"]
+
+[task]
+name = "diff-guide/column-selection"
+version = "1.0.0"
+description = "Behaviour of a browser as the reason, and a field that later files need"
+authors = []
+keywords = ["language"]
+
+[metadata]
+
+[verifier]
+timeout_sec = 1800.0
+environment_mode = "shared"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 3000.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+os = "linux"
+cpus = 1
+memory_mb = 512
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

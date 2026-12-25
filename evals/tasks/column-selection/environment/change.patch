@@ -1,0 +1,437 @@
+diff --git a/README.md b/README.md
+index dbec2ab..1f5e42c 100644
+--- a/README.md
++++ b/README.md
+@@ -40,6 +40,8 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
+ 
+ Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Обзор** shows the overview, the diagram and the routes. **Маршруты** goes through the diff step by step: **Дальше** marks the code on the screen as read and opens the next unread place. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+ 
++The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
++
+ Drag the edge of a list to change its width; the button at the top left of the code hides the list and brings it back.
+ 
+ The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
+@@ -48,7 +50,7 @@ A bar on the left marks unread lines. Click a line number to mark its block as r
+ 
+ When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code: lines that were not edited stay read, edited and new ones are unread, and their steps are labelled **изменён**. Changes that no step contains are in **Не разложено** at the end of the routes.
+ 
+-Select any code and press **Add to chat** to quote it in the message to the agent. The quote is a git patch with the path and the line numbers, and several quotes add up in one draft.
++Select any code and press **Add to chat** to quote it in the message to the agent. The quote is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column.
+ 
+ ## Develop
+ 
+diff --git a/src/tab/diff/add-to-chat.tsx b/src/tab/diff/add-to-chat.tsx
+index 9618b6f..b1ede30 100644
+--- a/src/tab/diff/add-to-chat.tsx
++++ b/src/tab/diff/add-to-chat.tsx
+@@ -25,7 +25,7 @@ export function AddToChat({ file, diff, selected, pane }: AddToChatProps) {
+   if (selection === null) return null;
+ 
+   const add = () => {
+-    const quote = quoteLines(file, diff, selection.lines, selection.fragment);
++    const quote = quoteLines(file, diff, selection);
+     if (quote !== null) composer.replace((draft) => appendQuoteToDraft(draft, quote));
+     clear();
+     composer.focus();
+diff --git a/src/tab/diff/code-selection.ts b/src/tab/diff/code-selection.ts
+index 5895cd3..b0fd8c3 100644
+--- a/src/tab/diff/code-selection.ts
++++ b/src/tab/diff/code-selection.ts
+@@ -11,8 +11,11 @@ interface CodePoint {
+   side: "additions" | "deletions";
+ }
+ 
+-/** The ends of the text selected in a diff, in the order of the code. */
++/** Two columns show the old code in `deletions` and the new code in `additions`. */
++export type Column = "unified" | "additions" | "deletions";
++
+ export interface CodeSpan {
++  column: Column;
+   start: CodePoint;
+   end: CodePoint;
+   isBackward: boolean;
+@@ -20,14 +23,71 @@ export interface CodeSpan {
+ 
+ /** What the reader means by the selected text. */
+ export interface SelectedCode {
++  column: Column;
+   lines: SelectedLineRange;
+   /** The selected part of a line; null when whole lines or several lines are selected. */
+   fragment: string | null;
+ }
+ 
+-/** Rows the viewer keeps in the page: the visible ones and some around them. */
+-export function listRows(root: ShadowRoot): Element[] {
+-  return [...root.querySelectorAll("[data-content] > [data-line]")];
++/** Rows of a column the viewer keeps in the page: the visible ones and some around them. */
++export function listRows(root: ShadowRoot, column: Column): Element[] {
++  return [...root.querySelectorAll(`[data-${column}] > [data-content] > [data-line]`)];
++}
++
++export function listSpanRows(root: ShadowRoot, { column, start, end }: CodeSpan): Element[] {
++  return listRows(root, column).filter((row) => readRowIndex(row) >= start.row && readRowIndex(row) <= end.row);
++}
++
++export function holdSelectionIn(root: ShadowRoot, pressed: EventTarget | undefined): Column | null {
++  const column = pressed instanceof Node ? findColumn(pressed) : null;
++  root.host.setAttribute("data-selected-column", column ?? "");
++  return column;
++}
++
++/**
++ * Moves the dragged end of the selection to the line of `column` level with the pointer.
++ * Over code that cannot be selected, Chrome moves it to the first or the last line of the column.
++ */
++export function followPointer(
++  root: ShadowRoot,
++  column: Column,
++  pane: DOMRect,
++  pointer: { x: number; y: number },
++): void {
++  const selection = document.getSelection();
++  const [range] = selection?.getComposedRanges({ shadowRoots: [root] }) ?? [];
++  if (!selection || range === undefined || column === "unified") return;
++  const y = clamp(pointer.y, pane.top + 1, pane.bottom - 1);
++  const distance = ({ top, bottom }: DOMRect) => Math.max(top - y, y - bottom, 0);
++  const [nearest] = listRows(root, column)
++    .map((row) => ({ row, rect: row.getBoundingClientRect() }))
++    .sort((a, b) => distance(a.rect) - distance(b.rect));
++  if (nearest === undefined) return;
++  const { row, rect } = nearest;
++  const { left, right } = findVisibleSides(row, rect);
++  if (pointer.x >= left && pointer.x <= right && pointer.y >= rect.top && pointer.y <= rect.bottom) return;
++  const caret = document.caretPositionFromPoint(
++    clamp(pointer.x, left + 1, right - 1),
++    clamp(y, rect.top + 1, rect.bottom - 1),
++    { shadowRoots: [root] },
++  );
++  const [base, offset] =
++    selection.direction === "backward"
++      ? [range.endContainer, range.endOffset]
++      : [range.startContainer, range.startOffset];
++  if (caret === null || !row.contains(caret.offsetNode) || findColumn(base) !== column) return;
++  selection.setBaseAndExtent(base, offset, caret.offsetNode, caret.offset);
++}
++
++/** A column without line wrapping scrolls sideways and hides a part of its rows. */
++function findVisibleSides(row: Element, { left, right }: DOMRect): { left: number; right: number } {
++  const code = row.closest("[data-code]")?.getBoundingClientRect();
++  if (!code?.width) return { left, right };
++  return { left: Math.max(left, code.left), right: Math.min(right, code.right) };
++}
++
++function clamp(value: number, min: number, max: number): number {
++  return Math.min(Math.max(value, min), max);
+ }
+ 
+ export function readRowIndex(row: Element): number {
+@@ -35,30 +95,38 @@ export function readRowIndex(row: Element): number {
+ }
+ 
+ /**
+- * Reads the browser's selection inside a diff; the part of it outside the diff is left out.
++ * Reads the browser's selection inside the column of a diff where it begins; the rest of it is left out.
+  * An end of `known` whose row is not in the page any more keeps its place.
+  */
+ export function readSpan(root: ShadowRoot, known: CodeSpan | null = null): CodeSpan | null {
+   const range = findRange(root);
+   if (range === null) return null;
+-  const all = listRows(root);
++  const isBackward = document.getSelection()?.direction === "backward";
++  const { startContainer, endContainer } = range;
++  const column = isBackward
++    ? (findColumn(endContainer) ?? findColumn(startContainer))
++    : (findColumn(startContainer) ?? findColumn(endContainer));
++  if (column === null) return null;
++  const all = listRows(root, column);
+   const rows = all.filter((row) => range.intersectsNode(row));
+   const [first, last] = [rows[0], rows.at(-1)];
+-  const start = first && toPoint(first, measureUpTo(first, range.startContainer, range.startOffset) ?? 0);
+-  const end = last && toPoint(last, measureUpTo(last, range.endContainer, range.endOffset) ?? readText(last).length);
++  const start = first && toPoint(first, measureUpTo(first, startContainer, range.startOffset) ?? 0);
++  const end = last && toPoint(last, measureUpTo(last, endContainer, range.endOffset) ?? readText(last).length);
+   if (!start || !end) return null;
+   const isStartDropped = known !== null && first === all[0] && known.start.row < start.row;
+   const isEndDropped = known !== null && last === all.at(-1) && known.end.row > end.row;
+   return {
++    column,
+     start: isStartDropped ? known.start : start,
+     end: isEndDropped ? known.end : end,
+-    isBackward: document.getSelection()?.direction === "backward",
++    isBackward,
+   };
+ }
+ 
+ /** Selects the part of a span that is in the page; false when none of it is. */
+-export function selectSpan(root: ShadowRoot, { start, end, isBackward }: CodeSpan): boolean {
+-  const rows = listRows(root).filter((row) => readRowIndex(row) >= start.row && readRowIndex(row) <= end.row);
++export function selectSpan(root: ShadowRoot, span: CodeSpan): boolean {
++  const { start, end, isBackward } = span;
++  const rows = listSpanRows(root, span);
+   const [first, last] = [rows[0], rows.at(-1)];
+   if (first === undefined || last === undefined) return false;
+   const from = findText(first, readRowIndex(first) === start.row ? start.offset : 0);
+@@ -69,9 +137,9 @@ export function selectSpan(root: ShadowRoot, { start, end, isBackward }: CodeSpa
+ }
+ 
+ /** Null when nothing but spaces is selected. Ends without selected text are left out. */
+-export function readSelectedCode(root: ShadowRoot, { start, end }: CodeSpan): SelectedCode | null {
+-  const rows = listRows(root)
+-    .filter((row) => readRowIndex(row) >= start.row && readRowIndex(row) <= end.row)
++export function readSelectedCode(root: ShadowRoot, span: CodeSpan): SelectedCode | null {
++  const { column, start, end } = span;
++  const rows = listSpanRows(root, span)
+     .map((row) => {
+       const index = readRowIndex(row);
+       const text = readText(row);
+@@ -81,16 +149,25 @@ export function readSelectedCode(root: ShadowRoot, { start, end }: CodeSpan): Se
+     .filter(({ part }) => part !== "");
+   const [first, last] = [rows[0], rows.at(-1)];
+   if (first === undefined || last === undefined) return null;
+-  const isInPage = (point: CodePoint) => listRows(root).some((row) => readRowIndex(row) === point.row);
++  const isInPage = (point: CodePoint) => listRows(root, column).some((row) => readRowIndex(row) === point.row);
+   const from = isInPage(start) ? toPoint(first.row, 0) : start;
+   const to = isInPage(end) ? toPoint(last.row, 0) : end;
+   if (from === null || to === null) return null;
+   return {
++    column,
+     lines: { start: from.line, side: from.side, end: to.line, endSide: to.side },
+     fragment: from.row === to.row && first.part !== first.whole ? first.part : null,
+   };
+ }
+ 
++function findColumn(node: Node): Column | null {
++  const element = node instanceof Element ? node : node.parentElement;
++  const code = element?.closest("[data-code]");
++  if (!code) return null;
++  if (code.hasAttribute("data-unified")) return "unified";
++  return code.hasAttribute("data-deletions") ? "deletions" : "additions";
++}
++
+ function findRange(root: ShadowRoot): Range | null {
+   const [selected] = document.getSelection()?.getComposedRanges({ shadowRoots: [root] }) ?? [];
+   if (selected === undefined || selected.collapsed) return null;
+diff --git a/src/tab/diff/diff-view.css b/src/tab/diff/diff-view.css
+index 81c3c8e..380ba01 100644
+--- a/src/tab/diff/diff-view.css
++++ b/src/tab/diff/diff-view.css
+@@ -15,6 +15,11 @@
+   opacity: 0.62;
+ }
+ 
++:host([data-selected-column="deletions"]) [data-additions],
++:host([data-selected-column="additions"]) [data-deletions] {
++  user-select: none;
++}
++
+ /* Numbers of changed lines: a click marks the block as read, a bar shows what is unread. */
+ [data-column-number][data-change] {
+   cursor: pointer;
+diff --git a/src/tab/diff/quote-lines.ts b/src/tab/diff/quote-lines.ts
+index 9d4b3ab..eca4465 100644
+--- a/src/tab/diff/quote-lines.ts
++++ b/src/tab/diff/quote-lines.ts
+@@ -14,20 +14,31 @@ interface Row {
+ 
+ type FileText = Pick<FileDiffMetadata, "additionLines" | "deletionLines">;
+ 
++const COLUMN_SIGNS = { unified: "+- ", additions: "+ ", deletions: "- " };
++
++export interface QuotedCode {
++  lines: SelectedLineRange;
++  column?: keyof typeof COLUMN_SIGNS;
++  fragment?: string | null;
++}
++
+ /**
+  * Selected lines of a diff as a git patch in a Markdown code block; null when the file has no such lines.
+- * `fragment` is the part of a line the reader means.
+  */
+ export function quoteLines(
+   file: ChangedFile,
+   text: FileText,
+-  range: SelectedLineRange,
+-  fragment: string | null = null,
++  { lines: range, column = "unified", fragment = null }: QuotedCode,
+ ): string | null {
+   const rows = listRows(file);
+   const ends = [findRow(rows, range.start, range.side), findRow(rows, range.end, range.endSide ?? range.side)] as const;
+   if (ends.includes(-1)) return null;
+-  const hunks = splitByFolds(rows, Math.min(...ends), Math.max(...ends)).map((hunk) => toHunk(hunk, text));
++  const hunks = splitByFolds(rows, Math.min(...ends), Math.max(...ends)).map((hunk) =>
++    toHunk(
++      hunk.filter(({ sign }) => COLUMN_SIGNS[column].includes(sign)),
++      text,
++    ),
++  );
+   const patch = formatPatch(
+     { ...getPatchNames(file), oldHeader: undefined, newHeader: undefined, hunks },
+     FILE_HEADERS_ONLY,
+diff --git a/src/tab/diff/use-code-selection.ts b/src/tab/diff/use-code-selection.ts
+index c53fadd..bb5ea4f 100644
+--- a/src/tab/diff/use-code-selection.ts
++++ b/src/tab/diff/use-code-selection.ts
+@@ -1,11 +1,15 @@
+ import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+ import {
++  followPointer,
++  holdSelectionIn,
+   listRows,
++  listSpanRows,
+   readRowIndex,
+   readSelectedCode,
+   readSpan,
+   selectSpan,
+   type CodeSpan,
++  type Column,
+   type SelectedCode,
+ } from "./code-selection";
+ 
+@@ -49,12 +53,25 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
+   useEffect(() => {
+     let startY = 0;
+     let frame = 0;
++    let column: Column | null = null;
++    let pointer: { x: number; y: number } | null = null;
++    const follow = (root: ShadowRoot) => {
++      if (column && pointer && pane.current) {
++        followPointer(root, column, pane.current.getBoundingClientRect(), pointer);
++      }
++    };
+     const findRoot = () => pane.current?.querySelector("diffs-container")?.shadowRoot ?? null;
+     const onPointerDown = (event: PointerEvent) => {
+       if (event.button !== 0 || isInMenu(event)) return;
+       startY = event.clientY;
+       setSelection(null);
+-      if (!event.shiftKey) span.current = null;
++      if (event.shiftKey) return;
++      span.current = null;
++      const root = findRoot();
++      column = root && holdSelectionIn(root, event.composedPath()[0]);
++    };
++    const onPointerMove = ({ buttons, clientX: x, clientY: y }: PointerEvent) => {
++      pointer = buttons === 1 ? { x, y } : null;
+     };
+     const onPointerUp = (event: PointerEvent) => {
+       if (event.button !== 0 || isInMenu(event)) return;
+@@ -63,6 +80,8 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
+       cancelAnimationFrame(frame);
+       frame = requestAnimationFrame(() => {
+         const root = findRoot();
++        if (root) follow(root);
++        pointer = null;
+         span.current = root && readSpan(root, span.current);
+         const code = root && span.current && readSelectedCode(root, span.current);
+         const anchor = root && span.current && createAnchor(root, span.current, { x, y });
+@@ -71,6 +90,7 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
+     };
+     const onSelectionChange = () => {
+       const root = findRoot();
++      if (root) follow(root);
+       const known = span.current;
+       span.current = root && readSpan(root, known);
+       if (span.current !== null) return;
+@@ -78,11 +98,13 @@ export function useCodeSelection(pane: RefObject<HTMLElement | null>): CodeSelec
+       else setSelection(null);
+     };
+     document.addEventListener("pointerdown", onPointerDown, true);
++    document.addEventListener("pointermove", onPointerMove, true);
+     document.addEventListener("pointerup", onPointerUp, true);
+     document.addEventListener("selectionchange", onSelectionChange);
+     return () => {
+       cancelAnimationFrame(frame);
+       document.removeEventListener("pointerdown", onPointerDown, true);
++      document.removeEventListener("pointermove", onPointerMove, true);
+       document.removeEventListener("pointerup", onPointerUp, true);
+       document.removeEventListener("selectionchange", onSelectionChange);
+     };
+@@ -97,19 +119,19 @@ function isInMenu({ target }: Event): boolean {
+   return target instanceof Element && target.closest(`[${SELECTION_MENU}]`) !== null;
+ }
+ 
+-function isInPage(root: ShadowRoot, { start, end }: CodeSpan): boolean {
+-  return listRows(root).some((row) => readRowIndex(row) >= start.row && readRowIndex(row) <= end.row);
++function isInPage(root: ShadowRoot, span: CodeSpan): boolean {
++  return listSpanRows(root, span).length > 0;
+ }
+ 
+ /** The point of the row at the released end that is closest to the pointer. */
+ function createAnchor(root: ShadowRoot, span: CodeSpan, pointer: { x: number; y: number }): SelectionAnchor | null {
+   const index = span.isBackward ? span.start.row : span.end.row;
+   const findRect = () =>
+-    listRows(root)
++    listRows(root, span.column)
+       .find((row) => readRowIndex(row) === index)
+       ?.getBoundingClientRect();
+   const rect = findRect();
+-  const contextElement = root.querySelector("[data-code]");
++  const contextElement = root.querySelector(`[data-code][data-${span.column}]`);
+   if (rect === undefined || contextElement === null) return null;
+   const dx = pointer.x - rect.x;
+   const dy = Math.min(Math.max(pointer.y - rect.y, 0), rect.height);
+diff --git a/tests/tab/quote-lines.test.ts b/tests/tab/quote-lines.test.ts
+index 12ec9cb..3095e4e 100644
+--- a/tests/tab/quote-lines.test.ts
++++ b/tests/tab/quote-lines.test.ts
+@@ -23,7 +23,7 @@ const file = changedFile("src/a.ts", {
+ const text = { additionLines: number("new", 60), deletionLines: number("old", 60) };
+ 
+ const quote = (range: SelectedLineRange, changes: Partial<ChangedFile> = {}) =>
+-  quoteLines({ ...file, ...changes }, text, range)?.split("\n");
++  quoteLines({ ...file, ...changes }, text, { lines: range })?.split("\n");
+ const wrap = (...lines: string[]) => ["```diff", "--- a/src/a.ts", "+++ b/src/a.ts", ...lines, "```"];
+ 
+ it("numbers removed lines on the old side", () => {
+@@ -63,6 +63,19 @@ it("keeps unfolded lines at the end of a selection", () => {
+   expect(quote({ start: 20, end: 40, side: "additions" })).toHaveLength(26);
+ });
+ 
++it("quotes one column of two", () => {
++  const range = { start: 2, end: 9, side: "additions", endSide: "deletions" } as const;
++  const quoteColumn = (column: "additions" | "deletions") =>
++    quoteLines(file, text, { lines: range, column })?.split("\n");
++
++  expect(quoteColumn("deletions")).toEqual(
++    wrap("@@ -2,8 +2,5 @@", " new 2", "-old 3", "-old 4", " new 4", " new 5", " new 6", " new 7", "-old 9"),
++  );
++  expect(quoteColumn("additions")).toEqual(
++    wrap("@@ -2,5 +2,6 @@", " new 2", "+new 3", " new 4", " new 5", " new 6", " new 7"),
++  );
++});
++
+ it("names both paths of a renamed file and none for the missing side", () => {
+   const range = { start: 3, end: 3, side: "additions" } as const;
+ 
+@@ -76,7 +89,7 @@ it("names both paths of a renamed file and none for the missing side", () => {
+ 
+ it("names the selected part of a line", () => {
+   const range = { start: 40, end: 40, side: "additions" } as const;
+-  const name = (fragment: string) => quoteLines(file, text, range, fragment)?.split("\n").at(-1);
++  const name = (fragment: string) => quoteLines(file, text, { lines: range, fragment })?.split("\n").at(-1);
+ 
+   expect(name("new")).toBe("Выделено: `new`");
+   expect(name("`a`")).toBe("Выделено: `` `a` ``");
+@@ -84,7 +97,7 @@ it("names the selected part of a line", () => {
+ 
+ it("writes a fence longer than the ones in the code", () => {
+   const code = { ...text, additionLines: ["```ts\n", ...text.additionLines.slice(1)] };
+-  const lines = quoteLines(file, code, { start: 1, end: 1, side: "additions" })?.split("\n");
++  const lines = quoteLines(file, code, { lines: { start: 1, end: 1, side: "additions" } })?.split("\n");
+ 
+   expect(lines?.at(0)).toBe("````diff");
+   expect(lines?.at(-1)).toBe("````");
+@@ -93,12 +106,12 @@ it("writes a fence longer than the ones in the code", () => {
+ it("writes a patch that applies to the old side", () => {
+   const edited = changedFile("a.ts", { oldLines: 3, newLines: 4, added: [{ from: 2, to: 2 }] });
+   const sides = { deletionLines: ["a\n", "\n", "c\n"], additionLines: ["a\n", "b\n", "\n", "c\n"] };
+-  const block = quoteLines(edited, sides, { start: 1, end: 4, side: "additions" }) ?? "";
++  const block = quoteLines(edited, sides, { lines: { start: 1, end: 4, side: "additions" } }) ?? "";
+   const [patch] = parsePatch(block.replaceAll(/^```.*\n?/gm, ""));
+ 
+   expect(patch && applyPatch(sides.deletionLines.join(""), patch)).toBe(sides.additionLines.join(""));
+ });
+ 
+ it("has nothing to quote for a line that is not in the file", () => {
+-  expect(quoteLines(file, text, { start: 61, end: 61, side: "additions" })).toBeNull();
++  expect(quoteLines(file, text, { lines: { start: 61, end: 61, side: "additions" } })).toBeNull();
+ });

@@ -1,0 +1,14 @@
+{
+  "title": "Подсветка шага в двух колонках",
+  "base": "base",
+  "routes": [
+    {
+      "id": "paint",
+      "files": [
+        {
+          "path": "src/tab/diff/paint-rows.ts"
+        }
+      ]
+    }
+  ]
+}
