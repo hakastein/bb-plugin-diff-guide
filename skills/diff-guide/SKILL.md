@@ -38,10 +38,10 @@ Go from the request to a published guide without questions. Name your choice of 
 
 **Decisions**: go through the changed files and what was said about the work, and write down for each file why it was changed and why this way. Look for:
 
-- **what the old code assumed** and the task broke: "the selection searched the whole diff, because there was one column";
+- **what the old code assumed** and the task broke: "the total was counted once, at checkout, because a paid order could not be edited";
 - **what was reused** and what it saved: a setting of a library, a function that already did half of the work;
 - **where a rule or a number comes from**: another part of the product, a wish of the user;
-- **what the platform does** that the code has to work around: "over text that cannot be selected, Chrome moves the end of the selection to the edge of the column".
+- **what the platform does** that the code has to work around: "MySQL commits the open transaction on `ALTER TABLE`, so a failed migration is not rolled back as a whole".
 
 An explanation made up afterwards sounds the same as a true one, so each decision carries its source, and only these count: a line of code or a comment in it, a message of the user, an issue, the output of a run. What an agent considered on the way is a guess and stays out, and so does any story of attempts and rejected variants. Code written in another chat has its messages there: `bb thread search` finds it.
 
@@ -77,7 +77,7 @@ Write the list of the work with its files before running commands. Read it alone
 
 - **The first route is the work that does what the task asked for**, even when it is the smallest. It shows the edit without which the rest would not exist.
 - **The next routes follow from it**, in the order the person would ask: this is on now, so what stopped working, and what had to change because of that? Work that stands on its own comes after them.
-- **One route is one piece of work**, across all its files. Turning on a setting, writing a hook and adding a button are three routes, even when they are small and share files.
+- **One route is one piece of work**, across all its files. Adding a column, writing the job that fills it and showing the value on the page are three routes, even when they are small and share files.
 - **A step is one edit shown whole**: the entire new function or the entire changed block, about a screen. Pieces of several files share a step when they are one edit, such as a value passed through them. A long new file is split at its functions.
 - **A file is opened once in a route.** Come back to it in another route when the code there belongs to other work. A function changed by two routes is shown whole in the first, and the file note names the second.
 - **Inside a route, follow the call from the entry point**: the button, the endpoint or the command, then what it calls. Types, schemas, settings and shared helpers go right before the step that uses them.
@@ -88,25 +88,25 @@ Write the list of the work with its files before running commands. Read it alone
 
 ## 4. Write the texts
 
-**Every text says what was done, without a narrator: "Removed the hardcoded address", «Убран хардкод адреса».** The edit comes first, then the reason. Leave out "we" and "I". Name the edit itself: from "the file takes the view from the session" the reader cannot tell whether the line is new, moved or replaced.
+**Every text says what was done, without a narrator: "Removed the hardcoded address", «Убран хардкод адреса».** The edit comes first, then the reason. Leave out "we" and "I". Name the edit itself: from "the report takes the currency from the order" the reader cannot tell whether the line is new, moved or replaced.
 
 In Russian the edit is a short participle:
 
 | What happened     | Template                             | Example                                                                           |
 | ----------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
-| new code          | Добавлен X: что он делает            | «Добавлен проп `onCodeResize`, он вызывается из `onResize` панели с кодом.»       |
-| removed           | Убран X из Y. Откуда значение теперь | «Убран хардкод `diffStyle: "unified"` из `FIXED_OPTIONS`. Вид берётся из сессии.» |
-| replaced          | X заменён на Y там-то                | «`WrapButton` заменён на `ViewButtons` в шапке файла.»                            |
-| moved             | X перенесён в Y                      | «Кнопка перенесена в `ViewButtons`.»                                              |
-| corrected         | Исправлен X: что происходит теперь   | «Исправлена `readRowLine`: слева возвращается `data-alt-line`.»                   |
-| a value passed on | В X передан Y                        | «В `Split` передан `session.setCodeWidth`.»                                       |
-| a limit           | X ограничен Y                        | «Выделение ограничено одной колонкой.»                                            |
-| a test            | Добавлен тест: что проверяется       | «Добавлен тест: один диапазон цитируется слева и справа.»                         |
-| documentation     | Описан X                             | «Описаны обе кнопки и порог 760 px.»                                              |
+| new code          | Добавлен X: что он делает            | «Добавлен `InvoiceMailer`: он собирает письмо и кладёт его в `MailQueue`.»        |
+| removed           | Убран X из Y. Откуда значение теперь | «Убран хардкод `currency = "USD"` из `PriceFormatter`. Валюта берётся из заказа.» |
+| replaced          | X заменён на Y там-то                | «`md5` заменён на `password_hash` в `UserService::register`.»                     |
+| moved             | X перенесён в Y                      | «Проверка остатка перенесена в `Cart.addItem`.»                                   |
+| corrected         | Исправлен X: что происходит теперь   | «Исправлена `parseDate`: дата без часового пояса читается как UTC.»               |
+| a value passed on | В X передан Y                        | «В `ReportQuery` передан `companyId`.»                                            |
+| a limit           | X ограничен Y                        | «Выгрузка ограничена 10 000 строк.»                                               |
+| a test            | Добавлен тест: что проверяется       | «Добавлен тест: второй платёж с тем же ключом отклоняется.»                       |
+| documentation     | Описан X                             | «Описаны переменные `SMTP_HOST` и `SMTP_PORT`.»                                   |
 
-How the new code works is told in the same form: «при нажатии запоминается колонка», «лишние строки отбрасываются по знаку». The cause is told as a plain fact, with the one who acts: «`listRows` собирал строки всего диффа», «Chrome переносит конец выделения».
+How the new code works is told in the same form: «на повторный запрос возвращается сохранённый ответ», «просроченные ссылки отбрасываются по `expires_at`». The cause is told as a plain fact, with the one who acts: «`loadOrders` делал запрос на каждую строку таблицы», «`fetch` не считает ответ 500 ошибкой».
 
-- **Route title**: what was done, two to seven words: "Added the button that switches the view", «Добавлена кнопка переключения». The titles in a row are the decomposition of the task.
+- **Route title**: what was done, two to seven words: "Added the export to CSV", «Добавлена выгрузка в CSV». The titles in a row are the decomposition of the task.
 - **Route text** (`--reason`): two to four short sentences. **The old code did X. With this task that breaks because Y. So Z was done.** Tell the parts this work has, with the names from the code.
 - **Step title**: names the edit in the same form. **Step note** (`--note`): most steps do without it.
 - **Overview**: the task in the terms of the code, two to five sentences. What already did the main work, what was left to do, which assumption of the old code broke, where most of the lines went.
@@ -116,17 +116,17 @@ How the new code works is told in the same form: «при нажатии зап�
 | Says nothing about the code                                           | Tells what was done and why                                                                                        |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | "Mark the link as used, so that nobody can enter with an old letter." | "The check and the mark are joined in one `UPDATE`. With two queries, two quick clicks would both pass the check." |
-| "The view used to be here, among the constant settings."              | "Removed the hardcoded `diffStyle: "unified"` from `FIXED_OPTIONS`. The view now comes from the session."          |
-| "The same above the code of a step."                                  | "Replaced `WrapButton` with `ViewButtons` above the code of a step."                                               |
+| "The currency used to be here, among the constants."                  | "Removed the hardcoded `currency = "USD"` from `PriceFormatter`. The currency now comes from the order."           |
+| "The same in the monthly report."                                     | "Replaced `loadOrders` with `OrderQuery` in `MonthlyReport`."                                                      |
 
 ### No questions left
 
 The person reads a text next to the code and must not stop to ask "why is it here?", "what for?", "so is it connected or not?". A question is not answered with one more sentence; the text is built so that it does not arise:
 
-- **The need comes before the thing.** "Added a hook: which view to show" makes one ask what the hook is for. First the rule it serves, then its name: «Пока вид не выбран кнопкой, он зависит от ширины. Выбор и ширина — это состояние React, поэтому правило лежит в хуке `useDiffStyle`.»
-- **The size is explained where it surprises.** When a library does the main work and the diff still has 300 lines, the overview says at once what the rest of them do.
-- **The words match the code beside them.** "The hook is connected to the session" next to `interface ReadingSession extends DiffStyleState` leaves one guessing. Name what is seen there: «`useDiffStyle` вызывается внутри `useReadingSession`, его поля входят в объект сессии. Поэтому тип `ReadingSession` расширен `DiffStyleState`.» Pick the key code that shows it.
-- **The short form wins.** «`CodeView` умеет рисовать две колонки. В него передаётся `diffStyle` вместо хардкода.» Anything the code beside it already shows is left out.
+- **The need comes before the thing.** "Added the class `GatewayThrottle`" makes one ask what it is for. First the rule it serves, then its name: «Платёжный шлюз отвечает 429, если запросы идут чаще раза в секунду. Паузу между ними держит новый класс `GatewayThrottle`.»
+- **The size is explained where it surprises.** When the task sounds like one line and the diff has hundreds, the overview says at once what the rest of them do.
+- **The words match the code beside them.** "The cache is connected to the repository" next to `constructor(private prices: PriceCache)` leaves one guessing. Name what is seen there: «`PriceCache` передан в конструктор `PriceRepository`. Метод `find` сначала ищет цену в нём, потом в базе.» Pick the key code that shows it.
+- **The short form wins.** «`Paginator` умеет листать по курсору. В него передан `cursor` вместо номера страницы.» Anything the code beside it already shows is left out.
 
 How to write a sentence that is read once:
 
@@ -140,7 +140,7 @@ How to write a sentence that is read once:
 
 The page shows each route as its title and files, and a click opens the card. From the card alone the person learns what happened in every file, and then opens the files to read them. An open file shows the notes of all routes that touch it, so together they tell the whole change of the file.
 
-- **File note** (`file describe`), for every file of a main route: first what was done in the file, then why, when the code does not show it. One or two short sentences: "Removed the hardcoded address", "Added the prop `onCodeResize`, called from `onResize`", "Passed `session.setCodeWidth` to `Split`". A file with one obvious edit does with the first half. Each note stands on its own: the reader may open that file only. A file touched by several routes gets its own note in each.
+- **File note** (`file describe`), for every file of a main route: first what was done in the file, then why, when the code does not show it. One or two short sentences: "Removed the hardcoded currency", "Added the field `expiresAt`, filled in `createLink`", "Passed `companyId` to `ReportQuery`". A file with one obvious edit does with the first half. Each note stands on its own: the reader may open that file only. A file touched by several routes gets its own note in each.
 - **Key code**: the lines where the decision is visible: the condition that decides, the call that does the work, the line that was wrong and what replaced it. Pick them for one or two files of a route, 12 lines in all, and only where they make sense without the code around them. Files that pass a value along do with the note.
 - **Flowchart** (`--flow`): for a route whose code chooses between outcomes or goes through several stages in order, when one sentence cannot hold them. The nodes name conditions, calls and results as they are in the code. Three to seven nodes, `flowchart TD`, a question is a hexagon with labelled ways out: `used{{"Was the link used?"}} -->|yes| no["Show the error"]`. Put labels in double quotes.
 
