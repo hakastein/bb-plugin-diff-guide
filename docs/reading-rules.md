@@ -122,24 +122,17 @@ Smaller is better is confirmed. A sharp border at 400 is not: 233 and 490 lines 
 - Opinion: a self-contained change includes its tests: [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
 - Asked: most developers prefer to read production code first: [Spadini et al. 2019](https://doi.org/10.1109/ICSE.2019.00110), section V.
 
-### 14. Tests come first when they explain the behaviour faster than the code
-
-Two cases: the tests were written before the code, or they read as a list of rules for behaviour the reader does not know.
-
-- Measured: with tests first, reviewers found the same share of defects in production code, more defects in tests, and fewer maintainability issues in production code. The time was the same. Experiment with 92 developers: [Spadini et al. 2019](https://doi.org/10.1109/ICSE.2019.00110), finding 1 and the conclusion.
-- Asked: tests give a short overview of what the code does, which helps those who do not know the code. Tests of poor quality do not work as a start: the same paper, findings 3 and 4.
-
 ## The rest
 
-### 15. Mechanical changes are one route at the end
+### 14. Mechanical changes stay with the work that caused them
 
-Import edits, renames, lock files and generated code. The imports of a new file are read with the file.
+Import edits, renames, lock files and generated code. The card of a route folds every file to its note, so these are easy to skim there.
 
-- Asked: one way to end a review is to put the unimportant rest last: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), section IV-B.
+- Ours: the reason of a mechanical edit is the work next to it.
 - Asked: reviewers count generated files, boilerplate and renames as easy: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), table III.
 - Opinion: data files and generated code can be scanned, code written by a person is read line by line: [Google, What to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html), "Every Line".
 
-### 16. A diagram appears when the parts of the change call each other across files
+### 15. A diagram appears when the parts of the change call each other across files
 
 It shows a handful of parts and what passes between them.
 
@@ -147,7 +140,7 @@ It shows a handful of parts and what passes between them.
 - Opinion: a whole call graph is overwhelming and hard to navigate, smaller pieces work: the same paper, section I.
 - Ours: three to eight nodes.
 
-### 17. The guide explains the change, the person does the review
+### 16. The guide explains the change, the person does the review
 
 The texts say what was done and why. The opinion of the code is the reader's.
 

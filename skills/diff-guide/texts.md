@@ -1,10 +1,6 @@
 # The texts of a guide
 
-The reader knows the task and reads code. Talk about the code: name the function, the setting, the attribute, the event. Any task can be solved in many ways, so say why it was done this way where the code does not show it.
-
-## What was done, then why
-
-**Every text says what was done, without a narrator: "Removed the hardcoded address", «Убран хардкод адреса».** The edit comes first, then the reason. Leave out "we" and "I". Name the edit itself: from "the report takes the currency from the order" the reader cannot tell whether the line is new, moved or replaced.
+**Every text says what was done in the code, then why, without a narrator: "Removed the hardcoded address", «Убран хардкод адреса».** Name the edit itself: from "the report takes the currency from the order" the reader cannot tell whether the line is new, moved or replaced.
 
 In Russian the edit is a short participle:
 
@@ -27,12 +23,11 @@ How the new code works is told in the same form: «на повторный за�
 | Says nothing about the code                                           | Tells what was done and why                                                                                        |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | "Mark the link as used, so that nobody can enter with an old letter." | "The check and the mark are joined in one `UPDATE`. With two queries, two quick clicks would both pass the check." |
-| "The currency used to be here, among the constants."                  | "Removed the hardcoded `currency = "USD"` from `PriceFormatter`. The currency now comes from the order."           |
 | "The same in the monthly report."                                     | "Replaced `loadOrders` with `OrderQuery` in `MonthlyReport`."                                                      |
 
 ## No questions left
 
-The person reads a text next to the code and must not stop to ask "why is it here?", "what for?", "so is it connected or not?". Build the text so that the question does not arise:
+The reader must not stop to ask "why is it here?", "what for?", "is it connected or not?":
 
 - **The need comes before the thing.** "Added the class `GatewayThrottle`" makes one ask what it is for. First the rule it serves, then its name: «Платёжный шлюз отвечает 429, если запросы идут чаще раза в секунду. Паузу между ними держит новый класс `GatewayThrottle`.»
 - **The words match the code beside them.** "The cache is connected to the repository" next to `constructor(private prices: PriceCache)` leaves one guessing. Name what is seen there: «`PriceCache` передан в конструктор `PriceRepository`. Метод `find` сначала ищет цену в нём, потом в базе.» Pick the key code that shows it.
@@ -40,8 +35,7 @@ The person reads a text next to the code and must not stop to ask "why is it her
 
 ## A sentence that is read once
 
-- One thought per sentence, in plain verbs: added, removed, replaced, moved, passed. Join cause and result with "so that", "because", "otherwise", "if".
+- One thought per sentence. Join cause and result with "so that", "because", "otherwise", "if".
 - Keep the extra word that makes the sentence easier; ten easy words are shorter to read than five dense ones.
 - Put names from the code in backticks; the page shows them as code. Say what a function does the first time you name it.
-- A number or an observation goes in only as it stands in its source.
 - Leave out praise and general virtues: "cleaner", "more convenient", "for consistency" name no decision.
