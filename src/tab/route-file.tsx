@@ -7,12 +7,13 @@ import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
 import { EditedLabel, ReadIcon } from "./components/progress";
+import { QuoteButton } from "./components/quote-button";
 import { ViewButtons } from "./components/view-buttons";
 import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { readRowLine } from "./diff/paint-rows";
-import { describeOrigin } from "./labels";
+import { describeOrigin, quoteFileNote } from "./labels";
 import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
@@ -32,7 +33,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const shown = opened ? whole : item;
   const progress = read.count([shown]);
-  const origin = describeOrigin(item);
+  const origin = describeOrigin(item.file);
 
   const close = () => {
     flushSync(() => setOpened(null));
@@ -46,8 +47,8 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
     setOpened({ anchor: line ? { line, top: row.getBoundingClientRect().top } : null });
   };
   return (
-    <li ref={box}>
-      <div className={cn("flex items-start gap-2", opened && "sticky top-0 z-10 -my-1 bg-sidebar py-1")}>
+    <li ref={box} className="group/file scroll-mt-(--route-header)">
+      <div className={cn("flex items-start gap-2", opened && "sticky top-(--route-header) z-10 -my-1 bg-sidebar py-1")}>
         <button
           aria-expanded={opened !== null}
           onClick={() => (opened ? close() : setOpened({ anchor: null }))}
@@ -59,13 +60,13 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
             className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", opened && "rotate-90")}
           />
           <span className="min-w-0 flex-1">
-            <span className="flex items-baseline gap-3">
-              <span className="min-w-0 truncate font-mono text-[13px] leading-5 text-foreground">
+            <span className="flex flex-wrap items-baseline gap-x-3">
+              <span className="max-w-full truncate font-mono text-[13px] leading-5 text-foreground">
                 {plan.fileNames.get(file.path)}
               </span>
               <LineDelta lines={shown.lines} />
               {origin ? (
-                <span className="min-w-0 truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
+                <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
               ) : null}
               {progress.read > 0 && progress.read < progress.total ? (
                 <span className="shrink-0 text-[12px] leading-5 text-subtle-foreground tabular-nums">
@@ -87,6 +88,13 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
           </span>
         </button>
         {opened ? <ViewButtons {...session} {...style} /> : null}
+        <QuoteButton
+          quote={quoteFileNote(plan.guide.id, route, item)}
+          className={cn(
+            !opened &&
+              "opacity-0 group-hover/file:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+          )}
+        />
       </div>
       {opened ? (
         <div className="mb-3">

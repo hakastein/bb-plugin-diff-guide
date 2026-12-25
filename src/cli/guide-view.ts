@@ -6,7 +6,7 @@ import type { FileNote, RouteState, StepState } from "../domain/route";
 import { formatStepRef } from "./step-ref";
 
 export function describeGuide(check: GuideCheck) {
-  const { id, title, worktree, base, publishedAt, overview, routes, nodes, edges } = check.guide;
+  const { id, title, worktree, base, moves, publishedAt, overview, routes, nodes, edges } = check.guide;
   const edited = new Set("edited" in check ? check.edited.map(formatStepRef) : []);
   return {
     guide: id,
@@ -14,6 +14,7 @@ export function describeGuide(check: GuideCheck) {
     worktree,
     base,
     published: publishedAt,
+    ...(moves.length > 0 && { moves: Object.fromEntries(moves.map(({ from, to }) => [from, to])) }),
     ...("problem" in check && { problem: check.problem }),
     overview,
     routes: routes.map((route) => describeRoute(route, edited)),
@@ -50,11 +51,10 @@ function describeRoute(route: RouteState, edited: ReadonlySet<string>) {
   };
 }
 
-function describeFile({ path, note, movedTo, keyCode }: FileNote) {
+function describeFile({ path, note, keyCode }: FileNote) {
   return {
     file: path,
     note,
-    ...(movedTo !== null && { moved_to: movedTo }),
     ...(keyCode && { key_code: formatPieces([keyCode]).join() }),
   };
 }

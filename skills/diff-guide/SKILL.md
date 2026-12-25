@@ -67,6 +67,8 @@ For each edit answer: what did the old code do here, why was that no longer enou
 
 The code itself answers a part of these questions: who else calls the function, what the old line assumed, what a comment or a test says. What anybody wanted comes from the brief alone. When nothing tells why, say what the old code did and what it does now, and stop there.
 
+**Moved files**: git takes a file that was moved and rewritten for a deleted and a new one. When a new file holds the code of a deleted one, declare it before the steps: `bb diff-guide move create <old path> <new path>`. The diff then compares the two, as with any renamed file, and shows only what was really changed.
+
 You are ready when you can say of every edit what was done and why.
 
 ## 3. Lay out the routes
@@ -117,6 +119,15 @@ How the new code works is told in the same form: «при нажатии зап�
 | "The view used to be here, among the constant settings."              | "Removed the hardcoded `diffStyle: "unified"` from `FIXED_OPTIONS`. The view now comes from the session."          |
 | "The same above the code of a step."                                  | "Replaced `WrapButton` with `ViewButtons` above the code of a step."                                               |
 
+### No questions left
+
+The person reads a text next to the code and must not stop to ask "why is it here?", "what for?", "so is it connected or not?". A question is not answered with one more sentence; the text is built so that it does not arise:
+
+- **The need comes before the thing.** "Added a hook: which view to show" makes one ask what the hook is for. First the rule it serves, then its name: «Пока вид не выбран кнопкой, он зависит от ширины. Выбор и ширина — это состояние React, поэтому правило лежит в хуке `useDiffStyle`.»
+- **The size is explained where it surprises.** When a library does the main work and the diff still has 300 lines, the overview says at once what the rest of them do.
+- **The words match the code beside them.** "The hook is connected to the session" next to `interface ReadingSession extends DiffStyleState` leaves one guessing. Name what is seen there: «`useDiffStyle` вызывается внутри `useReadingSession`, его поля входят в объект сессии. Поэтому тип `ReadingSession` расширен `DiffStyleState`.» Pick the key code that shows it.
+- **The short form wins.** «`CodeView` умеет рисовать две колонки. В него передаётся `diffStyle` вместо хардкода.» Anything the code beside it already shows is left out.
+
 How to write a sentence that is read once:
 
 - One thought per sentence, in plain verbs: added, removed, replaced, moved, passed. Join cause and result with "so that", "because", "otherwise", "if".
@@ -130,7 +141,6 @@ How to write a sentence that is read once:
 The page shows each route as its title and files, and a click opens the card. From the card alone the person learns what happened in every file, and then opens the files to read them. An open file shows the notes of all routes that touch it, so together they tell the whole change of the file.
 
 - **File note** (`file describe`), for every file of a main route: first what was done in the file, then why, when the code does not show it. One or two short sentences: "Removed the hardcoded address", "Added the prop `onCodeResize`, called from `onResize`", "Passed `session.setCodeWidth` to `Split`". A file with one obvious edit does with the first half. Each note stands on its own: the reader may open that file only. A file touched by several routes gets its own note in each.
-- **Moved code**: git shows a file that was moved and rewritten as one deleted and one new. When the code of a deleted file lives on in another, describe it with `--moved-to <file>`: the page says "moved to" instead of "deleted".
 - **Key code**: the lines where the decision is visible: the condition that decides, the call that does the work, the line that was wrong and what replaced it. Pick them for one or two files of a route, 12 lines in all, and only where they make sense without the code around them. Files that pass a value along do with the note.
 - **Flowchart** (`--flow`): for a route whose code chooses between outcomes or goes through several stages in order, when one sentence cannot hold them. The nodes name conditions, calls and results as they are in the code. Three to seven nodes, `flowchart TD`, a question is a hexagon with labelled ways out: `used{{"Was the link used?"}} -->|yes| no["Show the error"]`. Put labels in double quotes.
 
@@ -164,7 +174,7 @@ Commands work on the latest guide of the chat. When the chat has several guides 
 
 `unplaced` prints what no step contains. Put each remainder with the work it belongs to; sweeping it into the mechanical route hides code from the person.
 
-**Read the texts before `publish`** as `show` prints them, like someone who has not seen the code. First the titles in a row: is the whole task there? Is every text free of a narrator? Then for each file: what was done? Rewrite a text that could have been written before the code existed, and a sentence that has to be read twice. Then compare each statement with the code of its step, and each way through a flowchart with the condition in the code. Cross out a cause that neither the brief nor the code gives. The guide is ready when every file says what was done in it and `unplaced` is empty.
+**Read the texts before `publish`** as `show` prints them, like someone who has not seen the code. First the titles in a row: is the whole task there? Is every text free of a narrator? Does any of them leave a question? Then for each file: what was done? Rewrite a text that could have been written before the code existed, and a sentence that has to be read twice. Then compare each statement with the code of its step, and each way through a flowchart with the condition in the code. Cross out a cause that neither the brief nor the code gives. The guide is ready when every file says what was done in it and `unplaced` is empty.
 
 ## 6. Hand over
 

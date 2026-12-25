@@ -24,7 +24,8 @@ function fullGuide(id = "g1") {
   guide.route("b").addStep({ title: "Two", pieces: [wholeFile("a.ts")], before: 1 });
   guide.updateRoute("b", { flow: "flowchart TD\n  a --> b" });
   guide.route("b").describeFile(newLines("z.ts", 5, 6), "With key code");
-  guide.route("b").describeFile(wholeFile("a.ts"), "Without", "z.ts");
+  guide.route("b").describeFile(wholeFile("a.ts"), "Without");
+  guide.addMove({ from: "old.ts", to: "z.ts" });
   for (const node of ["y", "x"]) guide.diagram.addNode(node, node.toUpperCase());
   guide.diagram.connect("y", "x", "calls");
   guide.diagram.connect("x", "y");

@@ -15,8 +15,10 @@ interface HostContext {
 export default experimental_defineHostEntry({
   contract: hostContract,
   handlers: {
-    readDiff: ({ worktree, base }, context) =>
-      orFailure(async () => readWorktreeDiff(worktree, base, await openObjects(context), context.signal)),
+    readDiff: ({ worktree, base, moves }, context) =>
+      orFailure(async () =>
+        readWorktreeDiff({ path: worktree, base, moves }, await openObjects(context), context.signal),
+      ),
     readPatch: ({ worktree, version }, context) =>
       orFailure(async () => {
         const repository = await openRepository(worktree, await openObjects(context), context.signal);

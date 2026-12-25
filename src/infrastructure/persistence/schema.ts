@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import { foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { FileMove } from "../../domain/diff";
 import { ROUTE_KINDS } from "../../domain/route";
 
 export const guides = sqliteTable(
@@ -10,6 +11,7 @@ export const guides = sqliteTable(
     threadId: text(),
     worktree: text().notNull(),
     base: text().notNull(),
+    moves: text({ mode: "json" }).$type<FileMove[]>().notNull().default([]),
     title: text().notNull(),
     overview: text(),
     createdAt: text().notNull(),
@@ -47,7 +49,6 @@ export const routeFiles = sqliteTable(
     path: text().notNull(),
     position: integer().notNull(),
     note: text().notNull(),
-    movedTo: text(),
     side: text({ enum: ["new", "old"] }),
     fromLine: integer(),
     toLine: integer(),

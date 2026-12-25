@@ -83,8 +83,8 @@ export class FakeDiffReader implements DiffReader {
 
   constructor(public diff: WorktreeDiff) {}
 
-  async read({ hostId, worktree, base }: DiffSource): Promise<WorktreeDiff> {
-    this.sources.push({ hostId, worktree, base });
+  async read({ hostId, worktree, base, moves }: DiffSource): Promise<WorktreeDiff> {
+    this.sources.push({ hostId, worktree, base, moves });
     return this.diff;
   }
 }

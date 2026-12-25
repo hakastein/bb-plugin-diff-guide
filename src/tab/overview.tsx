@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
+import { useResizeObserver } from "usehooks-ts";
 import { Virtualizer } from "@pierre/diffs/react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Button } from "@/components/ui/button";
@@ -7,9 +8,9 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { CodeText } from "./components/code-text";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { UnreadList } from "./components/unread-list";
+import { QuoteButton } from "./components/quote-button";
 import { Diagram } from "./diagram/diagram";
-import { formatFileCount, formatLineCount } from "./labels";
+import { formatFileCount, formatLineCount, quoteRoute } from "./labels";
 import { RouteFileItem } from "./route-file";
 import type { ReadingRoute } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
@@ -17,8 +18,6 @@ import type { ReadingSession } from "./state/use-reading-session";
 export function Overview({ session }: { session: ReadingSession }) {
   const { plan, read } = session;
   const { guide, routes, files } = plan;
-  /** A card that is read now stays: hiding it would move the page under the reader. */
-  const [readBefore] = useState(() => new Set(routes.filter((route) => read.hasAll(route.files)).map(({ id }) => id)));
   const page = useRef<HTMLDivElement>(null);
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
     () => new Set(routes.length === 1 ? routes.map(({ id }) => id) : []),
@@ -43,25 +42,19 @@ export function Overview({ session }: { session: ReadingSession }) {
             <Diagram session={session} onOpenRoute={openFromDiagram} />
           </div>
         ) : null}
-        <div className="mt-8">
-          <UnreadList items={routes} isRead={({ id }) => readBefore.has(id)}>
-            {(shown) => (
-              <ul aria-label="Маршруты" className="space-y-1.5">
-                {shown.map((route) => (
-                  <li key={`${route.kind}/${route.id}`}>
-                    <RouteCard
-                      route={route}
-                      number={route.kind === "main" ? routes.indexOf(route) + 1 : null}
-                      session={session}
-                      isOpen={openIds.has(route.id)}
-                      onToggle={() => toggle(route)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </UnreadList>
-        </div>
+        <ul aria-label="Маршруты" className="mt-8 space-y-1.5">
+          {routes.map((route, index) => (
+            <li key={`${route.kind}/${route.id}`}>
+              <RouteCard
+                route={route}
+                number={route.kind === "main" ? index + 1 : null}
+                session={session}
+                isOpen={openIds.has(route.id)}
+                onToggle={() => toggle(route)}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
     </Virtualizer>
   );
@@ -85,41 +78,62 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   const lines = read.count(route.files);
   const isStarted = lines.read > 0 && lines.read < lines.total;
   const isRead = read.hasAll(route.files);
+  const card = useRef<HTMLElement>(null!);
+  const header = useRef<HTMLDivElement>(null!);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  useResizeObserver({ ref: header, box: "border-box", onResize: ({ height = 0 }) => setHeaderHeight(height) });
+
+  const toggle = () => {
+    flushSync(onToggle);
+    if (isOpen) card.current.scrollIntoView({ block: "nearest" });
+  };
   return (
-    <section aria-label={route.title} data-route={route.id} className="scroll-mt-2 rounded-lg bg-sidebar">
-      <button
-        aria-expanded={isOpen}
-        onClick={onToggle}
-        className="flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-accent"
+    <section
+      ref={card}
+      aria-label={route.title}
+      data-route={route.id}
+      style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
+      className="rounded-lg bg-sidebar"
+    >
+      <div
+        ref={header}
+        className={cn("flex items-start gap-1 rounded-lg bg-sidebar pr-2", isOpen && "sticky top-0 z-20")}
       >
-        <Icon
-          name="ChevronRight"
-          className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", isOpen && "rotate-90")}
-        />
-        <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14px] leading-5 font-medium text-foreground">
-            <CodeText text={route.title} />
-          </span>
-          {isOpen ? null : (
-            <span className="mt-0.5 block font-mono text-[12px] leading-5 text-subtle-foreground">
-              {route.files.map(({ file }) => plan.fileNames.get(file.path)).join(", ")}
+        <button
+          aria-expanded={isOpen}
+          onClick={toggle}
+          className="flex min-w-0 flex-1 items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-accent"
+        >
+          <Icon
+            name="ChevronRight"
+            className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", isOpen && "rotate-90")}
+          />
+          <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] leading-5 font-medium text-foreground">
+              <CodeText text={route.title} />
             </span>
-          )}
-        </span>
-        {!isOpen && read.hasEdited(route.files) ? <EditedLabel /> : null}
-        <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
-          {isStarted ? `${lines.read} из ` : ""}
-          {formatLineCount(lines.total)}
-        </span>
-        {isRead ? (
-          <span className="flex w-20 shrink-0 justify-end">
-            <ReadIcon />
+            {isOpen ? null : (
+              <span className="mt-0.5 block font-mono text-[12px] leading-5 text-subtle-foreground">
+                {route.files.map(({ file }) => plan.fileNames.get(file.path)).join(", ")}
+              </span>
+            )}
           </span>
-        ) : (
-          <ProgressBar {...lines} className="mt-2 w-20 shrink-0" />
-        )}
-      </button>
+          {!isOpen && read.hasEdited(route.files) ? <EditedLabel /> : null}
+          <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
+            {isStarted ? `${lines.read} из ` : ""}
+            {formatLineCount(lines.total)}
+          </span>
+          {isRead ? (
+            <span className="flex w-20 shrink-0 justify-end">
+              <ReadIcon />
+            </span>
+          ) : (
+            <ProgressBar {...lines} className="mt-2 w-20 shrink-0" />
+          )}
+        </button>
+        <QuoteButton quote={quoteRoute(plan.guide.id, route)} className="mt-1.5" />
+      </div>
       {isOpen ? (
         <div className="pr-3 pb-3 pl-[58px]">
           {route.reason ? (

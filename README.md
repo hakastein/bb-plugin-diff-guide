@@ -27,6 +27,7 @@ bb diff-guide route create request "Added the endpoint that sends the letter" --
 bb diff-guide step create request "Accept an address and send the letter" src/reset.ts:10-42,50 --note "Answers the same for unknown emails"
 bb diff-guide file describe request src/reset.ts:18-23 "Moved the search for the account into the job of the queue"   # lines 18-23 are shown on the card
 bb diff-guide step update request/1 src/reset.ts:10-60   # fixes one step, the rest stays
+bb diff-guide move create src/mail.ts src/letter.ts      # a rewritten file is compared with the old one
 bb diff-guide unplaced                                # what is left
 bb diff-guide show                                    # the guide; marks steps whose code was edited
 bb diff-guide publish                                 # checks everything against the current code, prints the link
@@ -39,13 +40,13 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the routes. A route shows its title and files; a click opens its text, flowchart and key code. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the routes. A route shows its title and files; a click opens its text, flowchart and key code. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Add to chat** next to a route or a file quotes what the guide says there in the message to the agent. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
 Drag the edge of a list to change its width; the button at the top left of the code hides the list and brings it back.
 
-The lists show what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
+**Файлы** lists what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
 
 A changed line that has stayed on the screen for a second is read; a bar on the left marks the lines that are not. A line read in one route is read everywhere, in every guide of the worktree.
 

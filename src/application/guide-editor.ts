@@ -1,5 +1,5 @@
 import { countChangedLines, findUnplaced, type Unplaced } from "../domain/coverage";
-import { findFile, type WorktreeDiff } from "../domain/diff";
+import { findFile, type FileMove } from "../domain/diff";
 import { GuideError } from "../domain/guide-error";
 import { Guide, type DiffSource, type StepRef } from "../domain/guide";
 import { parsePiece, parsePieces } from "../domain/piece-notation";
@@ -8,7 +8,7 @@ import { getGuide } from "./get-guide";
 import type { CodeReader, CurrentCode } from "./code-reader";
 import type { Clock, GuideRepository, IdGenerator } from "./ports";
 
-export interface GuideDraft extends DiffSource {
+export interface GuideDraft extends Omit<DiffSource, "moves"> {
   threadId: string | null;
   title: string;
   overview?: string | undefined;
@@ -16,13 +16,6 @@ export interface GuideDraft extends DiffSource {
 
 /** A step as its author types it: pieces are in the piece notation. */
 export type StepText = Omit<StepDraft, "pieces"> & { pieces: string[] };
-
-/** What a route says about a file; `target` is the file or its key code in the piece notation. */
-export interface FileText {
-  target: string;
-  note: string;
-  movedTo?: string | undefined;
-}
 
 export interface StepReport extends StepRef {
   stepLines: number;
@@ -39,7 +32,7 @@ export class GuideEditor {
   ) {}
 
   async create(draft: GuideDraft, signal?: AbortSignal): Promise<{ guide: Guide; unplaced: Unplaced }> {
-    const { diff } = await this.code.read(draft, [], signal);
+    const { diff } = await this.code.read({ ...draft, moves: [] }, [], signal);
     const guide = Guide.create({ ...draft, id: this.ids.next(), worktree: diff.worktree }, this.clock.now());
     this.guides.save(guide);
     return { guide, unplaced: findUnplaced(guide, diff) };
@@ -57,6 +50,14 @@ export class GuideEditor {
   async changeBase(id: string, base: string, signal?: AbortSignal): Promise<void> {
     await this.code.read({ ...getGuide(this.guides, id).source, base }, [], signal);
     this.edit(id, (guide) => guide.update({ base }));
+  }
+
+  async addMove(id: string, move: FileMove, signal?: AbortSignal): Promise<void> {
+    const { diff } = await this.readCode(id, signal);
+    if (findFile(diff, move.from)?.kind !== "deleted")
+      throw new GuideError("invalid_move", `${move.from} is not a deleted file`);
+    if (findFile(diff, move.to)?.kind !== "added") throw new GuideError("invalid_move", `${move.to} is not a new file`);
+    this.edit(id, (guide) => guide.addMove(move));
   }
 
   async addStep(
@@ -87,16 +88,10 @@ export class GuideEditor {
   }
 
   /** `target` is a file, with the lines of its key code if there are any: `src/a.ts:10-14`. */
-  async describeFile(
-    id: string,
-    routeId: string,
-    { target, note, movedTo }: FileText,
-    signal?: AbortSignal,
-  ): Promise<string> {
+  async describeFile(id: string, routeId: string, target: string, note: string, signal?: AbortSignal): Promise<string> {
     const { diff } = await this.readCode(id, signal);
     const piece = parsePiece(target, diff);
-    if (movedTo !== undefined) checkMove(diff, piece.file, movedTo);
-    this.edit(id, (guide) => guide.route(routeId).describeFile(piece, note, movedTo));
+    this.edit(id, (guide) => guide.route(routeId).describeFile(piece, note));
     return piece.file;
   }
 
@@ -122,13 +117,5 @@ export class GuideEditor {
       ),
       unplacedLines: findUnplaced(guide, diff).lines,
     };
-  }
-}
-
-function checkMove(diff: WorktreeDiff, from: string, to: string): void {
-  if (findFile(diff, from)?.kind !== "deleted") throw new GuideError("invalid_move", `${from} is not a deleted file`);
-  const target = findFile(diff, to);
-  if (target === undefined || target.kind === "deleted") {
-    throw new GuideError("invalid_move", `${to} is not a changed file that exists now`);
   }
 }

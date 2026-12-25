@@ -1,7 +1,7 @@
 import { experimental_PluginRpcCallError as RpcCallError } from "@get-bb/plugin-sdk/app";
 import type { ChangedFile } from "../domain/diff";
 import type { GuideChanges } from "./state/guide-changes";
-import type { RouteFile } from "./state/reading-plan";
+import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 
 export function pluralize(count: number, one: string, few: string, many: string): string {
   const forms: Partial<Record<Intl.LDMLPluralRule, string>> = { one, few, many };
@@ -31,12 +31,20 @@ export function nameFiles(paths: readonly string[]): ReadonlyMap<string, string>
   );
 }
 
-export function describeOrigin({ file, movedTo, movedFrom }: RouteFile): string | null {
-  if (movedTo !== null) return `перемещён в ${movedTo}`;
-  if (movedFrom !== null) return `перемещён из ${movedFrom}`;
-  if (file.kind === "renamed") return `перемещён из ${file.oldPath}`;
-  if (file.kind === "added") return "новый файл";
-  return file.kind === "deleted" ? "файл удалён" : null;
+export function describeOrigin({ kind, path, oldPath }: ChangedFile): string | null {
+  if (kind === "added") return "новый файл";
+  if (kind === "deleted") return "файл удалён";
+  if (oldPath === null) return null;
+  return `перемещён из ${getFolder(oldPath) === getFolder(path) ? getFileName(oldPath) : oldPath}`;
+}
+
+/** A piece of a guide for the agent: it finds the place by the ids. */
+export function quoteRoute(guideId: string, { id, title, reason }: ReadingRoute): string {
+  return [`Гайд \`${guideId}\`, этап \`${id}\`: ${title}`, ...(reason ? [reason] : [])].join("\n\n");
+}
+
+export function quoteFileNote(guideId: string, route: ReadingRoute, { file, note }: RouteFile): string {
+  return [`Гайд \`${guideId}\`, этап \`${route.id}\`, \`${file.path}\``, ...(note ? [note] : [])].join("\n\n");
 }
 
 /** What happened to a file that has no changed lines. */

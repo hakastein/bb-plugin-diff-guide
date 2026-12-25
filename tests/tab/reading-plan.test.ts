@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import type { ChangedFile } from "../../src/domain/diff";
 import type { PlacedPiece } from "../../src/domain/piece";
-import { describeOrigin } from "../../src/tab/labels";
 import { buildReadingPlan } from "../../src/tab/state/reading-plan";
 import { changedFile, createGuide, newFile, newLines, oldLines, wholeFile } from "../builders";
 
@@ -64,16 +63,4 @@ it("shows what is said about a file, without key code that does not fit it", () 
     { note: "Fits", keyCode: { lines: { from: 3, to: 3 } } },
     { note: "Does not fit", keyCode: null },
   ]);
-});
-
-it("names both ends of a moved file", () => {
-  const old = changedFile("src/old.ts", { kind: "deleted", newLines: 0, removed: [{ from: 1, to: 2, after: 0 }] });
-  const files = [old, newFile("src/new.ts", 2)];
-  const guide = createGuide();
-  guide.addRoute({ id: "r", title: "Route", kind: "main" });
-  guide.route("r").addStep({ title: "Step", pieces: files.map(({ path }) => wholeFile(path)) });
-  guide.route("r").describeFile(wholeFile("src/old.ts"), "Moved", "src/new.ts");
-  const [route] = buildReadingPlan({ guide: guide.toState(), files }).routes;
-
-  expect(route?.files.map(describeOrigin)).toEqual(["перемещён в new.ts", "перемещён из old.ts"]);
 });

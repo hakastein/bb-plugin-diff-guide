@@ -18,17 +18,10 @@ export const fileCommands = ({ editor, selector }: CliDependencies) => ({
         required: true,
       },
     ],
-    options: {
-      ...guideOption,
-      "moved-to": {
-        type: "string",
-        description: "For a deleted file: the changed file that holds its code now; the guide shows it as moved",
-      },
-    },
+    options: guideOption,
     async run({ options, positionals: { route, file, note } }, context) {
       const id = selector.select(options.guide, context);
-      const text = { target: file, note, movedTo: options["moved-to"] };
-      return printYaml({ route, file: await editor.describeFile(id, route, text, context.signal) });
+      return printYaml({ route, file: await editor.describeFile(id, route, file, note, context.signal) });
     },
   }),
 
@@ -39,6 +32,32 @@ export const fileCommands = ({ editor, selector }: CliDependencies) => ({
     run({ options, positionals: { route, file } }, context) {
       editor.edit(selector.select(options.guide, context), (guide) => guide.route(route).removeFile(file));
       return printYaml({ deleted: file });
+    },
+  }),
+
+  "move create": cliCommand({
+    summary: "Show a deleted and a new file as one moved file",
+    description:
+      "For a file that was moved and rewritten so much that git takes it for two. " +
+      "The diff then holds only the new path, compared with the old file. Declare moves before the steps.",
+    positionals: [
+      { name: "from", description: "Path of the deleted file", required: true },
+      { name: "to", description: "Path of the new file that holds its code", required: true },
+    ],
+    options: guideOption,
+    async run({ options, positionals: { from, to } }, context) {
+      await editor.addMove(selector.select(options.guide, context), { from, to }, context.signal);
+      return printYaml({ moved: from, to });
+    },
+  }),
+
+  "move delete": cliCommand({
+    summary: "Show a moved file as a deleted and a new one again",
+    positionals: [{ name: "from", description: "Path of the deleted file", required: true }],
+    options: guideOption,
+    run({ options, positionals: { from } }, context) {
+      editor.edit(selector.select(options.guide, context), (guide) => guide.removeMove(from));
+      return printYaml({ deleted: from });
     },
   }),
 });

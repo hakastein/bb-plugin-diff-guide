@@ -17,8 +17,6 @@ export interface KeyCodePiece {
 /** What a route does to one file. */
 export interface RouteFile extends FileLines {
   note: string | null;
-  movedTo: string | null;
-  movedFrom: string | null;
   keyCode: KeyCodePiece | null;
 }
 
@@ -44,15 +42,9 @@ export interface ReadingPlan {
 
 export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "files">): ReadingPlan {
   const byPath = new Map(files.map((file) => [file.path, file]));
-  const fileNames = nameFiles([...byPath.keys()]);
-  const moves = guide.routes.flatMap((route) =>
-    route.files.flatMap(({ path, movedTo }) => (movedTo === null ? [] : [{ from: path, to: movedTo }])),
-  );
-  const toRouteFiles = (pieces: readonly Piece[], notes: readonly FileNote[]) =>
-    buildRouteFiles(pieces, notes, byPath).map((item) => ({ ...item, ...nameMove(item.file, moves, fileNames) }));
   const routes = guide.routes.map(({ id, title, reason, flow, kind, files: notes, steps }): ReadingRoute => {
     const pieces = steps.flatMap((step) => step.pieces);
-    return { id, title, reason, flow, kind, files: toRouteFiles(pieces, notes) };
+    return { id, title, reason, flow, kind, files: buildRouteFiles(pieces, notes, byPath) };
   });
   const unplaced: ReadingRoute = {
     id: "",
@@ -60,7 +52,7 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
     reason: null,
     flow: null,
     kind: "unplaced",
-    files: toRouteFiles(findUnplaced(new Guide(guide), { files }).pieces, []),
+    files: buildRouteFiles(findUnplaced(new Guide(guide), { files }).pieces, [], byPath),
   };
   return {
     guide,
@@ -68,19 +60,9 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
       const file = byPath.get(path);
       return file ? [selectFileLines(file, [{ file: path, lines: null }])] : [];
     }),
-    fileNames,
+    fileNames: nameFiles([...byPath.keys()]),
     routes: [...routes, unplaced].filter((route) => route.files.length > 0),
   };
-}
-
-function nameMove(
-  { path, kind }: ChangedFile,
-  moves: readonly { from: string; to: string }[],
-  names: ReadonlyMap<string, string>,
-): Pick<RouteFile, "movedTo" | "movedFrom"> {
-  const to = kind === "deleted" ? moves.find(({ from }) => from === path)?.to : undefined;
-  const from = kind === "added" ? moves.find((move) => move.to === path)?.from : undefined;
-  return { movedTo: names.get(to ?? "") ?? null, movedFrom: names.get(from ?? "") ?? null };
 }
 
 /** Files that are no longer in the diff are left out. */
@@ -88,7 +70,7 @@ function buildRouteFiles(
   pieces: readonly Piece[],
   notes: readonly FileNote[],
   files: ReadonlyMap<string, ChangedFile>,
-): Omit<RouteFile, "movedTo" | "movedFrom">[] {
+): RouteFile[] {
   return [...Map.groupBy(pieces, (piece) => piece.file)].flatMap(([path, own]) => {
     const file = files.get(path);
     if (file === undefined) return [];

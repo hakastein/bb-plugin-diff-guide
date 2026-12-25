@@ -43,6 +43,13 @@
       "when": 1798199534906,
       "tag": "0005_moved_files",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798201556354,
+      "tag": "0006_guide_moves",
+      "breakpoints": true
     }
   ]
 }

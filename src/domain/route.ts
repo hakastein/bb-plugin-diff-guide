@@ -25,7 +25,6 @@ export interface StepState {
 export interface FileNote {
   path: string;
   note: string;
-  movedTo: string | null;
   keyCode: PlacedPiece | null;
 }
 
@@ -111,8 +110,8 @@ export class Route {
     };
   }
 
-  describeFile(piece: PlacedPiece, note: string, movedTo: string | null = null): void {
-    const described = { path: piece.file, note: parseFileNote(note), movedTo, keyCode: piece.lines && piece };
+  describeFile(piece: PlacedPiece, note: string): void {
+    const described = { path: piece.file, note: parseFileNote(note), keyCode: piece.lines && piece };
     const others = this.files.filter(({ path }) => path !== piece.file);
     this.state = { ...this.state, files: [...others, described] };
   }

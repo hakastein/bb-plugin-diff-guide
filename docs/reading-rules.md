@@ -31,13 +31,13 @@ The agent that did the work hands over the decisions with the place each is know
 
 ### 3. A sentence is understood at the first reading
 
-Sentences are full, with a verb and a conjunction. They say what was done, without a narrator. Names from the code and facts about a library appear where the sentence is unclear without them.
+Sentences are full, with a verb and a conjunction. They say what was done, without a narrator. The need comes before the thing that serves it, so the reader does not stop to ask what it is for. Names from the code and facts about a library appear where the sentence is unclear without them.
 
 - Ours: a check the author can run without a reader.
 
 ### 4. The reader knows what to expect in a file before opening it
 
-The card of a route says for each file what was done in it, then why when the code does not show it. A file whose code moved elsewhere is shown as moved. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
+The card of a route says for each file what was done in it, then why when the code does not show it. A file that was moved and rewritten is compared with the old one. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
 
 - Asked: reviewers form expectations and later compare them with the code: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), section IV, "Context Building".
 - Ours: 12 lines of code on a card, so that the cards can still be looked through.

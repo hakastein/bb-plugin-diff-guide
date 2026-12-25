@@ -1,5 +1,5 @@
 import { Diagram, type DiagramState } from "./diagram";
-import type { ChangedFile } from "./diff";
+import type { ChangedFile, FileMove } from "./diff";
 import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
 import type { PlacedPiece } from "./piece";
@@ -16,6 +16,7 @@ export interface WorktreeRef {
 /** The diff a guide leads through: a worktree against its base. */
 export interface DiffSource extends WorktreeRef {
   base: string;
+  moves: FileMove[];
 }
 
 export interface GuideDetails extends DiffSource {
@@ -58,7 +59,12 @@ export class Guide {
   }
 
   static create(
-    draft: DiffSource & { id: string; threadId: string | null; title: string; overview?: string | undefined },
+    draft: Omit<DiffSource, "moves"> & {
+      id: string;
+      threadId: string | null;
+      title: string;
+      overview?: string | undefined;
+    },
     now: Date,
   ): Guide {
     const createdAt = now.toISOString();
@@ -69,6 +75,7 @@ export class Guide {
       createdAt,
       updatedAt: createdAt,
       publishedAt: null,
+      moves: [],
       routes: [],
       nodes: [],
       edges: [],
@@ -80,8 +87,8 @@ export class Guide {
   }
 
   get source(): DiffSource {
-    const { hostId, worktree, base } = this.details;
-    return { hostId, worktree, base };
+    const { hostId, worktree, base, moves } = this.details;
+    return { hostId, worktree, base, moves };
   }
 
   get title(): string {
@@ -119,6 +126,19 @@ export class Guide {
       ...(overview !== undefined && { overview: parseOverview(overview) }),
       ...(base !== undefined && { base }),
     };
+  }
+
+  addMove(move: FileMove): void {
+    const { moves } = this.details;
+    if (moves.some(({ from, to }) => from === move.from || to === move.to))
+      throw new GuideError("already_exists", `${move.from} or ${move.to} is already moved`);
+    this.details = { ...this.details, moves: [...moves, move] };
+  }
+
+  removeMove(from: string): void {
+    const moves = this.details.moves.filter((move) => move.from !== from);
+    if (moves.length === this.details.moves.length) throw new GuideError("not_found", `${from} is not moved`);
+    this.details = { ...this.details, moves };
   }
 
   route(id: string): Route {
