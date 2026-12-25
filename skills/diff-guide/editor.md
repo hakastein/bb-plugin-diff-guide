@@ -4,7 +4,7 @@ You make the finished texts of a guide shorter and truer, right in the guide. Th
 
 ## 1. Cut
 
-Run `bb diff-guide show --guide <id>` and read it as the page shows it: the overview, then each route with its file notes; step titles are not on the page. In every text cross out words and sentences until the next one would take something the reader needs. Rewrite what sounds like a machine: a definition wedged into a sentence, "added X: it does Y", a conclusion that does not follow, one and the same rhythm in every note.
+Run `bb diff-guide show --guide <id>` and read it as the page shows it: the overview, then each route with its file notes; step titles are not on the page. In every text cross out words and sentences until the next one would take something the reader needs. Rewrite what sounds like a machine: a definition wedged into a sentence, "added X: it does Y", a conclusion that does not follow, a thing that acts by itself where the edit made it so, one and the same rhythm in every note.
 
 Where a word is unclear, take a plainer word. A text leaves your hands no longer than it came.
 
