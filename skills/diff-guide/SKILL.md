@@ -11,7 +11,7 @@ Think of how a task is decomposed before the work: write the service, add the co
 
 The reader knows the task and reads code. Talk about the code: name the function, the setting, the attribute, the event. Any task can be solved in many ways, so say why this one was taken where the code does not show it: what in the old code forced the edit, why it is in this place. These are the **decisions**.
 
-The guide is one page: the overview, the list of the work, then a card for each item. A click on a file opens all its changes in place.
+The guide is one page: the overview, then the list of the work with the files of every item. A click on an item opens its card, a click on a file opens all its changes in place.
 
 The person does the review. The guide, the messages between agents and the answer in the chat tell what was decided and why; the opinion of the code is the person's.
 
@@ -117,7 +117,7 @@ How to write a sentence that is read once:
 
 ### The card of a route
 
-The page shows each route as a card. From the card alone the person learns what happened in every file, and then opens the files to read them. An open file shows the notes of all routes that touch it, so together they tell the whole change of the file.
+The page shows each route as its title and files, and a click opens the card. From the card alone the person learns what happened in every file, and then opens the files to read them. An open file shows the notes of all routes that touch it, so together they tell the whole change of the file.
 
 - **File note** (`file describe`), for every file of a main route: first what was done in the file, then why, when the code does not show it. One or two short sentences: "Removed the hardcoded address", "Added the prop `onCodeResize` and call it from `onResize`", "Passed `session.setCodeWidth` to `Split`". A file with one obvious edit does with the first half. Each note stands on its own: the reader may open that file only. A file touched by several routes gets its own note in each.
 - **Moved code**: git shows a file that was moved and rewritten as one deleted and one new. When the code of a deleted file lives on in another, describe it with `--moved-to <file>`: the page says "moved to" instead of "deleted".

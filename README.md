@@ -39,7 +39,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the list of the work with its files, the diagram and the cards of the routes. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Прочитано** marks the file as read and closes it. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the routes. A route shows its title and files; a click opens its text, flowchart and key code. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Прочитано** marks the file as read and closes it. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
