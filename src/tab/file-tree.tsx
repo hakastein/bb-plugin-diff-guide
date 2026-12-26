@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import type { FileTreeOptions, GitStatusEntry } from "@pierre/trees";
 import { FileTree as Tree, useFileTree } from "@pierre/trees/react";
 import { experimental_useCodeTheme as useCodeTheme } from "@get-bb/plugin-sdk/app";
-import type { FileLines, ReadLines } from "../domain/read-lines";
+import type { ReadMarks } from "../domain/read-marks";
 import treeStyles from "./file-tree.css" with { type: "text" };
+import type { PlannedFile } from "./state/reading-plan";
+import { isFileRead } from "./state/use-reading-session";
 
 const FIXED_OPTIONS = {
   flattenEmptyDirectories: true,
@@ -44,9 +46,9 @@ const COLORS = {
 } as CSSProperties;
 
 interface FileTreeProps {
-  files: FileLines[];
-  current: FileLines;
-  read: ReadLines;
+  files: PlannedFile[];
+  current: PlannedFile;
+  read: ReadMarks;
   onOpen(path: string): void;
 }
 
@@ -78,14 +80,15 @@ export function FileTree({ files, current, read, onOpen }: FileTreeProps) {
     },
     getRowAttributes({ path }) {
       const item = latest.current.byPath.get(path);
-      return item && latest.current.read.hasAll([item]) ? { "data-read": "" } : undefined;
+      return item && isFileRead(latest.current.read, item) ? { "data-read": "" } : undefined;
     },
     renderRowDecoration({ item: { path } }) {
       const item = latest.current.byPath.get(path);
       if (item === undefined) return null;
-      if (latest.current.read.hasAll([item])) return { text: "✓", title: "Прочитано" };
-      const lines = latest.current.read.count([item]);
-      return lines.total === 0 ? null : { text: `${lines.total - lines.read}`, title: "Не прочитано строк" };
+      const { read: done, total } = latest.current.read.count(item.parts);
+      if (total > 0 && done === total) return { text: "✓", title: "Прочитано" };
+      if (done > 0) return { text: `${done}/${total}`, title: "Прочитано в части маршрутов" };
+      return null;
     },
   });
 

@@ -1,36 +1,50 @@
 import { useMemo, useState } from "react";
 import type { OpenGuide } from "../../application/guide-reader";
-import type { ReadLines } from "../../domain/read-lines";
-import { buildReadingPlan, type ReadingPlan } from "./reading-plan";
-import { useReadLines, type MarkLines } from "./use-read-lines";
+import type { ReadMarks } from "../../domain/read-marks";
+import { buildReadingPlan, type PlannedFile, type ReadingPlan } from "./reading-plan";
+import { useReadMarks, type SetRead } from "./use-read-marks";
 
 export type Section = "guide" | "files";
 
 /** One guide on the screen: what is read and where the reader is. */
 export interface ReadingSession {
   plan: ReadingPlan;
-  read: ReadLines;
-  mark: MarkLines;
+  read: ReadMarks;
+  setRead: SetRead;
   section: Section;
   show(section: Section): void;
+  blockId: string | null;
+  openBlock(id: string | null): void;
   chosenPath: string | null;
   chooseFile(path: string): void;
   isWrapped: boolean;
   toggleWrap(): void;
 }
 
+export function isFileRead(read: ReadMarks, item: PlannedFile): boolean {
+  const { read: done, total } = read.count(item.parts);
+  return total > 0 && done === total;
+}
+
 export function useReadingSession(opened: OpenGuide): ReadingSession {
   const plan = useMemo(() => buildReadingPlan(opened), [opened]);
-  const { read, mark } = useReadLines(opened.guide.id, opened.read);
+  const { read, setRead } = useReadMarks(opened.guide.id, opened.marks);
   const [section, show] = useState<Section>("guide");
-  const [chosenPath, chooseFile] = useState(() => plan.files.find((item) => !read.hasAll([item]))?.file.path ?? null);
+  const [selectedBlockId, openBlock] = useState<string | null>(null);
+  const blockId =
+    selectedBlockId !== null && plan.blocks.some((block) => block.id === selectedBlockId) ? selectedBlockId : null;
+  const [chosenPath, chooseFile] = useState(
+    () => plan.files.find((item) => !isFileRead(read, item))?.file.path ?? null,
+  );
   const [isWrapped, setWrapped] = useState(true);
   return {
     plan,
     read,
-    mark,
+    setRead,
     section,
     show,
+    blockId,
+    openBlock,
     chosenPath,
     chooseFile,
     isWrapped,

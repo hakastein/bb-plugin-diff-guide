@@ -18,7 +18,6 @@ export function registerRpc(bb: Pick<BbPluginApi, "rpc">, reader: GuideReader): 
         reader.setRead(id, items, isRead);
         return null;
       }),
-    markLines: () => null,
   });
 }
 

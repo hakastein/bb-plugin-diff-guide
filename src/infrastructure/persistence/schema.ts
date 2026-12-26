@@ -23,6 +23,20 @@ export const guides = sqliteTable(
   ],
 );
 
+export const blocks = sqliteTable(
+  "blocks",
+  {
+    guideId: text()
+      .notNull()
+      .references(() => guides.id, { onDelete: "cascade" }),
+    id: text().notNull(),
+    position: integer().notNull(),
+    title: text().notNull(),
+    summary: text(),
+  },
+  (table) => [primaryKey({ columns: [table.guideId, table.id] })],
+);
+
 export const routes = sqliteTable(
   "routes",
   {
@@ -36,6 +50,24 @@ export const routes = sqliteTable(
     flow: text(),
   },
   (table) => [primaryKey({ columns: [table.guideId, table.id] })],
+);
+
+export const blockRoutes = sqliteTable(
+  "block_routes",
+  {
+    guideId: text().notNull(),
+    routeId: text().notNull(),
+    blockId: text().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.guideId, table.routeId] }),
+    foreignKey({ columns: [table.guideId, table.routeId], foreignColumns: [routes.guideId, routes.id] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [table.guideId, table.blockId], foreignColumns: [blocks.guideId, blocks.id] }).onDelete(
+      "cascade",
+    ),
+  ],
 );
 
 /** Why a route touches a file; `side`, the lines and the version are null when it has no key code. */
@@ -133,59 +165,96 @@ export const edges = sqliteTable(
   ],
 );
 
-/** Files with read lines, and read files that have no changed lines. */
-export const readFiles = sqliteTable(
-  "read_files",
+export const blockNodes = sqliteTable(
+  "block_nodes",
   {
-    hostId: text().notNull(),
-    worktree: text().notNull(),
-    path: text().notNull(),
-    version: text().notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.hostId, table.worktree, table.path] })],
-);
-
-export const readLines = sqliteTable(
-  "read_lines",
-  {
-    hostId: text().notNull(),
-    worktree: text().notNull(),
-    path: text().notNull(),
-    side: text({ enum: ["new", "old"] }).notNull(),
-    line: integer().notNull(),
+    guideId: text().notNull(),
+    blockId: text().notNull(),
+    id: text().notNull(),
+    position: integer().notNull(),
+    title: text().notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.hostId, table.worktree, table.path, table.side, table.line] }),
+    primaryKey({ columns: [table.guideId, table.blockId, table.id] }),
+    foreignKey({ columns: [table.guideId, table.blockId], foreignColumns: [blocks.guideId, blocks.id] }).onDelete(
+      "cascade",
+    ),
+  ],
+);
+
+export const blockEdges = sqliteTable(
+  "block_edges",
+  {
+    guideId: text().notNull(),
+    blockId: text().notNull(),
+    fromId: text().notNull(),
+    toId: text().notNull(),
+    position: integer().notNull(),
+    title: text(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.guideId, table.blockId, table.fromId, table.toId] }),
     foreignKey({
-      columns: [table.hostId, table.worktree, table.path],
-      foreignColumns: [readFiles.hostId, readFiles.worktree, readFiles.path],
+      columns: [table.guideId, table.blockId, table.fromId],
+      foreignColumns: [blockNodes.guideId, blockNodes.blockId, blockNodes.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.guideId, table.blockId, table.toId],
+      foreignColumns: [blockNodes.guideId, blockNodes.blockId, blockNodes.id],
     }).onDelete("cascade"),
   ],
 );
 
-/** Lines that were edited after the reader had started the file. */
-export const editedLines = sqliteTable(
-  "edited_lines",
+/** Files ticked as read in a route; `routeId` is empty for unplaced changes. */
+export const readMarks = sqliteTable(
+  "read_marks",
   {
-    hostId: text().notNull(),
-    worktree: text().notNull(),
+    guideId: text()
+      .notNull()
+      .references(() => guides.id, { onDelete: "cascade" }),
+    routeId: text().notNull(),
+    path: text().notNull(),
+    version: text().notNull(),
+    isEdited: integer({ mode: "boolean" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.guideId, table.routeId, table.path] })],
+);
+
+export const readMarkRanges = sqliteTable(
+  "read_mark_ranges",
+  {
+    guideId: text().notNull(),
+    routeId: text().notNull(),
     path: text().notNull(),
     side: text({ enum: ["new", "old"] }).notNull(),
-    line: integer().notNull(),
+    fromLine: integer().notNull(),
+    toLine: integer().notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.hostId, table.worktree, table.path, table.side, table.line] }),
+    primaryKey({ columns: [table.guideId, table.routeId, table.path, table.side, table.fromLine] }),
     foreignKey({
-      columns: [table.hostId, table.worktree, table.path],
-      foreignColumns: [readFiles.hostId, readFiles.worktree, readFiles.path],
+      columns: [table.guideId, table.routeId, table.path],
+      foreignColumns: [readMarks.guideId, readMarks.routeId, readMarks.path],
     }).onDelete("cascade"),
   ],
 );
 
 export const guideRelations = relations(guides, ({ many }) => ({
+  blocks: many(blocks),
+  blockRoutes: many(blockRoutes),
   routes: many(routes),
   nodes: many(nodes),
   edges: many(edges),
+}));
+
+export const blockRelations = relations(blocks, ({ one, many }) => ({
+  guide: one(guides, { fields: [blocks.guideId], references: [guides.id] }),
+  nodes: many(blockNodes),
+  edges: many(blockEdges),
+}));
+
+export const blockRouteRelations = relations(blockRoutes, ({ one }) => ({
+  guide: one(guides, { fields: [blockRoutes.guideId], references: [guides.id] }),
 }));
 
 export const routeRelations = relations(routes, ({ one, many }) => ({
@@ -218,21 +287,21 @@ export const edgeRelations = relations(edges, ({ one }) => ({
   guide: one(guides, { fields: [edges.guideId], references: [guides.id] }),
 }));
 
-export const readFileRelations = relations(readFiles, ({ many }) => ({
-  lines: many(readLines),
-  edited: many(editedLines),
+export const blockNodeRelations = relations(blockNodes, ({ one }) => ({
+  block: one(blocks, { fields: [blockNodes.guideId, blockNodes.blockId], references: [blocks.guideId, blocks.id] }),
 }));
 
-export const readLineRelations = relations(readLines, ({ one }) => ({
-  file: one(readFiles, {
-    fields: [readLines.hostId, readLines.worktree, readLines.path],
-    references: [readFiles.hostId, readFiles.worktree, readFiles.path],
-  }),
+export const blockEdgeRelations = relations(blockEdges, ({ one }) => ({
+  block: one(blocks, { fields: [blockEdges.guideId, blockEdges.blockId], references: [blocks.guideId, blocks.id] }),
 }));
 
-export const editedLineRelations = relations(editedLines, ({ one }) => ({
-  file: one(readFiles, {
-    fields: [editedLines.hostId, editedLines.worktree, editedLines.path],
-    references: [readFiles.hostId, readFiles.worktree, readFiles.path],
+export const readMarkRelations = relations(readMarks, ({ many }) => ({
+  ranges: many(readMarkRanges),
+}));
+
+export const readMarkRangeRelations = relations(readMarkRanges, ({ one }) => ({
+  mark: one(readMarks, {
+    fields: [readMarkRanges.guideId, readMarkRanges.routeId, readMarkRanges.path],
+    references: [readMarks.guideId, readMarks.routeId, readMarks.path],
   }),
 }));

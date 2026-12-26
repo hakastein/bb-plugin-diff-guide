@@ -6,14 +6,14 @@
   --diffs-light-bg: var(--background);
 }
 
+/* Edits of other routes in a shared file stay visible for context, dimmed next to the open route. */
+[data-code][data-focused] :is([data-line], [data-column-number]):not([data-focus]) {
+  opacity: 0.42;
+}
+
 :host([data-selected-column="deletions"]) [data-additions],
 :host([data-selected-column="additions"]) [data-deletions] {
   user-select: none;
-}
-
-/* A bar shows what is unread. */
-[data-column-number][data-change]:not([data-read]) {
-  box-shadow: inset 3px 0 var(--timeline-accent);
 }
 
 /* A line rewritten as a whole needs no marks inside it. */

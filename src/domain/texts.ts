@@ -3,8 +3,16 @@ import { GuideError } from "./guide-error";
 export const TITLE_LIMIT = 80;
 export const NOTE_LIMIT = 200;
 export const REASON_LIMIT = 400;
+export const SUMMARY_LIMIT = 400;
 export const OVERVIEW_LIMIT = 1500;
 export const FLOW_LIMIT = 800;
+
+export function parseId(id: string): string {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) {
+    throw new GuideError("invalid_id", `"${id}" is not lowercase letters, digits and dashes`);
+  }
+  return id;
+}
 
 export function parseTitle(text: string): string {
   return parseLine("title", text, TITLE_LIMIT) ?? reject("the title is empty");
@@ -16,6 +24,10 @@ export function parseNote(text: string): string | null {
 
 export function parseReason(text: string): string | null {
   return parseLine("reason", text, REASON_LIMIT);
+}
+
+export function parseSummary(text: string): string | null {
+  return parseLine("summary", text, SUMMARY_LIMIT);
 }
 
 export function parseFileNote(text: string): string {

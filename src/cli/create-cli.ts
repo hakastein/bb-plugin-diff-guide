@@ -1,6 +1,7 @@
 import { defineCli, PluginCliError, type PluginCliCommand, type PluginCliRegistration } from "@get-bb/plugin-sdk";
 import { GuideError } from "../domain/guide-error";
 import { PIECE_NOTATION } from "./arguments";
+import { blockCommands } from "./block-commands";
 import type { CliDependencies } from "./dependencies";
 import { diagramCommands } from "./diagram-commands";
 import { fileCommands } from "./file-commands";
@@ -9,6 +10,7 @@ import { routeCommands } from "./route-commands";
 import { stepCommands } from "./step-commands";
 
 const DESCRIPTION = `A guide is an overview and routes made of steps; every changed line belongs to at least one step.
+For large changes, routes can be grouped into blocks: when a guide has blocks, every route must belong to one and guide diagram nodes must be block ids.
 Build it one command at a time, then publish it. Commands print YAML.
 
   bb diff-guide create "Password reset" --base main
@@ -22,6 +24,7 @@ Pieces of code: ${PIECE_NOTATION}`;
 export function createCli(dependencies: CliDependencies): PluginCliRegistration {
   const commands: Record<string, PluginCliCommand> = {
     ...guideCommands(dependencies),
+    ...blockCommands(dependencies),
     ...routeCommands(dependencies),
     ...stepCommands(dependencies),
     ...fileCommands(dependencies),

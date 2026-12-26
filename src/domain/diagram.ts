@@ -1,7 +1,7 @@
 import { GuideError } from "./guide-error";
 import { parseTitle } from "./texts";
 
-/** A node named like a route opens that route. */
+/** A node named like a block or route opens it. */
 export interface DiagramNode {
   id: string;
   title: string;

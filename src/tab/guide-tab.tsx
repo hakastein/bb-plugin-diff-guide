@@ -7,6 +7,7 @@ import { Notice } from "./components/notice";
 import { TextSelection } from "./components/text-selection";
 import { Files } from "./files";
 import { Header } from "./header";
+import { BlockPage } from "./block-page";
 import { Overview } from "./overview";
 import { describeError } from "./labels";
 import { useGuideChanges } from "./state/use-guide-changes";
@@ -52,6 +53,8 @@ interface GuideScreenProps extends GuideChoice {
 
 function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps) {
   const session = useReadingSession(opened);
+  const activeBlock =
+    session.blockId === null ? null : (session.plan.blocks.find((block) => block.id === session.blockId) ?? null);
   const found = useGuideChanges(opened);
   const screen = useRef<HTMLDivElement>(null);
   return (
@@ -63,10 +66,20 @@ function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps
       <Header session={session} {...choice} />
       <ChangesBar found={found} isUpdating={isUpdating} onUpdate={reload} />
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* Stays laid out under the files, so that the reader comes back to the same place. */}
-        <div className={cn("absolute inset-0 flex flex-col", session.section !== "guide" && "invisible")}>
+        {/* Stays laid out under blocks and files, so that the reader comes back to the same place. */}
+        <div
+          className={cn(
+            "absolute inset-0 flex flex-col",
+            (session.section !== "guide" || activeBlock !== null) && "invisible",
+          )}
+        >
           <Overview session={session} />
         </div>
+        {session.section === "guide" && activeBlock !== null ? (
+          <div className="absolute inset-0 flex flex-col">
+            <BlockPage key={activeBlock.id} block={activeBlock} session={session} />
+          </div>
+        ) : null}
         {session.section === "files" ? <Files session={session} /> : null}
       </div>
       <TextSelection pane={screen} />

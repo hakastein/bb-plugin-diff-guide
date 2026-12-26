@@ -2,7 +2,6 @@ import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import type { GuideVersion, OpenGuide, SeenFile } from "../application/guide-reader";
 import type { ChangedLine } from "../domain/piece";
-import type { FileMarks } from "../domain/read-lines";
 
 export interface GuideSummary {
   id: string;
@@ -11,12 +10,6 @@ export interface GuideSummary {
 }
 
 const changedLine = z.templateLiteral([z.enum(["+", "-"]), z.int().positive()]) satisfies z.ZodType<ChangedLine>;
-
-const fileMarks = z.strictObject({
-  file: z.string(),
-  version: z.string(),
-  lines: z.array(changedLine),
-}) satisfies z.ZodType<FileMarks>;
 
 const seenFile = z.strictObject({
   route: z.string(),
@@ -37,10 +30,6 @@ export const tabContract = defineRpcContract({
   },
   setRead: {
     input: z.strictObject({ id: z.string(), items: z.array(seenFile), isRead: z.boolean() }),
-    output: z.null(),
-  },
-  markLines: {
-    input: z.strictObject({ id: z.string(), marks: z.array(fileMarks) }),
     output: z.null(),
   },
 });

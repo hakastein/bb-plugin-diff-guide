@@ -1,4 +1,4 @@
-import type { BlockState } from "./block";
+import { Block, type BlockState } from "./block";
 import { Diagram, type DiagramState } from "./diagram";
 import type { ChangedFile, FileMove } from "./diff";
 import { GuideError } from "./guide-error";
@@ -59,10 +59,12 @@ export interface BlockDraft {
 export class Guide {
   readonly diagram: Diagram;
   private details: GuideDetails;
+  private blockList: Block[];
   private routeList: Route[];
 
   constructor({ blocks, routes, nodes, edges, ...details }: GuideState) {
     this.details = details;
+    this.blockList = blocks.map((block) => new Block(block));
     this.routeList = routes.map((route) => new Route(route));
     this.diagram = new Diagram({ nodes, edges });
   }
@@ -113,6 +115,10 @@ export class Guide {
     return this.details.overview;
   }
 
+  get blocks(): readonly Block[] {
+    return this.blockList;
+  }
+
   get routes(): readonly Route[] {
     return this.routeList;
   }
@@ -150,23 +156,36 @@ export class Guide {
     this.details = { ...this.details, moves };
   }
 
+  block(id: string): Block {
+    const block = this.blockList.find((candidate) => candidate.id === id);
+    if (block === undefined) throw new GuideError("not_found", `guide ${this.id} has no block ${id}`);
+    return block;
+  }
+
   route(id: string): Route {
     const route = this.routeList.find((candidate) => candidate.id === id);
     if (route === undefined) throw new GuideError("not_found", `guide ${this.id} has no route ${id}`);
     return route;
   }
 
-  addRoute({ id, before, ...texts }: RouteDraft): void {
+  addRoute({ id, block, before, ...texts }: RouteDraft): void {
     if (this.routeList.some((route) => route.id === id))
       throw new GuideError("already_exists", `route ${id} already exists`);
-    this.place(Route.create(id, texts), before);
+    const targetBlock = block === undefined ? null : this.block(block).id;
+    const next = this.resolveRouteBefore(before, targetBlock);
+    const route = Route.create(id, texts, targetBlock);
+    this.routeList = insertBefore(this.routeList, route, next);
   }
 
-  updateRoute(id: string, { before, ...changes }: Partial<Omit<RouteDraft, "id">>): void {
+  updateRoute(id: string, { block, before, ...changes }: Partial<Omit<RouteDraft, "id">>): void {
     const route = this.route(id);
-    const next = before === undefined ? this.routeList[this.routeList.indexOf(route) + 1]?.id : before;
+    const targetBlock = block === undefined ? route.block : this.block(block).id;
+    const next = before === undefined ? undefined : this.resolveRouteBefore(before, targetBlock);
     route.update(changes);
-    this.place(route, next);
+    route.setBlock(targetBlock);
+    if (before !== undefined) {
+      this.routeList = insertBefore(this.routeList, route, next);
+    }
   }
 
   removeRoute(id: string): void {
@@ -174,16 +193,35 @@ export class Guide {
     this.routeList = this.routeList.filter((other) => other !== route);
   }
 
-  addBlock(draft: BlockDraft): void {}
+  addBlock({ id, before, ...texts }: BlockDraft): void {
+    if (this.blockList.some((block) => block.id === id))
+      throw new GuideError("already_exists", `block ${id} already exists`);
+    const next = before === undefined ? undefined : this.block(before);
+    const block = Block.create(id, texts);
+    this.blockList = insertBefore(this.blockList, block, next);
+  }
 
-  updateBlock(id: string, changes: Partial<Omit<BlockDraft, "id">>): void {}
+  updateBlock(id: string, { before, ...changes }: Partial<Omit<BlockDraft, "id">>): void {
+    const block = this.block(id);
+    const next = before === undefined ? undefined : this.block(before);
+    block.update(changes);
+    if (before !== undefined) {
+      this.blockList = insertBefore(this.blockList, block, next);
+    }
+  }
 
   /** Deletes a block with its diagram; its routes stay in the guide. */
-  removeBlock(id: string): void {}
+  removeBlock(id: string): void {
+    const block = this.block(id);
+    this.blockList = this.blockList.filter((other) => other !== block);
+    for (const route of this.routeList) {
+      if (route.block === id) route.setBlock(null);
+    }
+  }
 
   /** The diagram of a block, or of the whole guide without one. */
   diagramOf(block?: string): Diagram {
-    return block === undefined ? this.diagram : new Diagram({ nodes: [], edges: [] });
+    return block === undefined ? this.diagram : this.block(block).diagram;
   }
 
   /** Moves the steps to the files as they are now; returns those whose code was edited. */
@@ -203,11 +241,17 @@ export class Guide {
   }
 
   toState(): GuideState {
+    const blocks = this.blockList.map((block) => block.toState());
     const routes = this.routeList.map((route) => route.toState());
-    return { ...this.details, blocks: [], routes, ...this.diagram.toState() };
+    return { ...this.details, blocks, routes, ...this.diagram.toState() };
   }
 
-  private place(route: Route, before: string | undefined): void {
-    this.routeList = insertBefore(this.routeList, route, before === undefined ? undefined : this.route(before));
+  private resolveRouteBefore(before: string | undefined, block: string | null): Route | undefined {
+    if (before === undefined) return undefined;
+    const next = this.route(before);
+    if (next.block !== block) {
+      throw new GuideError("invalid_order", `route ${before} is in another block`);
+    }
+    return next;
   }
 }

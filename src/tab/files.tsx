@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
-import type { FileLines } from "../domain/read-lines";
+import { countDelta } from "../domain/route-files";
 import { FilePath, LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
 import { Notice } from "./components/notice";
-import { ReadIcon } from "./components/progress";
+import { ReadCheckbox } from "./components/progress";
 import { Split } from "./components/split";
 import { UnreadList } from "./components/unread-list";
 import { ViewButtons } from "./components/view-buttons";
@@ -11,8 +11,9 @@ import { DiffView } from "./diff/diff-view";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { FileTree } from "./file-tree";
 import { formatFileCount, getFileName } from "./labels";
+import type { PlannedFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
-import type { ReadingSession } from "./state/use-reading-session";
+import { isFileRead, type ReadingSession } from "./state/use-reading-session";
 
 /** Every changed file, whatever the routes are. */
 export function Files({ session }: { session: ReadingSession }) {
@@ -29,7 +30,7 @@ export function Files({ session }: { session: ReadingSession }) {
       isListOpen={isListOpen}
       onToggleList={() => setListOpen(!isListOpen)}
       list={
-        <UnreadList items={plan.files} isRead={(item) => read.hasAll([item])} current={current}>
+        <UnreadList items={plan.files} isRead={(item) => isFileRead(read, item)} current={current}>
           {(shown) => (
             <FileTree
               files={shown}
@@ -51,23 +52,24 @@ export function Files({ session }: { session: ReadingSession }) {
 
 interface FilePaneProps {
   session: ReadingSession;
-  item: FileLines;
+  item: PlannedFile;
   listButton: ReactNode;
 }
 
 function FilePane({ session, item, listButton }: FilePaneProps) {
-  const { plan, read } = session;
-  const { file, lines } = item;
+  const { plan, read, setRead } = session;
+  const { file } = item;
   const pane = useRef<HTMLDivElement>(null!);
   const style = useDiffStyle(pane);
+  const delta = countDelta([item]);
   return (
     <div ref={pane} className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border-seam px-4">
         {listButton}
         <FilePath path={file.path} className="flex-1" />
-        <LineDelta lines={lines} />
+        <LineDelta {...delta} />
         <ViewButtons {...session} {...style} />
-        {read.hasAll([item]) ? <ReadIcon /> : null}
+        <ReadCheckbox checked={isFileRead(read, item)} onChange={(checked) => setRead(item.parts, checked)} />
       </div>
       <FileNotes routes={plan.routes} path={file.path} className="shrink-0 border-b border-border-seam px-4 py-2" />
       <LoadedDiff session={session} file={file}>

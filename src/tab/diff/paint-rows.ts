@@ -2,7 +2,7 @@ import type { ChangedLine } from "../../domain/piece";
 import { formatLineCount } from "../labels";
 
 export interface PaintOptions {
-  isRead(line: ChangedLine): boolean;
+  focus: ReadonlySet<ChangedLine> | null;
   isWrapped: boolean;
 }
 
@@ -21,16 +21,17 @@ export function paintRows(root: ShadowRoot, options: PaintOptions): void {
   for (const separator of root.querySelectorAll("[data-unmodified-lines]")) translateSeparator(separator);
 }
 
-function paintCode(code: Element, { isRead, isWrapped }: PaintOptions): void {
+function paintCode(code: Element, { focus, isWrapped }: PaintOptions): void {
+  setFlag(code, "data-focused", focus !== null);
   const gutter = code.querySelector("[data-gutter]")?.children ?? [];
   const rows = code.querySelector("[data-content]")?.children ?? [];
   for (const [index, row] of [...rows].entries()) {
     const line = readRowLine(row);
     if (line === null || !(row instanceof HTMLElement)) continue;
+    const isFocused = focus !== null && (line.changed === null || focus.has(line.changed));
     for (const element of [row, gutter[index]]) {
       if (element === undefined) continue;
-      setFlag(element, "data-change", line.changed !== null);
-      setFlag(element, "data-read", line.changed !== null && isRead(line.changed));
+      setFlag(element, "data-focus", isFocused);
     }
     setFlag(row, "data-rewritten", isRewritten(row));
     setHangingIndent(row, isWrapped);

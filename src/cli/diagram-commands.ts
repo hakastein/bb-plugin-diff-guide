@@ -5,31 +5,41 @@ import { printYaml } from "./output";
 
 const nodeArgument = {
   name: "id",
-  description: "Node id; a node named like a route opens that route",
+  description:
+    "Node id; a node named like a block or route opens it " +
+    "(with blocks, guide diagram nodes must be block ids and block diagram nodes must be routes of that block)",
   required: true,
 } as const;
 const edgeArguments = [
   { name: "from", description: "Node id", required: true },
   { name: "to", description: "Node id", required: true },
 ] as const;
+const diagramOptions = {
+  block: { type: "string", description: "Block id for a local diagram; omit for the guide diagram" },
+  ...guideOption,
+} as const;
 
 export const diagramCommands = ({ editor, selector }: CliDependencies) => ({
   "node create": cliCommand({
-    summary: "Add a node to the overview diagram",
+    summary: "Add a node to the overview or block diagram",
     positionals: [nodeArgument, titleArgument],
-    options: guideOption,
+    options: diagramOptions,
     run({ options, positionals: { id, title } }, context) {
-      editor.edit(selector.select(options.guide, context), ({ diagram }) => diagram.addNode(id, title));
+      editor.edit(selector.select(options.guide, context), (guide) =>
+        guide.diagramOf(options.block).addNode(id, title),
+      );
       return printYaml({ node: id });
     },
   }),
 
   "node update": cliCommand({
-    summary: "Rename a node of the overview diagram",
+    summary: "Rename a node of the overview or block diagram",
     positionals: [nodeArgument, titleArgument],
-    options: guideOption,
+    options: diagramOptions,
     run({ options, positionals: { id, title } }, context) {
-      editor.edit(selector.select(options.guide, context), ({ diagram }) => diagram.renameNode(id, title));
+      editor.edit(selector.select(options.guide, context), (guide) =>
+        guide.diagramOf(options.block).renameNode(id, title),
+      );
       return printYaml({ node: id });
     },
   }),
@@ -37,29 +47,33 @@ export const diagramCommands = ({ editor, selector }: CliDependencies) => ({
   "node delete": cliCommand({
     summary: "Delete a node with its edges",
     positionals: [nodeArgument],
-    options: guideOption,
+    options: diagramOptions,
     run({ options, positionals: { id } }, context) {
-      editor.edit(selector.select(options.guide, context), ({ diagram }) => diagram.removeNode(id));
+      editor.edit(selector.select(options.guide, context), (guide) => guide.diagramOf(options.block).removeNode(id));
       return printYaml({ deleted: id });
     },
   }),
 
   "edge create": cliCommand({
-    summary: "Connect two nodes of the overview diagram",
+    summary: "Connect two nodes of the overview or block diagram",
     positionals: [...edgeArguments, { name: "title", description: "Label of the edge" }],
-    options: guideOption,
+    options: diagramOptions,
     run({ options, positionals: { from, to, title } }, context) {
-      editor.edit(selector.select(options.guide, context), ({ diagram }) => diagram.connect(from, to, title));
+      editor.edit(selector.select(options.guide, context), (guide) =>
+        guide.diagramOf(options.block).connect(from, to, title),
+      );
       return printYaml({ edge: `${from} ${to}` });
     },
   }),
 
   "edge delete": cliCommand({
-    summary: "Delete an edge of the overview diagram",
+    summary: "Delete an edge of the overview or block diagram",
     positionals: edgeArguments,
-    options: guideOption,
+    options: diagramOptions,
     run({ options, positionals: { from, to } }, context) {
-      editor.edit(selector.select(options.guide, context), ({ diagram }) => diagram.disconnect(from, to));
+      editor.edit(selector.select(options.guide, context), (guide) =>
+        guide.diagramOf(options.block).disconnect(from, to),
+      );
       return printYaml({ deleted: `${from} ${to}` });
     },
   }),

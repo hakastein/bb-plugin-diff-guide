@@ -1,22 +1,27 @@
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
+import type { DiagramState } from "../../domain/diagram";
+import type { ReadMarks } from "../../domain/read-marks";
+import type { RouteFile } from "../../domain/route-files";
 import { ProgressBar } from "../components/progress";
-import type { ReadingRoute } from "../state/reading-plan";
-import type { ReadingSession } from "../state/use-reading-session";
 import { layOutDiagram, type DiagramLayout } from "./diagram-layout";
 
-const ARROW_ID = "diff-guide-arrow";
-
-interface DiagramProps {
-  session: ReadingSession;
-  onOpenRoute(route: ReadingRoute): void;
+interface DiagramItem {
+  id: string;
+  files: readonly RouteFile[];
 }
 
-export function Diagram({ session, onOpenRoute }: DiagramProps) {
-  const { guide, routes } = session.plan;
+interface DiagramProps {
+  diagram: DiagramState;
+  items: readonly DiagramItem[];
+  read: ReadMarks;
+  onOpen(id: string): void;
+}
+
+export function Diagram({ diagram, items, read, onOpen }: DiagramProps) {
   const box = useRef<HTMLDivElement>(null);
   const available = useWidth(box);
-  const layout = useMemo(() => layOutDiagram(guide, available), [guide, available]);
+  const layout = useMemo(() => layOutDiagram(diagram, available), [diagram, available]);
   const { width, height } = layout;
   const scale = Math.min(1, available / Math.max(width, 1));
   const marginLeft = Math.max(0, (available - width) / 2);
@@ -25,11 +30,11 @@ export function Diagram({ session, onOpenRoute }: DiagramProps) {
       <div className="relative origin-top-left" style={{ width, height, marginLeft, transform: `scale(${scale})` }}>
         <Edges layout={layout} />
         {layout.nodes.map(({ id, title, x, y }) => {
-          const route = routes.find((candidate) => candidate.id === id);
+          const item = items.find((candidate) => candidate.id === id);
           return (
             <div key={id} title={title} className="absolute" style={{ ...layout.node, left: x, top: y }}>
-              {route ? (
-                <RouteNode title={title} progress={session.read.count(route.files)} onOpen={() => onOpenRoute(route)} />
+              {item ? (
+                <DiagramNode title={title} progress={read.count(item.files)} onOpen={() => onOpen(id)} />
               ) : (
                 <div className={cn(NODE, "border border-border text-foreground")}>
                   <NodeTitle>{title}</NodeTitle>
@@ -50,13 +55,13 @@ function NodeTitle({ children }: { children: string }) {
   return <span className="line-clamp-3 min-w-0 break-words">{children}</span>;
 }
 
-interface RouteNodeProps {
+interface DiagramNodeProps {
   title: string;
   progress: { read: number; total: number };
   onOpen(): void;
 }
 
-function RouteNode({ title, progress, onOpen }: RouteNodeProps) {
+function DiagramNode({ title, progress, onOpen }: DiagramNodeProps) {
   return (
     <button onClick={onOpen} className={cn(NODE, "bg-accent font-medium text-foreground hover:bg-sidebar-accent")}>
       <NodeTitle>{title}</NodeTitle>
@@ -66,6 +71,8 @@ function RouteNode({ title, progress, onOpen }: RouteNodeProps) {
 }
 
 function Edges({ layout: { width, height, edges, labelWidth } }: { layout: DiagramLayout }) {
+  // Unique per diagram so a block diagram does not reference the hidden guide diagram's marker.
+  const arrowId = useId();
   return (
     <>
       <svg
@@ -79,7 +86,7 @@ function Edges({ layout: { width, height, edges, labelWidth } }: { layout: Diagr
       >
         <defs>
           <marker
-            id={ARROW_ID}
+            id={arrowId}
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
@@ -92,7 +99,7 @@ function Edges({ layout: { width, height, edges, labelWidth } }: { layout: Diagr
           </marker>
         </defs>
         {edges.map(({ from, to, path }) => (
-          <path key={`${from} ${to}`} opacity={0.6} markerEnd={`url(#${ARROW_ID})`} d={path} />
+          <path key={`${from} ${to}`} opacity={0.6} markerEnd={`url(#${arrowId})`} d={path} />
         ))}
       </svg>
       {edges.map(({ from, to, title, label }) =>
