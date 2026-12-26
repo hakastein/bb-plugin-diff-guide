@@ -2,9 +2,9 @@
 
 A bb plugin that walks a programmer through the code of a branch. An agent writes the guide: the task split into pieces of work, and what was done in each file and why. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. A route is one piece of work with the code changed for it. The card of a route says what was done in each file and why, and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route is one piece of work with the code changed for it. The card of a route says what was done in each file and why, and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The routes of a large change can be grouped into blocks. A block is one part of the change, with a summary, a diagram of its own and a page that shows only its routes. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
-The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1).
+The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1). [Issue #20](https://github.com/hakastein/bb-plugin-diff-guide/issues/20) specifies blocks and read marks.
 
 ## Install
 
@@ -31,26 +31,49 @@ bb diff-guide move create src/mail.ts src/letter.ts      # a rewritten file is c
 bb diff-guide unplaced                                # what is left
 bb diff-guide show                                    # the guide; marks steps whose code was edited
 bb diff-guide publish                                 # checks everything against the current code, prints the link
-bb diff-guide list                                    # all guides: merged or not, and how many lines are read
+bb diff-guide list                                    # all guides: merged or not, and how many files are read
 ```
 
 A piece is `file:10-42,50` for new lines, `file:old:8-9` for removed ones and `file` for the whole file. New lines bring along the removed lines shown inside or next to them.
+
+Blocks help when a guide has too many routes to take in at once. A guide without them is a flat list of routes. These commands group the routes of a guide, including one that was written flat:
+
+```bash
+bb diff-guide block create letter "Sending the letter" --summary "Writes the letter with the link and sends it from the queue."
+bb diff-guide route update request --block letter             # moves a route into the block; `route create` takes --block too
+bb diff-guide node create letter "Sending the letter"         # the diagram of the guide connects blocks
+bb diff-guide node create request "Endpoint" --block letter   # the diagram of a block connects its routes
+bb diff-guide block update letter --title "The letter"        # changes the title, the summary or, with --before, the order
+bb diff-guide block delete letter                             # deletes the block and its diagram, keeps its routes
+```
+
+`publish` checks the blocks if the guide has any. Every block needs a summary and at least one route, and every route has to be in a block. A node of the guide's diagram has to carry the id of a block, and a node of a block's diagram the id of one of its routes.
 
 Commands work on the latest guide of the current thread; `--guide <id>` picks another. They print YAML. `bb diff-guide --help` lists them all.
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. **Гайд** is the whole guide on one page: the overview, the diagram and the routes. A route shows its title and files; a click opens its text and flowchart, then what was done in each file, with the file and its key code below. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file. **Файлы** shows every changed file in its folder, with the number of unread lines and a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name.
+
+A guide without blocks is one page: the overview, the diagram and the routes. A route shows its title and files; a click on it, or on its node in the diagram, opens its text and flowchart, then what was done in each file, with the file and its key code below. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file.
+
+A guide with blocks starts with the overview, the diagram of the blocks and their cards. A click on a card or on a node of the diagram opens the page of that block: its summary, its diagram and only its routes. The title of the guide at the top of the page leads back to the place you left.
+
+When a route opens a file that has other changes too, the changed lines outside the route are dimmed. The lines of the route and the unchanged code stay bright. **Файлы** dims nothing.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
 Drag the edge of a list to change its width; the button at the top left of the code hides the list and brings it back.
 
-**Файлы** lists what is left to read; **Показать прочитанное** brings back the rest. The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
+### Mark what is read
 
-A changed line that has stayed on the screen for a second is read; a bar on the left marks the lines that are not. A line read in one route is read everywhere, in every guide of the worktree.
+Tick **Прочитано** next to a file when you have read it; nothing is marked by itself. The tick also closes the file if it is open, and a second click takes the mark off. A mark belongs to one file in one route of one guide, so a file shared by two routes is marked in each of them and counts twice in the progress. The cards of blocks and routes show how many lines were added and removed and how many files are read.
 
-When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code: lines that were not edited stay read, edited and new ones are unread, and their files are labelled **изменён**. Changes that no step contains are in **Не разложено** at the end of the guide.
+In **Файлы** the same checkbox marks the file in all its routes at once, or takes all these marks off. The list shows `✓` next to a file that is read in all its routes, and `1/3` next to one that is read in one route of three. It hides the files that are read; **Показать прочитанное** brings them back.
+
+The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
+
+When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code. If lines of a route in a file were edited, added or deleted, the file is unread in that route again and is labelled **изменён** there. Its marks in the other routes stay. Changes that no step contains are in **Не разложено** at the end of the guide, below the routes or the cards of the blocks.
 
 Select any text or code and press **Add to chat** to quote it in the message to the agent. The quote of code is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column.
 
@@ -68,7 +91,7 @@ bb plugin dev
 
 | Directory                         | Holds                                                                                           |
 | --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/domain`                      | Guides, routes, steps, pieces of code and the rules they follow                                 |
+| `src/domain`                      | Guides, blocks, routes, steps, pieces of code and the rules they follow                         |
 | `src/application`                 | What can be done with a guide, and the interfaces it needs: storage, diffs, read marks, time    |
 | `src/infrastructure`              | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree |
 | `src/cli`                         | The `bb diff-guide` commands                                                                    |

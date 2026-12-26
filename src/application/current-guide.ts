@@ -15,7 +15,6 @@ export interface CurrentGuide {
   marks: ReadMark[];
 }
 
-/** Loads a guide with its marks moved to the code as it is now. */
 export async function readCurrentGuide(
   guides: GuideRepository,
   code: CodeReader,

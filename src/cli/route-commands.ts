@@ -14,7 +14,7 @@ export const routeCommands = ({ editor, selector }: CliDependencies) => ({
       block: { type: "string", description: "Put the route in this block" },
       reason: reasonOption,
       flow: flowOption,
-      before: { type: "string", description: "Put it before this route; defaults to the end" },
+      before: { type: "string", description: "Put it before this route of the same block; defaults to the end" },
       ...guideOption,
     },
     run({ options: { guide: guideId, ...options }, positionals: { route: id, title } }, context) {
@@ -31,7 +31,7 @@ export const routeCommands = ({ editor, selector }: CliDependencies) => ({
       title: titleOption,
       reason: reasonOption,
       flow: flowOption,
-      before: { type: "string", description: "Move it before this route" },
+      before: { type: "string", description: "Move it before this route of the same block" },
       ...guideOption,
     },
     run({ options: { guide: guideId, ...changes }, positionals: { route } }, context) {

@@ -18,7 +18,6 @@ export interface DiagramState {
   edges: DiagramEdge[];
 }
 
-/** The picture in the overview: parts of the change and how they are connected. */
 export class Diagram {
   constructor(private state: DiagramState) {}
 

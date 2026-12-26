@@ -10,7 +10,7 @@ import { routeCommands } from "./route-commands";
 import { stepCommands } from "./step-commands";
 
 const DESCRIPTION = `A guide is an overview and routes made of steps; every changed line belongs to at least one step.
-For large changes, routes can be grouped into blocks: when a guide has blocks, every route must belong to one and guide diagram nodes must be block ids.
+Routes of a large change can be grouped into blocks, each with a summary and a diagram of its routes. To publish a guide with blocks, put every route in one; the nodes of the guide diagram are then block ids.
 Build it one command at a time, then publish it. Commands print YAML.
 
   bb diff-guide create "Password reset" --base main
