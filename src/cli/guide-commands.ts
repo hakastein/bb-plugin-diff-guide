@@ -108,35 +108,10 @@ export const guideCommands = ({ editor, publisher, reader, selector, locator }: 
 
   delete: cliCommand({
     summary: "Delete a guide",
-    options: guideOption,
-    run({ options }, context) {
-      const id = selector.select(options.guide, context);
-      editor.delete(id);
-      return printYaml({ deleted: id });
-    },
-  }),
-
-  "move create": cliCommand({
-    summary: "Pair a deleted file with the new file it was moved into",
-    description: "Use when a file was moved and rewritten so much that git does not see the rename.",
-    positionals: [
-      { name: "from", description: "Deleted file path", required: true },
-      { name: "to", description: "New file path", required: true },
-    ],
-    options: guideOption,
-    async run({ options, positionals }, context) {
-      await editor.addMove(selector.select(options.guide, context), positionals, context.signal);
-      return printYaml({ move: `${positionals.from} -> ${positionals.to}` });
-    },
-  }),
-
-  "move delete": cliCommand({
-    summary: "Forget a moved file",
-    positionals: [{ name: "from", description: "Deleted file path", required: true }],
-    options: guideOption,
-    run({ options, positionals: { from } }, context) {
-      editor.edit(selector.select(options.guide, context), (guide) => guide.removeMove(from));
-      return printYaml({ deleted: from });
+    positionals: [{ name: "guide", description: "Guide id", required: true }],
+    run({ positionals }) {
+      editor.delete(positionals.guide);
+      return printYaml({ deleted: positionals.guide });
     },
   }),
 });
