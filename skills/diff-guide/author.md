@@ -22,7 +22,15 @@ Decompose the task and write down for each item its files and what made it neces
 - **The next ones are what it broke or required**, then work that stands on its own.
 - **One route is one piece of work across all its files**, even when routes are small and share files.
 - **Everything the work took is in its route**: tests, documentation, imports, renames, lock files, generated code.
+- **A sweep through old tests**, many of them rewritten or deleted for one reason, may be a route of its own after the work that caused it, so that the new code stays easy to find in its own route. New tests stay with the code they check.
 - **The files of a route** stand in the order of its steps: from the entry point along the calls, then the tests and the rest.
+
+**Decide whether the guide needs blocks.** Put the whole change into two or three sentences, as you would tell it to a colleague before they open the code.
+
+- **They can follow every route after that**: the guide is a flat list of routes, as most guides are.
+- **The change consists of parts that each need such an introduction of their own**, because the reader has to learn how that part works now before its routes make sense: each part becomes a block. Follow [blocks.md](blocks.md) together with the sections below.
+
+Judge by what has to be explained; lines and routes are no measure of it. A lock file with thousands of changed lines takes one sentence, and so do a dozen small fixes, while a single rewritten subsystem may hold several parts.
 
 ## 3. Create the routes
 
