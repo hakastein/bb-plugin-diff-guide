@@ -49,7 +49,7 @@ bb diff-guide block delete letter                             # deletes the bloc
 
 `publish` checks the blocks if the guide has any. Every block needs a summary and at least one route, and every route has to be in a block. A node of the guide's diagram has to carry the id of a block, and a node of a block's diagram the id of one of its routes.
 
-Commands work on the latest guide of the current thread; `--guide <id>` picks another. They print YAML. `bb diff-guide --help` lists them all.
+Commands work on the latest guide of the current thread; `--guide <id>` picks another. Only `bb diff-guide delete <id>` always needs the id, which `list` prints, because a deleted guide cannot be restored. Commands print YAML. `bb diff-guide --help` lists them all.
 
 ## Read it
 
