@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Guide } from "../../src/domain/guide";
+import type { GuideErrorCode } from "../../src/domain/guide-error";
 import { VersionEdits } from "../../src/domain/version-edits";
 import { changedFile, createGuide, newLines, oldLines, wholeFile } from "../builders";
 
@@ -37,6 +38,93 @@ describe("routes", () => {
     expect(() => guide.addRoute({ id: "a", title: "a" })).toThrow("route a already exists");
     expect(() => guide.addRoute({ id: "a/b", title: "a" })).toThrow("is not lowercase letters");
     expect(() => guide.updateRoute("x", {})).toThrow("has no route x");
+  });
+});
+
+describe("blocks", () => {
+  const broken = (code: GuideErrorCode) => expect.objectContaining({ code });
+
+  function twoLevelGuide(): Guide {
+    const guide = createGuide();
+    for (const id of ["x", "y"]) guide.addBlock({ id, title: id, summary: `About ${id}` });
+    for (const [id, block] of Object.entries({ a: "x", b: "y", c: "x" })) guide.addRoute({ id, title: id, block });
+    return guide;
+  }
+
+  it("stay in the given order and change only in the given parts", () => {
+    const guide = twoLevelGuide();
+    guide.addBlock({ id: "z", title: "z", before: "y" });
+    guide.updateBlock("y", { before: "x" });
+    guide.updateBlock("x", { title: "Renamed" });
+
+    expect(guide.toState().blocks).toEqual([
+      { id: "y", title: "y", summary: "About y", nodes: [], edges: [] },
+      { id: "x", title: "Renamed", summary: "About x", nodes: [], edges: [] },
+      { id: "z", title: "z", summary: null, nodes: [], edges: [] },
+    ]);
+  });
+
+  it("have unique ids fit for a command line and a short summary", () => {
+    const guide = twoLevelGuide();
+
+    expect(() => guide.addBlock({ id: "x", title: "x" })).toThrow(broken("already_exists"));
+    expect(() => guide.addBlock({ id: "x/1", title: "x" })).toThrow(broken("invalid_id"));
+    expect(() => guide.addBlock({ id: "z", title: "z", before: "none" })).toThrow(broken("not_found"));
+    expect(() => guide.updateBlock("none", {})).toThrow(broken("not_found"));
+    expect(() => guide.removeBlock("none")).toThrow(broken("not_found"));
+    expect(() => guide.diagramOf("none")).toThrow(broken("not_found"));
+    expect(() => guide.updateBlock("x", { summary: "a\nb" })).toThrow(broken("invalid_text"));
+    expect(() => guide.updateBlock("x", { summary: "x".repeat(401) })).toThrow(broken("invalid_text"));
+  });
+
+  it("take a route without moving it among the others", () => {
+    const guide = twoLevelGuide();
+    guide.addRoute({ id: "d", title: "d", block: "x", before: "c" });
+    guide.updateRoute("a", { block: "y" });
+    guide.updateRoute("a", { title: "Renamed" });
+
+    expect(guide.routes.map((route) => [route.id, route.toState().block])).toEqual([
+      ["a", "y"],
+      ["b", "y"],
+      ["d", "x"],
+      ["c", "x"],
+    ]);
+    guide.updateRoute("c", { block: "y", before: "b" });
+    expect(routeIds(guide)).toEqual(["a", "c", "b", "d"]);
+  });
+
+  it("order only their own routes", () => {
+    const guide = twoLevelGuide();
+
+    expect(() => guide.addRoute({ id: "d", title: "d", block: "x", before: "b" })).toThrow(broken("invalid_order"));
+    expect(() => guide.updateRoute("a", { before: "b" })).toThrow(broken("invalid_order"));
+    expect(() => guide.updateRoute("a", { block: "y", before: "c" })).toThrow(broken("invalid_order"));
+    expect(() => guide.addRoute({ id: "d", title: "d", block: "none" })).toThrow(broken("not_found"));
+    expect(() => guide.updateRoute("a", { block: "none" })).toThrow(broken("not_found"));
+  });
+
+  it("have diagrams apart from the one of the guide", () => {
+    const guide = twoLevelGuide();
+    guide.diagramOf().addNode("x", "Block");
+    guide.diagramOf("x").addNode("a", "Route");
+
+    expect(guide.toState()).toMatchObject({
+      nodes: [{ id: "x", title: "Block" }],
+      blocks: [{ nodes: [{ id: "a", title: "Route" }] }, { nodes: [] }],
+    });
+  });
+
+  it("leave a flat guide as it was before them when they are deleted", () => {
+    const guide = guideWith("a", "b");
+    guide.route("a").addStep({ title: "Step", pieces: [wholeFile("a.ts")] });
+    const flat = guide.toState();
+    guide.addBlock({ id: "x", title: "x", summary: "About x" });
+    guide.updateRoute("a", { block: "x" });
+    guide.diagramOf("x").addNode("a", "Route");
+    expect(guide.route("a").toState().block).toBe("x");
+
+    guide.removeBlock("x");
+    expect(guide.toState()).toEqual(flat);
   });
 });
 

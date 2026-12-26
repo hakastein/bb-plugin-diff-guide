@@ -1,8 +1,7 @@
 import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import type { GuideVersion, OpenGuide } from "../application/guide-reader";
+import type { GuideVersion, OpenGuide, SeenFile } from "../application/guide-reader";
 import type { ChangedLine } from "../domain/piece";
-import type { FileMarks } from "../domain/read-lines";
 
 export interface GuideSummary {
   id: string;
@@ -12,11 +11,12 @@ export interface GuideSummary {
 
 const changedLine = z.templateLiteral([z.enum(["+", "-"]), z.int().positive()]) satisfies z.ZodType<ChangedLine>;
 
-const fileMarks = z.strictObject({
+const seenFile = z.strictObject({
+  route: z.string(),
   file: z.string(),
   version: z.string(),
   lines: z.array(changedLine),
-}) satisfies z.ZodType<FileMarks>;
+}) satisfies z.ZodType<SeenFile>;
 
 /** What the tab asks of the server. A `conflict` means that the code of a guide cannot be read, or that marks are outdated. */
 export const tabContract = defineRpcContract({
@@ -28,8 +28,8 @@ export const tabContract = defineRpcContract({
     input: z.strictObject({ id: z.string(), version: z.string() }),
     output: z.string(),
   },
-  markLines: {
-    input: z.strictObject({ id: z.string(), marks: z.array(fileMarks) }),
+  setRead: {
+    input: z.strictObject({ id: z.string(), items: z.array(seenFile), isRead: z.boolean() }),
     output: z.null(),
   },
 });

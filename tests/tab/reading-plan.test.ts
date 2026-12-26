@@ -1,6 +1,7 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ChangedFile } from "../../src/domain/diff";
 import type { PlacedPiece } from "../../src/domain/piece";
+import { countDelta } from "../../src/domain/route-files";
 import { buildReadingPlan } from "../../src/tab/state/reading-plan";
 import { changedFile, createGuide, newFile, newLines, oldLines, wholeFile } from "../builders";
 
@@ -20,9 +21,11 @@ it("lists the changed files as the tree shows them: folders first", () => {
 
 it("ends with the changes no step contains", () => {
   const files = [newFile("src/a.ts", 3), changedFile("logo.png", { binary: true })];
-  const { routes } = planOf(files, [newLines("src/a.ts", 1, 2)]);
+  const { routes, blocks, ungrouped } = planOf(files, [newLines("src/a.ts", 1, 2)]);
 
   expect(routes.map(({ id }) => id)).toEqual(["r", ""]);
+  expect(blocks).toEqual([]);
+  expect(ungrouped).toEqual(routes);
   expect(routes[1]?.files.map(({ file, lines }) => [file.path, lines])).toEqual([
     ["src/a.ts", ["+3"]],
     ["logo.png", []],
@@ -63,4 +66,49 @@ it("shows what is said about a file, without key code that does not fit it", () 
     { note: "Fits", keyCode: { lines: { from: 3, to: 3 } } },
     { note: "Does not fit", keyCode: null },
   ]);
+});
+
+describe("a guide with blocks", () => {
+  const files = [newFile("a.ts", 6), newFile("b.ts", 2)];
+
+  function planOfBlocks() {
+    const guide = createGuide();
+    for (const id of ["x", "y", "gone"]) guide.addBlock({ id, title: id, summary: `About ${id}` });
+    const routes = [
+      { id: "a", block: "x", pieces: [newLines("a.ts", 1, 3)] },
+      { id: "b", block: "y", pieces: [newLines("b.ts", 1, 1)] },
+      { id: "c", block: "x", pieces: [newLines("a.ts", 3, 4)] },
+      { id: "lost", block: "gone", pieces: [wholeFile("gone.ts")] },
+      { id: "loose", block: undefined, pieces: [newLines("b.ts", 1, 1)] },
+    ];
+    for (const { id, block, pieces } of routes) {
+      guide.addRoute({ id, title: id, block });
+      guide.route(id).addStep({ title: "Step", pieces });
+    }
+    return buildReadingPlan({ guide: guide.toState(), files });
+  }
+
+  it("shows the routes in their blocks and the rest next to the blocks", () => {
+    const { blocks, ungrouped, routes } = planOfBlocks();
+
+    expect(blocks.map(({ id, summary, routes }) => [id, summary, routes.map((route) => route.id)])).toEqual([
+      ["x", "About x", ["a", "c"]],
+      ["y", "About y", ["b"]],
+    ]);
+    expect(ungrouped.map(({ id }) => id)).toEqual(["loose", ""]);
+    expect(routes.map(({ id }) => id)).toEqual(["a", "b", "c", "loose", ""]);
+    expect(blocks.map((block) => countDelta(block.files))).toEqual([
+      { added: 4, removed: 0 },
+      { added: 1, removed: 0 },
+    ]);
+  });
+
+  it("names every route of a file for its tick in the tree", () => {
+    const parts = planOfBlocks().files.map(({ file, parts }) => [file.path, parts.map(({ route }) => route)]);
+
+    expect(parts).toEqual([
+      ["a.ts", ["a", "c", ""]],
+      ["b.ts", ["b", "loose", ""]],
+    ]);
+  });
 });

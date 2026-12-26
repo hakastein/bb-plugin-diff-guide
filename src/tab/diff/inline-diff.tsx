@@ -19,12 +19,13 @@ interface InlineDiffProps {
   file: ChangedFile;
   diff: FileDiffMetadata;
   diffStyle: DiffStyle;
+  focus: ReadonlySet<ChangedLine> | null;
   anchor: LineAnchor | null;
 }
 
 const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 8 };
 
-export function InlineDiff({ session, file, diff, diffStyle, anchor }: InlineDiffProps) {
+export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: InlineDiffProps) {
   const pane = useRef<HTMLDivElement>(null);
   const selected = useCodeSelection(pane);
   const { restore } = selected;
@@ -44,7 +45,7 @@ export function InlineDiff({ session, file, diff, diffStyle, anchor }: InlineDif
     },
     [restore, page],
   );
-  const options = useDiffOptions({ pane, session, file, diffStyle, onRender });
+  const options = useDiffOptions({ session, focus, diffStyle, onRender });
   return (
     <div ref={pane} className="overflow-clip rounded-md bg-background">
       <FileDiff fileDiff={diff} options={options} metrics={METRICS} style={CODE_FONT} />

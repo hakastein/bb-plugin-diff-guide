@@ -15,7 +15,7 @@ interface HeaderProps {
 }
 
 export function Header({ session, guides, onChoose }: HeaderProps) {
-  const lines = session.read.count(session.plan.files);
+  const files = session.read.count(session.plan.routes.flatMap((route) => route.files));
   const current = session.plan.guide.id;
   const offered = guides.filter(({ id, isFinished }) => id === current || !isFinished);
   return (
@@ -57,11 +57,11 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
       ) : null}
       <span className="flex-1" />
       <span
-        title="Прочитано строк"
+        title="Прочитано файлов"
         className="flex shrink-0 items-center gap-2.5 px-2 text-[13px] leading-5 text-subtle-foreground tabular-nums"
       >
-        <span className="hidden @3xl:inline">Прочитано</span> {lines.read} из {lines.total}
-        <ProgressBar {...lines} className="hidden w-24 @3xl:block" />
+        <span className="hidden @3xl:inline">Прочитано</span> {files.read} из {files.total}
+        <ProgressBar {...files} className="hidden w-24 @3xl:block" />
       </span>
     </header>
   );

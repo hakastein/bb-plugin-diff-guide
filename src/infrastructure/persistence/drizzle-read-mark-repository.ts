@@ -1,77 +1,90 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { ReadMarkRepository } from "../../application/ports";
-import type { WorktreeRef } from "../../domain/guide";
-import { formatChangedLine, parseChangedLine, type ChangedLine } from "../../domain/piece";
-import type { FileMarks, SavedMarks } from "../../domain/read-lines";
+import { listLines } from "../../domain/line-range";
+import { formatChangedLine, parseChangedLine } from "../../domain/piece";
+import type { ReadMark, ReadMarkKey } from "../../domain/read-marks";
 import type { Database } from "./database";
-import { editedLines, readFiles, readLines } from "./schema";
-
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
-type FileKey = WorktreeRef & { path: string };
-type LineTable = typeof readLines | typeof editedLines;
+import { readMarkRanges, readMarks } from "./schema";
 
 export class DrizzleReadMarkRepository implements ReadMarkRepository {
   constructor(private readonly db: Database) {}
 
-  list({ hostId, worktree }: WorktreeRef): SavedMarks[] {
-    const rows = this.db.query.readFiles
+  list(guideId: string): ReadMark[] {
+    const rows = this.db.query.readMarks
       .findMany({
-        where: and(eq(readFiles.hostId, hostId), eq(readFiles.worktree, worktree)),
-        with: {
-          lines: { orderBy: [readLines.side, readLines.line] },
-          edited: { orderBy: [editedLines.side, editedLines.line] },
-        },
+        where: eq(readMarks.guideId, guideId),
+        with: { ranges: { orderBy: [asc(readMarkRanges.side), asc(readMarkRanges.fromLine)] } },
       })
       .sync();
-    return rows.map(({ path, version, lines, edited }) => ({
+    return rows.map(({ routeId, path, version, isEdited, ranges }) => ({
+      route: routeId,
       file: path,
       version,
-      lines: lines.map(({ side, line }) => formatChangedLine(side, line)),
-      edited: edited.map(({ side, line }) => formatChangedLine(side, line)),
+      isEdited,
+      lines: ranges.flatMap(({ side, fromLine, toLine }) =>
+        listLines({ from: fromLine, to: toLine }).map((line) => formatChangedLine(side, line)),
+      ),
     }));
   }
 
-  replace({ hostId, worktree }: WorktreeRef, paths: readonly string[], marks: readonly SavedMarks[]): void {
+  save(guideId: string, marks: readonly ReadMark[]): void {
+    if (marks.length === 0) return;
     this.db.transaction((tx) => {
-      for (const path of paths) {
-        tx.delete(readFiles).where(isFile({ hostId, worktree, path })).run();
-      }
-      for (const { file: path, version, lines, edited } of marks) {
-        const file = { hostId, worktree, path };
-        addFile(tx, file, version);
-        addLines(tx, readLines, file, lines);
-        addLines(tx, editedLines, file, edited);
+      for (const mark of marks) {
+        const row = {
+          guideId,
+          routeId: mark.route,
+          path: mark.file,
+          version: mark.version,
+          isEdited: mark.isEdited,
+        };
+        tx.insert(readMarks)
+          .values(row)
+          .onConflictDoUpdate({
+            target: [readMarks.guideId, readMarks.routeId, readMarks.path],
+            set: { version: row.version, isEdited: row.isEdited },
+          })
+          .run();
+        tx.delete(readMarkRanges)
+          .where(
+            and(
+              eq(readMarkRanges.guideId, guideId),
+              eq(readMarkRanges.routeId, mark.route),
+              eq(readMarkRanges.path, mark.file),
+            ),
+          )
+          .run();
+        for (const range of toRangeRows(guideId, mark)) tx.insert(readMarkRanges).values(range).run();
       }
     });
   }
 
-  add({ hostId, worktree }: WorktreeRef, marks: readonly FileMarks[]): void {
+  delete(guideId: string, keys: readonly ReadMarkKey[]): void {
+    if (keys.length === 0) return;
     this.db.transaction((tx) => {
-      for (const { file: path, version, lines } of marks) {
-        const file = { hostId, worktree, path };
-        addFile(tx, file, version);
-        addLines(tx, readLines, file, lines);
+      for (const { route, file } of keys) {
+        tx.delete(readMarks)
+          .where(and(eq(readMarks.guideId, guideId), eq(readMarks.routeId, route), eq(readMarks.path, file)))
+          .run();
       }
     });
   }
 }
 
-function addFile(tx: Transaction, file: FileKey, version: string): void {
-  tx.insert(readFiles)
-    .values({ ...file, version })
-    .onConflictDoNothing()
-    .run();
-}
-
-function addLines(tx: Transaction, table: LineTable, file: FileKey, lines: readonly ChangedLine[]): void {
-  for (const [side, line] of lines.map(parseChangedLine)) {
-    tx.insert(table)
-      .values({ ...file, side, line })
-      .onConflictDoNothing()
-      .run();
+function toRangeRows(guideId: string, mark: ReadMark): (typeof readMarkRanges.$inferInsert)[] {
+  const bySide = { new: new Set<number>(), old: new Set<number>() };
+  for (const line of mark.lines) {
+    const [side, number] = parseChangedLine(line);
+    bySide[side].add(number);
   }
-}
-
-function isFile({ hostId, worktree, path }: FileKey) {
-  return and(eq(readFiles.hostId, hostId), eq(readFiles.worktree, worktree), eq(readFiles.path, path));
+  return (["new", "old"] as const).flatMap((side) => {
+    const sorted = [...bySide[side]].sort((a, b) => a - b);
+    const ranges: (typeof readMarkRanges.$inferInsert)[] = [];
+    for (const line of sorted) {
+      const last = ranges.at(-1);
+      if (last?.toLine === line - 1) last.toLine = line;
+      else ranges.push({ guideId, routeId: mark.route, path: mark.file, side, fromLine: line, toLine: line });
+    }
+    return ranges;
+  });
 }

@@ -1,17 +1,18 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { useMemo, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { selectFileLines } from "../domain/read-lines";
+import { countDelta, selectFileLines } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
-import { EditedLabel, ReadIcon } from "./components/progress";
+import { EditedLabel, ReadCheckbox } from "./components/progress";
 import { ViewButtons } from "./components/view-buttons";
 import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { readRowLine } from "./diff/paint-rows";
+import { findFocus } from "./diff/route-focus";
 import { describeOrigin } from "./labels";
 import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
@@ -24,19 +25,25 @@ interface RouteFileItemProps {
 }
 
 export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
-  const { plan, read } = session;
+  const { plan, read, setRead } = session;
   const { file, note, keyCode } = item;
   const box = useRef<HTMLDivElement>(null!);
   const style = useDiffStyle(box);
   const [opened, setOpened] = useState<{ anchor: LineAnchor | null } | null>(null);
+  const focus = useMemo(() => findFocus(item), [item]);
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const shown = opened ? whole : item;
-  const progress = read.count([shown]);
+  const delta = countDelta([shown]);
   const origin = describeOrigin(item.file);
+  const isRead = read.isRead(item);
 
   const close = () => {
     flushSync(() => setOpened(null));
     box.current.scrollIntoView({ block: "nearest" });
+  };
+  const toggleRead = (checked: boolean) => {
+    setRead([item], checked);
+    if (checked && opened !== null) close();
   };
   const openFromCode = ({ nativeEvent, currentTarget }: MouseEvent) => {
     const root = currentTarget.querySelector("diffs-container")?.shadowRoot;
@@ -57,7 +64,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
       <div ref={box} className="scroll-mt-(--route-header) rounded-md border border-border">
         <div
           className={cn(
-            "flex items-start gap-1 rounded-md bg-sidebar pr-1",
+            "flex items-center gap-1 rounded-md bg-sidebar pr-1",
             opened && "sticky top-(--route-header) z-10 rounded-b-none border-b border-border",
           )}
         >
@@ -75,24 +82,15 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
               <span className="max-w-full truncate font-mono text-[13px] leading-5 text-foreground">
                 {plan.fileNames.get(file.path)}
               </span>
-              <LineDelta lines={shown.lines} />
+              <LineDelta {...delta} />
               {origin ? (
                 <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
               ) : null}
-              {progress.read > 0 && progress.read < progress.total ? (
-                <span className="shrink-0 text-[12px] leading-5 text-subtle-foreground tabular-nums">
-                  прочитано {progress.read} из {progress.total}
-                </span>
-              ) : null}
-              {read.hasEdited([item]) ? <EditedLabel /> : null}
-              {read.hasAll([shown]) ? (
-                <span className="self-center">
-                  <ReadIcon />
-                </span>
-              ) : null}
+              {read.isEdited(item) ? <EditedLabel /> : null}
             </span>
           </button>
           {opened ? <ViewButtons {...session} {...style} /> : null}
+          <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
         {opened ? (
           <>
@@ -108,6 +106,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
                   file={file}
                   diff={diff}
                   diffStyle={style.diffStyle}
+                  focus={focus}
                   anchor={opened.anchor}
                 />
               )}

@@ -1,7 +1,7 @@
 import { GuideError } from "./guide-error";
 import { parseTitle } from "./texts";
 
-/** A node named like a route opens that route. */
+/** A node named like a block or route opens it. */
 export interface DiagramNode {
   id: string;
   title: string;
@@ -18,7 +18,6 @@ export interface DiagramState {
   edges: DiagramEdge[];
 }
 
-/** The picture in the overview: parts of the change and how they are connected. */
 export class Diagram {
   constructor(private state: DiagramState) {}
 

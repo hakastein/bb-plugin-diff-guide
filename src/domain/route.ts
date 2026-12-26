@@ -2,7 +2,7 @@ import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
 import type { ChangedFile } from "./diff";
 import { movePiece, type PlacedPiece } from "./piece";
-import { parseFileNote, parseFlow, parseNote, parseReason, parseTitle } from "./texts";
+import { parseFileNote, parseFlow, parseId, parseNote, parseReason, parseTitle } from "./texts";
 import type { VersionEdits } from "./version-edits";
 
 /** Lines of key code a route may show on its card. */
@@ -24,6 +24,7 @@ export interface FileNote {
 
 export interface RouteState {
   id: string;
+  block: string | null;
   title: string;
   reason: string | null;
   /** A flowchart in Mermaid. */
@@ -49,12 +50,10 @@ export interface RouteTexts {
 export class Route {
   constructor(private state: RouteState) {}
 
-  static create(id: string, { title, reason = "", flow = "" }: RouteTexts): Route {
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) {
-      throw new GuideError("invalid_id", `"${id}" is not lowercase letters, digits and dashes`);
-    }
+  static create(id: string, { title, reason = "", flow = "" }: RouteTexts, block: string | null = null): Route {
     return new Route({
-      id,
+      id: parseId(id),
+      block,
       title: parseTitle(title),
       reason: parseReason(reason),
       flow: parseFlow(flow),
@@ -65,6 +64,14 @@ export class Route {
 
   get id(): string {
     return this.state.id;
+  }
+
+  get block(): string | null {
+    return this.state.block;
+  }
+
+  setBlock(block: string | null): void {
+    this.state = { ...this.state, block };
   }
 
   get reason(): string | null {

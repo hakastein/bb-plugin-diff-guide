@@ -31,7 +31,7 @@ export default function plugin(bb: BbPluginApi): void {
     createCli({
       guides,
       editor: new GuideEditor(guides, code, clock, ids),
-      publisher: new GuidePublisher(guides, code, clock, new RealtimeNotifier(bb)),
+      publisher: new GuidePublisher(guides, code, marks, clock, new RealtimeNotifier(bb)),
       reader,
       selector: new GuideSelector(guides),
       locator: new WorktreeLocator(new BbThreadMachines(bb)),

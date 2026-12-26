@@ -1,5 +1,5 @@
 import { KEY_CODE_LIMIT } from "../domain/route";
-import { FLOW_LIMIT, NOTE_LIMIT, OVERVIEW_LIMIT, REASON_LIMIT, TITLE_LIMIT } from "../domain/texts";
+import { FLOW_LIMIT, NOTE_LIMIT, OVERVIEW_LIMIT, REASON_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT } from "../domain/texts";
 
 export const PIECE_NOTATION =
   "src/a.ts:10-42,50 for new lines, src/a.ts:old:8-9 for removed ones, src/a.ts for the whole file. " +
@@ -10,6 +10,7 @@ export const titleArgument = {
   description: `Title, up to ${TITLE_LIMIT} characters`,
   required: true,
 } as const;
+export const blockArgument = { name: "block", description: "Block id", required: true } as const;
 export const routeArgument = { name: "route", description: "Route id", required: true } as const;
 export const stepArgument = { name: "step", description: "Step, for example create/2", required: true } as const;
 
@@ -24,6 +25,10 @@ export const noteOption = {
 export const reasonOption = {
   type: "string",
   description: `What the route changes and why, up to ${REASON_LIMIT} characters; ` + "required to publish",
+} as const;
+export const summaryOption = {
+  type: "string",
+  description: `What the block covers, up to ${SUMMARY_LIMIT} characters; required to publish`,
 } as const;
 export const flowOption = {
   type: "string",

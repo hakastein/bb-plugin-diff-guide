@@ -1,8 +1,10 @@
 import type { ChangedFile } from "../domain/diff";
-import type { Guide, GuideDetails, GuideState, StepRef } from "../domain/guide";
+import type { GuideDetails, GuideState, StepRef } from "../domain/guide";
 import { GuideError } from "../domain/guide-error";
-import { moveMarks, ReadLines, selectFileLines, type FileMarks, type SavedMarks } from "../domain/read-lines";
+import { ReadMarks, type ReadMark, type ReadMarkKey } from "../domain/read-marks";
+import { countDelta, selectFileLines, type RouteFile } from "../domain/route-files";
 import type { CodeReader } from "./code-reader";
+import { readCurrentGuide } from "./current-guide";
 import { getGuide } from "./get-guide";
 import type { GuideRepository, ReadMarkRepository, VersionReader } from "./ports";
 
@@ -10,8 +12,10 @@ import type { GuideRepository, ReadMarkRepository, VersionReader } from "./ports
 export interface OpenGuide {
   guide: GuideState;
   files: ChangedFile[];
-  read: SavedMarks[];
+  marks: ReadMark[];
 }
+
+export type SeenFile = Omit<ReadMark, "isEdited">;
 
 /** What tells one state of a guide and its code from another. */
 export interface GuideVersion {
@@ -20,10 +24,12 @@ export interface GuideVersion {
 }
 
 /** A guide for its author: steps whose code was edited since they were written, or why the code cannot be read. */
-export type GuideCheck = { guide: GuideState } & ({ edited: StepRef[] } | { problem: string });
+export type GuideCheck = { guide: GuideState } & (
+  { edited: StepRef[]; files: RouteFile[]; marks: ReadMark[] } | { problem: string }
+);
 
-/** How much of the current diff is read, or why the diff cannot be read. */
-export type Progress = { read: number; total: number; isRead: boolean; isMerged: boolean } | { problem: string };
+export type Progress =
+  { read: number; total: number; changedLines: number; blocks: number; isMerged: boolean } | { problem: string };
 
 export interface GuideProgress {
   guide: GuideDetails;
@@ -32,7 +38,7 @@ export interface GuideProgress {
 
 /** Whether a guide has nothing left for its reader: it is read, merged, or its worktree is gone. */
 export function isFinished(progress: Progress): boolean {
-  return "problem" in progress || progress.isRead || progress.isMerged;
+  return "problem" in progress || progress.read === progress.total || progress.isMerged;
 }
 
 export class GuideReader {
@@ -59,24 +65,9 @@ export class GuideReader {
 
   /** Moves the steps and the marks of the reader to the code as it is now. */
   async open(id: string): Promise<OpenGuide> {
-    const { source, placements } = getGuide(this.guides, id);
-    const { diff, edits } = await this.code.read(source, [...placements, ...this.marks.list(source)]);
-    const { files } = diff;
-    const guide = getGuide(this.guides, id);
-    guide.follow(files, edits);
-
-    const saved = this.marks.list(source);
-    const read = moveMarks(saved, files, edits);
-    const versions = new Map(files.map(({ path, version }) => [path, version]));
-    const outdated = new Set(
-      saved.flatMap(({ file, version }) => ((versions.get(file) ?? version) === version ? [] : [file])),
-    );
-    this.marks.replace(
-      source,
-      [...outdated],
-      read.filter(({ file }) => outdated.has(file)),
-    );
-    return { guide: guide.toState(), files, read };
+    const { guide, diff, savedMarks, marks } = await readCurrentGuide(this.guides, this.code, this.marks, id);
+    this.syncMarks(id, savedMarks, marks);
+    return { guide: guide.toState(), files: diff.files, marks };
   }
 
   async readVersion(id: string): Promise<GuideVersion> {
@@ -87,12 +78,12 @@ export class GuideReader {
 
   /** The guide as its author left it, moved to the code as it is now when there is any. */
   async check(id: string, signal?: AbortSignal): Promise<GuideCheck> {
-    const guide = getGuide(this.guides, id);
+    const initial = getGuide(this.guides, id);
     try {
-      const edited = await this.follow(guide, signal);
-      return { guide: guide.toState(), edited };
+      const { guide, edited, files, marks } = await readCurrentGuide(this.guides, this.code, this.marks, id, signal);
+      return { guide: guide.toState(), edited, files, marks };
     } catch (error) {
-      return { guide: guide.toState(), problem: describeFailure(error, signal) };
+      return { guide: initial.toState(), problem: describeFailure(error, signal) };
     }
   }
 
@@ -100,35 +91,75 @@ export class GuideReader {
     return this.versions.readPatch(getGuide(this.guides, id).source, version);
   }
 
-  /** Refused when the saved marks of a file belong to another version than the one on the screen. */
-  mark(id: string, marks: readonly FileMarks[]): void {
-    const { source } = getGuide(this.guides, id);
-    const versions = new Map(this.marks.list(source).map(({ file, version }) => [file, version]));
-    const outdated = marks.find(({ file, version }) => (versions.get(file) ?? version) !== version);
-    if (outdated) throw new GuideError("outdated", `${outdated.file} is read in another version`);
-    this.marks.add(source, marks);
+  /** Ticks or unticks all the files or none: refused when a saved mark of a file has another version than the screen. */
+  setRead(id: string, items: readonly SeenFile[], isRead: boolean): void {
+    getGuide(this.guides, id);
+    const saved = this.marks.list(id);
+    for (const item of items) {
+      if (saved.some((mark) => mark.file === item.file && mark.version !== item.version)) {
+        throw new GuideError("outdated", `${item.file} has changed since the guide was opened`);
+      }
+    }
+    if (isRead) {
+      this.marks.save(
+        id,
+        items.map((item) => ({ ...item, isEdited: false })),
+      );
+    } else {
+      this.marks.delete(
+        id,
+        items.map(({ route, file }) => ({ route, file })),
+      );
+    }
   }
 
-  private async follow(guide: Guide, signal?: AbortSignal): Promise<StepRef[]> {
-    const { diff, edits } = await this.code.read(guide.source, guide.placements, signal);
-    return guide.follow(diff.files, edits);
+  private syncMarks(id: string, saved: readonly ReadMark[], current: readonly ReadMark[]): void {
+    const byKey = new Map(saved.map((mark) => [markKey(mark), mark]));
+    const currentKeys = new Set(current.map(markKey));
+    const dropped: ReadMarkKey[] = saved
+      .filter((mark) => !currentKeys.has(markKey(mark)))
+      .map(({ route, file }) => ({ route, file }));
+    const changed = current.filter((mark) => !sameMark(byKey.get(markKey(mark)), mark));
+    if (dropped.length > 0) this.marks.delete(id, dropped);
+    if (changed.length > 0) this.marks.save(id, changed);
   }
 
   private addProgress(guides: GuideDetails[], signal?: AbortSignal): Promise<GuideProgress[]> {
     return Promise.all(guides.map(async (guide) => ({ guide, progress: await this.readProgress(guide, signal) })));
   }
 
-  private async readProgress(guide: GuideDetails, signal?: AbortSignal): Promise<Progress> {
+  private async readProgress(details: GuideDetails, signal?: AbortSignal): Promise<Progress> {
     try {
-      const saved = this.marks.list(guide);
-      const { diff, edits } = await this.code.read(guide, saved, signal);
-      const lines = diff.files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }]));
-      const read = ReadLines.fromMarks(moveMarks(saved, diff.files, edits));
-      return { ...read.count(lines), isRead: read.hasAll(lines), isMerged: diff.isMerged };
+      const { guide, diff, files, marks } = await readCurrentGuide(
+        this.guides,
+        this.code,
+        this.marks,
+        details.id,
+        signal,
+      );
+      const { read, total } = ReadMarks.from(marks).count(files);
+      const { added, removed } = countDelta(
+        diff.files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }])),
+      );
+      return { read, total, changedLines: added + removed, blocks: guide.blocks.length, isMerged: diff.isMerged };
     } catch (error) {
       return { problem: describeFailure(error, signal) };
     }
   }
+}
+
+function markKey({ route, file }: ReadMarkKey): string {
+  return `${route}\0${file}`;
+}
+
+function sameMark(a: ReadMark | undefined, b: ReadMark): boolean {
+  return (
+    a !== undefined &&
+    a.version === b.version &&
+    a.isEdited === b.isEdited &&
+    a.lines.length === b.lines.length &&
+    a.lines.every((line, index) => line === b.lines[index])
+  );
 }
 
 function describeFailure(error: unknown, signal: AbortSignal | undefined): string {

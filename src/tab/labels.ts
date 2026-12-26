@@ -8,6 +8,8 @@ export function pluralize(count: number, one: string, few: string, many: string)
 }
 
 export const formatFileCount = (count: number) => pluralize(count, "файл", "файла", "файлов");
+export const formatFileOf = (read: number, total: number) =>
+  `${read} из ${pluralize(total, "файла", "файлов", "файлов")}`;
 export const formatLineCount = (count: number) => pluralize(count, "строка", "строки", "строк");
 
 export function getFileName(path: string): string {

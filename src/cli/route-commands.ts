@@ -5,15 +5,16 @@ import { printYaml } from "./output";
 
 export const routeCommands = ({ editor, selector }: CliDependencies) => ({
   "route create": cliCommand({
-    summary: "Add a route",
+    summary: "Add a route: one path through the change",
     positionals: [
       { ...routeArgument, description: "New route id: lowercase letters, digits and dashes" },
       titleArgument,
     ],
     options: {
+      block: { type: "string", description: "Put the route in this block" },
       reason: reasonOption,
       flow: flowOption,
-      before: { type: "string", description: "Put it before this route; defaults to the end" },
+      before: { type: "string", description: "Put it before this route of the same block; defaults to the end" },
       ...guideOption,
     },
     run({ options: { guide: guideId, ...options }, positionals: { route: id, title } }, context) {
@@ -26,10 +27,11 @@ export const routeCommands = ({ editor, selector }: CliDependencies) => ({
     summary: "Change a route; the parts you do not pass stay",
     positionals: [routeArgument],
     options: {
+      block: { type: "string", description: "Move the route into this block" },
       title: titleOption,
       reason: reasonOption,
       flow: flowOption,
-      before: { type: "string", description: "Move it before this route" },
+      before: { type: "string", description: "Move it before this route of the same block" },
       ...guideOption,
     },
     run({ options: { guide: guideId, ...changes }, positionals: { route } }, context) {

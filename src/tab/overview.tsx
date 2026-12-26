@@ -1,150 +1,114 @@
-import { useRef, useState, type CSSProperties } from "react";
-import { flushSync } from "react-dom";
-import { useResizeObserver } from "usehooks-ts";
+import { useRef } from "react";
 import { Virtualizer } from "@pierre/diffs/react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
-import { cn } from "@/lib/utils";
+import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
+import { LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
 import { Diagram } from "./diagram/diagram";
-import { formatFileCount, formatLineCount } from "./labels";
-import { RouteFileItem } from "./route-file";
-import type { ReadingRoute } from "./state/reading-plan";
+import { formatFileCount, formatFileOf } from "./labels";
+import { RouteList, useOpenRoutes } from "./route-list";
+import type { ReadingBlock } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 export function Overview({ session }: { session: ReadingSession }) {
-  const { plan, read } = session;
-  const { guide, routes, files } = plan;
+  const { plan, read, openBlock } = session;
+  const { guide, blocks, ungrouped, files } = plan;
   const page = useRef<HTMLDivElement>(null);
-  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
-    () => new Set(routes.length === 1 ? routes.map(({ id }) => id) : []),
-  );
-  const toggle = ({ id }: ReadingRoute) => setOpenIds((ids) => ids.symmetricDifference(new Set([id])));
-  const openFromDiagram = (route: ReadingRoute) => {
-    flushSync(() => setOpenIds((ids) => ids.union(new Set([route.id]))));
-    page.current?.querySelector(`[data-route="${route.id}"]`)?.scrollIntoView({ block: "start" });
-  };
+  const { openIds, toggle, openFromDiagram } = useOpenRoutes(ungrouped, page);
+  const delta = countDelta(files);
+  const hasBlocks = blocks.length > 0;
   return (
     <Virtualizer className="min-h-0 flex-1 overflow-y-auto">
       <div ref={page} className="px-4 py-6 @4xl:px-8">
         <h1 className="max-w-[720px] text-[20px] leading-7 font-medium text-balance text-foreground">{guide.title}</h1>
-        <p className="mt-1 text-[13px] leading-5 text-subtle-foreground">
-          {formatFileCount(files.length)} · {formatLineCount(read.count(files).total)} · относительно {guide.base}
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-5 text-subtle-foreground">
+          <span>{formatFileCount(files.length)}</span>
+          {delta.added > 0 || delta.removed > 0 ? (
+            <>
+              <span>·</span>
+              <LineDelta {...delta} />
+            </>
+          ) : null}
+          <span>·</span>
+          <span>относительно {guide.base}</span>
         </p>
         {guide.overview ? (
           <Markdown content={guide.overview} className="mt-5 max-w-[720px] text-[14px] leading-6" />
         ) : null}
         {guide.nodes.length > 0 ? (
           <div className="mt-8">
-            <Diagram session={session} onOpenRoute={openFromDiagram} />
+            <Diagram
+              diagram={guide}
+              items={hasBlocks ? blocks : ungrouped}
+              read={read}
+              onOpen={hasBlocks ? openBlock : openFromDiagram}
+            />
           </div>
         ) : null}
-        <ul aria-label="Маршруты" className="mt-8 space-y-1.5">
-          {routes.map((route, index) => (
-            <li key={route.id}>
-              <RouteCard
-                route={route}
-                number={route.id ? index + 1 : null}
-                session={session}
-                isOpen={openIds.has(route.id)}
-                onToggle={() => toggle(route)}
-              />
-            </li>
-          ))}
-        </ul>
+        {hasBlocks ? (
+          <ul aria-label="Блоки" className="mt-8 space-y-2">
+            {blocks.map((block, index) => (
+              <li key={block.id}>
+                <BlockCard block={block} number={index + 1} session={session} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <RouteList
+          routes={ungrouped}
+          session={session}
+          openIds={openIds}
+          onToggle={toggle}
+          className={hasBlocks ? "mt-4" : undefined}
+        />
       </div>
     </Virtualizer>
   );
 }
 
-const COMPACT_FLOW = `%%{init: ${JSON.stringify({
-  flowchart: { nodeSpacing: 24, rankSpacing: 28, padding: 10 },
-  themeVariables: { fontSize: "13px" },
-})}}%%`;
-
-interface RouteCardProps {
-  route: ReadingRoute;
-  number: number | null;
+interface BlockCardProps {
+  block: ReadingBlock;
+  number: number;
   session: ReadingSession;
-  isOpen: boolean;
-  onToggle(): void;
 }
 
-function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps) {
-  const { plan, read } = session;
-  const lines = read.count(route.files);
-  const isStarted = lines.read > 0 && lines.read < lines.total;
-  const isRead = read.hasAll(route.files);
-  const card = useRef<HTMLElement>(null!);
-  const header = useRef<HTMLDivElement>(null!);
-  const [headerHeight, setHeaderHeight] = useState(0);
-  useResizeObserver({ ref: header, box: "border-box", onResize: ({ height = 0 }) => setHeaderHeight(height) });
-
-  const toggle = () => {
-    flushSync(onToggle);
-    if (isOpen) card.current.scrollIntoView({ block: "nearest" });
-  };
+function BlockCard({ block, number, session }: BlockCardProps) {
+  const { read, openBlock } = session;
+  const progress = read.count(block.files);
+  const delta = countDelta(block.files);
+  const isRead = progress.total > 0 && progress.read === progress.total;
+  const isEdited = block.files.some((item) => read.isEdited(item));
   return (
-    <section
-      ref={card}
-      aria-label={route.title}
-      data-route={route.id}
-      style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
-      className="rounded-lg bg-sidebar"
+    <button
+      onClick={() => openBlock(block.id)}
+      className="flex w-full items-start gap-2 rounded-lg bg-sidebar px-3 py-3 text-left hover:bg-accent"
     >
-      <div ref={header} className={cn("rounded-lg bg-sidebar", isOpen && "sticky top-0 z-20")}>
-        <button
-          aria-expanded={isOpen}
-          onClick={toggle}
-          className="flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-accent"
-        >
-          <Icon
-            name="ChevronRight"
-            className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", isOpen && "rotate-90")}
-          />
-          <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] leading-5 font-medium text-foreground">
-              <CodeText text={route.title} />
-            </span>
-            {isOpen ? null : (
-              <span className="mt-0.5 block font-mono text-[12px] leading-5 text-subtle-foreground">
-                {route.files.map(({ file }) => plan.fileNames.get(file.path)).join(", ")}
-              </span>
-            )}
+      <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] leading-5 font-medium text-foreground">
+          <CodeText text={block.title} />
+        </span>
+        {block.summary ? (
+          <span className="mt-0.5 block max-w-[720px] text-[13px] leading-5 text-subtle-foreground">
+            <CodeText text={block.summary} />
           </span>
-          {!isOpen && read.hasEdited(route.files) ? <EditedLabel /> : null}
-          <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
-            {isStarted ? `${lines.read} из ` : ""}
-            {formatLineCount(lines.total)}
-          </span>
-          {isRead ? (
-            <span className="flex w-20 shrink-0 justify-end">
-              <ReadIcon />
-            </span>
-          ) : (
-            <ProgressBar {...lines} className="mt-2 w-20 shrink-0" />
-          )}
-        </button>
-      </div>
-      {isOpen ? (
-        <div className="pr-3 pb-3 pl-[58px]">
-          {route.reason ? (
-            <p className="max-w-[720px] text-[14px] leading-5 text-foreground">
-              <CodeText text={route.reason} />
-            </p>
-          ) : null}
-          {route.flow ? (
-            <Markdown content={`\`\`\`mermaid\n${COMPACT_FLOW}\n${route.flow}\n\`\`\``} className="my-3" />
-          ) : null}
-          <ul aria-label="Файлы" className="mt-4 space-y-4">
-            {route.files.map((file) => (
-              <RouteFileItem key={file.file.path} route={route} item={file} session={session} />
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </section>
+        ) : null}
+      </span>
+      {isEdited ? <EditedLabel /> : null}
+      <LineDelta {...delta} />
+      <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
+        {formatFileOf(progress.read, progress.total)}
+      </span>
+      {isRead ? (
+        <span className="flex w-20 shrink-0 justify-end">
+          <ReadIcon />
+        </span>
+      ) : (
+        <ProgressBar {...progress} className="mt-2 w-20 shrink-0" />
+      )}
+      <Icon name="ChevronRight" className="mt-[3px] size-3.5 shrink-0 text-subtle-foreground" />
+    </button>
   );
 }

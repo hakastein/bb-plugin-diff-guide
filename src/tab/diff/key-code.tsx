@@ -10,7 +10,6 @@ import { AddToChat } from "./add-to-chat";
 import { cutPiece } from "./cut-piece";
 import diffStyles from "./diff-view.css" with { type: "text" };
 import { useCodeSelection } from "./use-code-selection";
-import { useSeenLines } from "./use-seen-lines";
 
 const LINE_HEIGHT = 20;
 const CODE_FONT = {
@@ -27,7 +26,6 @@ const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 
 export function KeyCode({ session, piece }: { session: ReadingSession; piece: KeyCodePiece }) {
   const { file, lines } = piece;
   const pane = useRef<HTMLDivElement>(null);
-  useSeenLines(pane, file, session);
   const selected = useCodeSelection(pane);
   const { mode } = useCodeTheme();
   const { data, error } = useFileDiff(session.plan.guide.id, file);

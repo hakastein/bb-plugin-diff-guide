@@ -69,21 +69,37 @@ export const guideCommands = ({ editor, publisher, reader, selector, locator }: 
     summary: "Check the whole guide against the current diff and print the link the reader opens it with",
     description:
       "The guide needs an overview, a reason and steps in every route, a note on every file of a route " +
-      "and every changed line in at least one step.",
+      "and every changed line in at least one step. When blocks exist, every block needs a summary and routes, " +
+      "every route must belong to a block, and diagram nodes must match their level.",
     options: guideOption,
     async run({ options }, context) {
       const id = selector.select(options.guide, context);
-      const routes = await publisher.publish(id, context.signal);
+      const { routes, blocks } = await publisher.publish(id, context.signal);
       return printYaml({
         published: id,
         link: formatGuideLink(id),
-        routes: routes.map(({ id: route, ...size }) => ({ route, ...size })),
+        ...(blocks.length > 0 && {
+          blocks: blocks.map(({ id: block, routes: count, lines, read, total }) => ({
+            block,
+            routes: count,
+            lines,
+            read_files: read,
+            total_files: total,
+          })),
+        }),
+        routes: routes.map(({ id: route, steps, lines, read, total }) => ({
+          route,
+          steps,
+          lines,
+          read_files: read,
+          total_files: total,
+        })),
       });
     },
   }),
 
   list: cliCommand({
-    summary: "List guides, the latest first, with the changed lines the reader has read",
+    summary: "List guides, the latest first, with the files the reader has read",
     options: { limit: { type: "integer", min: 1, max: 500, default: 20, description: "How many to print" } },
     async run({ options }, { signal }) {
       return printYaml((await reader.listLatest(options.limit, signal)).map(describeListed));
