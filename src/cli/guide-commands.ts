@@ -73,11 +73,11 @@ export const guideCommands = ({ editor, publisher, reader, selector, locator }: 
     options: guideOption,
     async run({ options }, context) {
       const id = selector.select(options.guide, context);
-      const routes = await publisher.publish(id, context.signal);
+      const { routes } = await publisher.publish(id, context.signal);
       return printYaml({
         published: id,
         link: formatGuideLink(id),
-        routes: routes.map(({ id: route, ...size }) => ({ route, ...size })),
+        routes: routes.map(({ id: route, steps, lines }) => ({ route, steps, lines })),
       });
     },
   }),

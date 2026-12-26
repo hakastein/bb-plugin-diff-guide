@@ -29,8 +29,10 @@ export class DrizzleGuideRepository implements GuideRepository {
     if (row === undefined) return null;
     return new Guide({
       ...row,
+      blocks: [],
       routes: row.routes.map(({ id, title, reason, flow, files, steps }) => ({
         id,
+        block: null,
         title,
         reason,
         flow,
@@ -101,7 +103,7 @@ function toFileNote({ path, note, version, side, fromLine, toLine }: typeof rout
   };
 }
 
-function toGuideRow({ routes, nodes, edges, ...details }: GuideState): typeof guides.$inferInsert {
+function toGuideRow({ blocks, routes, nodes, edges, ...details }: GuideState): typeof guides.$inferInsert {
   return details;
 }
 

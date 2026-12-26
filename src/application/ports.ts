@@ -1,7 +1,7 @@
 import type { WorktreeDiff } from "../domain/diff";
 import type { DiffSource, Guide, GuideDetails, WorktreeRef } from "../domain/guide";
 import type { FileEdits } from "../domain/line-edits";
-import type { FileMarks, SavedMarks } from "../domain/read-lines";
+import type { ReadMark, ReadMarkKey } from "../domain/read-marks";
 import type { VersionChange } from "../domain/version-edits";
 
 export interface GuideRepository {
@@ -32,13 +32,11 @@ export interface VersionReader {
   ): Promise<(FileEdits | null)[]>;
 }
 
-/** What is read in a worktree, whichever guide led there. Keeps one version of a file. */
 export interface ReadMarkRepository {
-  list(worktree: WorktreeRef): SavedMarks[];
-  /** Drops the marks of the files in `paths` and saves `marks`. */
-  replace(worktree: WorktreeRef, paths: readonly string[], marks: readonly SavedMarks[]): void;
-  /** The files have no marks yet or marks of the same version. */
-  add(worktree: WorktreeRef, marks: readonly FileMarks[]): void;
+  list(guideId: string): ReadMark[];
+  /** Saves `marks` over those of the same route and file; the others stay. */
+  save(guideId: string, marks: readonly ReadMark[]): void;
+  delete(guideId: string, keys: readonly ReadMarkKey[]): void;
 }
 
 /** Tells open tabs that a guide is ready to read. */

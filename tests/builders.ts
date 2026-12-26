@@ -1,5 +1,7 @@
 import type { ChangedFile, WorktreeDiff } from "../src/domain/diff";
 import { Guide } from "../src/domain/guide";
+import type { Piece } from "../src/domain/piece";
+import { selectFileLines, type RouteFile } from "../src/domain/route-files";
 
 export const NOW = new Date("2026-01-01T10:00:00.000Z");
 
@@ -48,3 +50,7 @@ export const oldLines = (file: string, from: number, to: number) => ({
   lines: { side: "old" as const, from, to },
 });
 export const wholeFile = (file: string) => ({ file, version: "1", lines: null });
+
+export function routeFile(route: string, file: ChangedFile, ...pieces: Piece[]): RouteFile {
+  return { route, ...selectFileLines(file, pieces) };
+}

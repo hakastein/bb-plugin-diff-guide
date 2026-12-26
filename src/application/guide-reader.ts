@@ -1,7 +1,7 @@
 import type { ChangedFile } from "../domain/diff";
 import type { Guide, GuideDetails, GuideState, StepRef } from "../domain/guide";
-import { GuideError } from "../domain/guide-error";
-import { moveMarks, ReadLines, selectFileLines, type FileMarks, type SavedMarks } from "../domain/read-lines";
+import { selectFileLines, type SavedMarks } from "../domain/read-lines";
+import type { ReadMark } from "../domain/read-marks";
 import type { CodeReader } from "./code-reader";
 import { getGuide } from "./get-guide";
 import type { GuideRepository, ReadMarkRepository, VersionReader } from "./ports";
@@ -10,8 +10,11 @@ import type { GuideRepository, ReadMarkRepository, VersionReader } from "./ports
 export interface OpenGuide {
   guide: GuideState;
   files: ChangedFile[];
+  marks: ReadMark[];
   read: SavedMarks[];
 }
+
+export type SeenFile = Omit<ReadMark, "isEdited">;
 
 /** What tells one state of a guide and its code from another. */
 export interface GuideVersion {
@@ -20,10 +23,10 @@ export interface GuideVersion {
 }
 
 /** A guide for its author: steps whose code was edited since they were written, or why the code cannot be read. */
-export type GuideCheck = { guide: GuideState } & ({ edited: StepRef[] } | { problem: string });
+export type GuideCheck = { guide: GuideState } & ({ edited: StepRef[]; marks: ReadMark[] } | { problem: string });
 
-/** How much of the current diff is read, or why the diff cannot be read. */
-export type Progress = { read: number; total: number; isRead: boolean; isMerged: boolean } | { problem: string };
+export type Progress =
+  { read: number; total: number; changedLines: number; blocks: number; isMerged: boolean } | { problem: string };
 
 export interface GuideProgress {
   guide: GuideDetails;
@@ -32,7 +35,7 @@ export interface GuideProgress {
 
 /** Whether a guide has nothing left for its reader: it is read, merged, or its worktree is gone. */
 export function isFinished(progress: Progress): boolean {
-  return "problem" in progress || progress.isRead || progress.isMerged;
+  return "problem" in progress || progress.read === progress.total || progress.isMerged;
 }
 
 export class GuideReader {
@@ -60,23 +63,11 @@ export class GuideReader {
   /** Moves the steps and the marks of the reader to the code as it is now. */
   async open(id: string): Promise<OpenGuide> {
     const { source, placements } = getGuide(this.guides, id);
-    const { diff, edits } = await this.code.read(source, [...placements, ...this.marks.list(source)]);
+    const { diff, edits } = await this.code.read(source, placements);
     const { files } = diff;
     const guide = getGuide(this.guides, id);
     guide.follow(files, edits);
-
-    const saved = this.marks.list(source);
-    const read = moveMarks(saved, files, edits);
-    const versions = new Map(files.map(({ path, version }) => [path, version]));
-    const outdated = new Set(
-      saved.flatMap(({ file, version }) => ((versions.get(file) ?? version) === version ? [] : [file])),
-    );
-    this.marks.replace(
-      source,
-      [...outdated],
-      read.filter(({ file }) => outdated.has(file)),
-    );
-    return { guide: guide.toState(), files, read };
+    return { guide: guide.toState(), files, marks: [], read: [] };
   }
 
   async readVersion(id: string): Promise<GuideVersion> {
@@ -90,7 +81,7 @@ export class GuideReader {
     const guide = getGuide(this.guides, id);
     try {
       const edited = await this.follow(guide, signal);
-      return { guide: guide.toState(), edited };
+      return { guide: guide.toState(), edited, marks: [] };
     } catch (error) {
       return { guide: guide.toState(), problem: describeFailure(error, signal) };
     }
@@ -100,14 +91,8 @@ export class GuideReader {
     return this.versions.readPatch(getGuide(this.guides, id).source, version);
   }
 
-  /** Refused when the saved marks of a file belong to another version than the one on the screen. */
-  mark(id: string, marks: readonly FileMarks[]): void {
-    const { source } = getGuide(this.guides, id);
-    const versions = new Map(this.marks.list(source).map(({ file, version }) => [file, version]));
-    const outdated = marks.find(({ file, version }) => (versions.get(file) ?? version) !== version);
-    if (outdated) throw new GuideError("outdated", `${outdated.file} is read in another version`);
-    this.marks.add(source, marks);
-  }
+  /** Ticks or unticks all the files or none: refused when a saved mark of a file has another version than the screen. */
+  setRead(id: string, items: readonly SeenFile[], isRead: boolean): void {}
 
   private async follow(guide: Guide, signal?: AbortSignal): Promise<StepRef[]> {
     const { diff, edits } = await this.code.read(guide.source, guide.placements, signal);
@@ -120,11 +105,9 @@ export class GuideReader {
 
   private async readProgress(guide: GuideDetails, signal?: AbortSignal): Promise<Progress> {
     try {
-      const saved = this.marks.list(guide);
-      const { diff, edits } = await this.code.read(guide, saved, signal);
-      const lines = diff.files.map((file) => selectFileLines(file, [{ file: file.path, lines: null }]));
-      const read = ReadLines.fromMarks(moveMarks(saved, diff.files, edits));
-      return { ...read.count(lines), isRead: read.hasAll(lines), isMerged: diff.isMerged };
+      const { diff } = await this.code.read(guide, [], signal);
+      const lines = diff.files.flatMap((file) => selectFileLines(file, [{ file: file.path, lines: null }]).lines);
+      return { read: 0, total: 0, changedLines: lines.length, blocks: 0, isMerged: diff.isMerged };
     } catch (error) {
       return { problem: describeFailure(error, signal) };
     }

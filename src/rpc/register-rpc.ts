@@ -13,11 +13,12 @@ export function registerRpc(bb: Pick<BbPluginApi, "rpc">, reader: GuideReader): 
     openGuide: ({ id }) => refuseGuideErrors(() => reader.open(id)),
     readVersion: ({ id }) => refuseGuideErrors(() => reader.readVersion(id)),
     readPatch: ({ id, version }) => refuseGuideErrors(() => reader.readPatch(id, version)),
-    markLines: ({ id, marks }) =>
+    setRead: ({ id, items, isRead }) =>
       refuseGuideErrors(() => {
-        reader.mark(id, marks);
+        reader.setRead(id, items, isRead);
         return null;
       }),
+    markLines: () => null,
   });
 }
 

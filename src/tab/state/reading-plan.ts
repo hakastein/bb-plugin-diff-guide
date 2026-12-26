@@ -4,9 +4,11 @@ import { findUnplaced } from "../../domain/coverage";
 import type { ChangedFile } from "../../domain/diff";
 import { Guide, type GuideState } from "../../domain/guide";
 import type { LineRange } from "../../domain/line-range";
+import type { DiagramState } from "../../domain/diagram";
 import { findPieceProblem, type Piece, type Side } from "../../domain/piece";
 import { selectFileLines, type FileLines } from "../../domain/read-lines";
 import type { FileNote } from "../../domain/route";
+import type { RouteFile as OwnedFile } from "../../domain/route-files";
 import { nameFiles } from "../labels";
 
 export interface KeyCodePiece {
@@ -30,14 +32,32 @@ export interface ReadingRoute {
   files: RouteFile[];
 }
 
+export interface ReadingBlock {
+  id: string;
+  title: string;
+  summary: string | null;
+  diagram: DiagramState;
+  routes: ReadingRoute[];
+  files: RouteFile[];
+}
+
+export interface PlannedFile extends FileLines {
+  parts: OwnedFile[];
+}
+
 /** A guide laid over the current diff. */
 export interface ReadingPlan {
   guide: GuideState;
   /** Changed files from the top of the folder tree to its bottom. */
-  files: FileLines[];
+  files: PlannedFile[];
   /** Short names of the changed files by path. */
   fileNames: ReadonlyMap<string, string>;
+  /** All of them; the code that no route contains is last. */
   routes: ReadingRoute[];
+  /** Empty in a flat guide. */
+  blocks: ReadingBlock[];
+  /** Routes of no block, then the code that no route contains. */
+  ungrouped: ReadingRoute[];
 }
 
 export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "files">): ReadingPlan {
@@ -57,10 +77,12 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
     guide,
     files: prepareFileTreeInput([...byPath.keys()]).paths.flatMap((path) => {
       const file = byPath.get(path);
-      return file ? [selectFileLines(file, [{ file: path, lines: null }])] : [];
+      return file ? [{ ...selectFileLines(file, [{ file: path, lines: null }]), parts: [] }] : [];
     }),
     fileNames: nameFiles([...byPath.keys()]),
     routes: [...routes, unplaced].filter((route) => route.files.length > 0),
+    blocks: [],
+    ungrouped: [],
   };
 }
 

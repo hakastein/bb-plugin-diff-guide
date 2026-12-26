@@ -9,7 +9,7 @@ import type {
 import type { WorktreeDiff } from "../../src/domain/diff";
 import { Guide, type DiffSource, type GuideDetails, type GuideState } from "../../src/domain/guide";
 import type { FileEdits } from "../../src/domain/line-edits";
-import type { FileMarks, SavedMarks } from "../../src/domain/read-lines";
+import type { ReadMark, ReadMarkKey } from "../../src/domain/read-marks";
 import type { VersionChange } from "../../src/domain/version-edits";
 import { NOW } from "../builders";
 
@@ -44,23 +44,26 @@ export class InMemoryGuideRepository implements GuideRepository {
   }
 }
 
-/** Marks of one worktree. */
 export class InMemoryReadMarks implements ReadMarkRepository {
-  constructor(private marks: SavedMarks[]) {}
+  private readonly guides = new Map<string, Map<string, ReadMark>>();
 
-  list(): SavedMarks[] {
-    return this.marks;
+  list(guideId: string): ReadMark[] {
+    return structuredClone([...this.ofGuide(guideId).values()]);
   }
 
-  replace(_: unknown, paths: readonly string[], marks: readonly SavedMarks[]): void {
-    this.marks = [...this.marks.filter(({ file }) => !paths.includes(file)), ...marks];
+  save(guideId: string, marks: readonly ReadMark[]): void {
+    for (const { route, file, version, lines, isEdited } of marks)
+      this.ofGuide(guideId).set(`${route} ${file}`, { route, file, version, lines: [...lines], isEdited });
   }
 
-  add(_: unknown, marks: readonly FileMarks[]): void {
-    for (const { file, version, lines } of marks) {
-      const saved = this.marks.find((other) => other.file === file) ?? { file, version, lines: [], edited: [] };
-      this.replace(_, [file], [{ ...saved, lines: [...new Set([...saved.lines, ...lines])] }]);
-    }
+  delete(guideId: string, keys: readonly ReadMarkKey[]): void {
+    for (const { route, file } of keys) this.ofGuide(guideId).delete(`${route} ${file}`);
+  }
+
+  private ofGuide(guideId: string): Map<string, ReadMark> {
+    const marks = this.guides.get(guideId) ?? new Map<string, ReadMark>();
+    this.guides.set(guideId, marks);
+    return marks;
   }
 }
 

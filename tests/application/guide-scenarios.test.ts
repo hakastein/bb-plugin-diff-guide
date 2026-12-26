@@ -4,7 +4,14 @@ import { GuideEditor } from "../../src/application/guide-editor";
 import { GuidePublisher } from "../../src/application/guide-publisher";
 import type { Guide } from "../../src/domain/guide";
 import { changedFile, diffOf, newFile } from "../builders";
-import { FakeClock, FakeDiffReader, FakeVersionReader, InMemoryGuideRepository, SequentialIds } from "./fakes";
+import {
+  FakeClock,
+  FakeDiffReader,
+  FakeVersionReader,
+  InMemoryGuideRepository,
+  InMemoryReadMarks,
+  SequentialIds,
+} from "./fakes";
 
 const draft = {
   hostId: "host",
@@ -16,6 +23,7 @@ const draft = {
 };
 
 let guides: InMemoryGuideRepository;
+let marks: InMemoryReadMarks;
 let reader: FakeDiffReader;
 let editor: GuideEditor;
 let publisher: GuidePublisher;
@@ -23,6 +31,7 @@ let published: string[];
 
 beforeEach(() => {
   guides = new InMemoryGuideRepository();
+  marks = new InMemoryReadMarks();
   reader = new FakeDiffReader(diffOf(newFile("a.ts", 10)));
   const clock = new FakeClock();
   published = [];
@@ -32,7 +41,7 @@ beforeEach(() => {
   });
   const code = new CodeReader(reader, versions);
   editor = new GuideEditor(guides, code, clock, new SequentialIds());
-  publisher = new GuidePublisher(guides, code, clock, notifier);
+  publisher = new GuidePublisher(guides, code, marks, clock, notifier);
 });
 
 async function createGuideWithRoute(): Promise<string> {
@@ -150,9 +159,42 @@ describe("publishing a guide", () => {
     await editor.addStep(id, "r", { title: "Step", pieces: ["a.ts"] });
     await editor.describeFile(id, "r", "a.ts", "Note");
 
-    expect(await publisher.publish(id)).toEqual([{ id: "r", steps: 1, lines: 10 }]);
+    expect(await publisher.publish(id)).toEqual({
+      routes: [{ id: "r", steps: 1, lines: 10, read: 0, total: 1 }],
+      blocks: [],
+    });
     expect(guides.find(id)?.toState().publishedAt).not.toBeNull();
     expect(published).toEqual([id]);
+  });
+
+  it("prints the size of each block, counting a line of two routes once", async () => {
+    const { guide } = await editor.create(draft);
+    editor.edit(guide.id, (edited) => {
+      for (const id of ["x", "y"]) edited.addBlock({ id, title: id, summary: "Summary" });
+    });
+    for (const [id, block, piece] of [
+      ["one", "x", "a.ts:1-6"],
+      ["two", "x", "a.ts:4-8"],
+      ["three", "y", "a.ts:9-10"],
+    ] as const) {
+      editor.edit(guide.id, (edited) => edited.addRoute({ id, title: id, reason: "Why", block }));
+      await editor.addStep(guide.id, id, { title: "Step", pieces: [piece] });
+      await editor.describeFile(guide.id, id, "a.ts", "Note");
+    }
+    const lines = ["+4", "+5", "+6", "+7", "+8"] as const;
+    marks.save(guide.id, [{ route: "two", file: "a.ts", version: "1", lines: [...lines], isEdited: false }]);
+
+    expect(await publisher.publish(guide.id)).toEqual({
+      routes: [
+        { id: "one", steps: 1, lines: 6, read: 0, total: 1 },
+        { id: "two", steps: 1, lines: 5, read: 1, total: 1 },
+        { id: "three", steps: 1, lines: 2, read: 0, total: 1 },
+      ],
+      blocks: [
+        { id: "x", routes: 2, lines: 8, read: 1, total: 2 },
+        { id: "y", routes: 1, lines: 2, read: 0, total: 1 },
+      ],
+    });
   });
 
   it("compares with the code as it is now", async () => {

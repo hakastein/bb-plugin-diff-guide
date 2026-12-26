@@ -24,6 +24,7 @@ export interface FileNote {
 
 export interface RouteState {
   id: string;
+  block: string | null;
   title: string;
   reason: string | null;
   /** A flowchart in Mermaid. */
@@ -55,6 +56,7 @@ export class Route {
     }
     return new Route({
       id,
+      block: null,
       title: parseTitle(title),
       reason: parseReason(reason),
       flow: parseFlow(flow),

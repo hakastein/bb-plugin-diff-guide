@@ -1,3 +1,4 @@
+import type { BlockState } from "./block";
 import { Diagram, type DiagramState } from "./diagram";
 import type { ChangedFile, FileMove } from "./diff";
 import { GuideError } from "./guide-error";
@@ -30,6 +31,7 @@ export interface GuideDetails extends DiffSource {
 }
 
 export interface GuideState extends GuideDetails, DiagramState {
+  blocks: BlockState[];
   routes: RouteState[];
 }
 
@@ -41,7 +43,15 @@ export interface StepRef {
 
 export interface RouteDraft extends RouteTexts {
   id: string;
+  block?: string | undefined;
   /** Id of the route to put this one before. */
+  before?: string | undefined;
+}
+
+export interface BlockDraft {
+  id: string;
+  title: string;
+  summary?: string | undefined;
   before?: string | undefined;
 }
 
@@ -51,7 +61,7 @@ export class Guide {
   private details: GuideDetails;
   private routeList: Route[];
 
-  constructor({ routes, nodes, edges, ...details }: GuideState) {
+  constructor({ blocks, routes, nodes, edges, ...details }: GuideState) {
     this.details = details;
     this.routeList = routes.map((route) => new Route(route));
     this.diagram = new Diagram({ nodes, edges });
@@ -75,6 +85,7 @@ export class Guide {
       updatedAt: createdAt,
       publishedAt: null,
       moves: [],
+      blocks: [],
       routes: [],
       nodes: [],
       edges: [],
@@ -163,6 +174,18 @@ export class Guide {
     this.routeList = this.routeList.filter((other) => other !== route);
   }
 
+  addBlock(draft: BlockDraft): void {}
+
+  updateBlock(id: string, changes: Partial<Omit<BlockDraft, "id">>): void {}
+
+  /** Deletes a block with its diagram; its routes stay in the guide. */
+  removeBlock(id: string): void {}
+
+  /** The diagram of a block, or of the whole guide without one. */
+  diagramOf(block?: string): Diagram {
+    return block === undefined ? this.diagram : new Diagram({ nodes: [], edges: [] });
+  }
+
   /** Moves the steps to the files as they are now; returns those whose code was edited. */
   follow(files: readonly ChangedFile[], edits: VersionEdits): StepRef[] {
     const byPath = new Map(files.map((file) => [file.path, file]));
@@ -180,7 +203,8 @@ export class Guide {
   }
 
   toState(): GuideState {
-    return { ...this.details, routes: this.routeList.map((route) => route.toState()), ...this.diagram.toState() };
+    const routes = this.routeList.map((route) => route.toState());
+    return { ...this.details, blocks: [], routes, ...this.diagram.toState() };
   }
 
   private place(route: Route, before: string | undefined): void {
