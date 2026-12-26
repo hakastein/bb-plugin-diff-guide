@@ -2,7 +2,7 @@
 
 A bb plugin that walks a programmer through the code of a branch. An agent writes the guide: the task split into pieces of work, and what was done in each file and why. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. A route is one piece of work with the code changed for it. The card of a route says what was done in each file and why, and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The routes of a large change can be grouped into blocks. A block is one part of the change, with a summary, a diagram of its own and a page that shows only its routes. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route is one piece of work with the code changed for it. The card of a route says what was done in each file and why, and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. When a change consists of several parts, its routes can be grouped into blocks. A block is one part of the change, with a summary, a diagram of its own and a page that shows only its routes. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
 The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1). [Issue #20](https://github.com/hakastein/bb-plugin-diff-guide/issues/20) specifies blocks and read marks.
 
@@ -14,7 +14,7 @@ bb plugin install https://github.com/hakastein/bb-plugin-diff-guide
 
 ## Write a guide
 
-Ask the agent in a chat for a guide to the diff. The plugin brings the [`diff-guide` skill](skills/diff-guide/SKILL.md): the agent finds the worktree and the base of the current work and starts a fresh agent with the task. That agent reads the whole diff and splits it into routes; others write the texts of the routes, judge them and rewrite what fails. The answer holds a card that opens the guide. The skill also covers updates after code changes and earlier guides.
+Ask the agent in a chat for a guide to the diff. The plugin brings the [`diff-guide` skill](skills/diff-guide/SKILL.md): the agent finds the worktree and the base of the current work and starts a fresh agent with the task. That agent reads the whole diff and splits it into routes. It groups the routes into blocks when the change has parts that each need an introduction of their own. Other agents write the texts of the routes, judge them and rewrite what fails. The answer holds a card that opens the guide. The skill also covers updates after code changes and earlier guides.
 
 The order and the texts follow [rules drawn from research on code review](docs/reading-rules.md).
 
@@ -36,7 +36,7 @@ bb diff-guide list                                    # all guides: merged or no
 
 A piece is `file:10-42,50` for new lines, `file:old:8-9` for removed ones and `file` for the whole file. New lines bring along the removed lines shown inside or next to them.
 
-Blocks help when a guide has too many routes to take in at once. A guide without them is a flat list of routes. These commands group the routes of a guide, including one that was written flat:
+Blocks help when the reader needs an introduction to each part of a change before its routes make sense. A guide without them is a flat list of routes. These commands group the routes of a guide, including one that was written flat:
 
 ```bash
 bb diff-guide block create letter "Sending the letter" --summary "Writes the letter with the link and sends it from the queue."

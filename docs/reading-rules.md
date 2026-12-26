@@ -104,11 +104,14 @@ A step shows one edit whole and aims at one screen, about 50 lines. A route open
 
 ## Tests
 
-### 12. Tests follow the code they check, in the same route
+### 12. Tests follow the code they check
+
+New tests are in the route of that code. When one piece of work makes many old tests be rewritten or deleted, they may be a route of their own after it.
 
 - Asked: related parts belong together (rule 7).
 - Opinion: a self-contained change includes its tests: [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
 - Asked: most developers prefer to read production code first: [Spadini et al. 2019](https://doi.org/10.1109/ICSE.2019.00110), section V.
+- Ours: the route for old tests. Many deleted lines next to the new code would hide how much of it there is.
 
 ## The rest
 
@@ -134,3 +137,15 @@ The texts say what was done and why. The opinion of the code is the reader's.
 
 - Measured: reviewers who started from an automated review looked mostly at the places it pointed to. They found more minor issues, no more serious ones, and saved no time. 29 developers: [Tufano et al. 2024](https://arxiv.org/pdf/2411.11401), abstract.
 - Opinion: notes of the author guide the reader through the change, showing what to look at first and the reason behind each modification: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tip 5.
+
+## Changes with several parts
+
+### 16. A part that needs its own introduction becomes a block
+
+The overview introduces most changes in two or three sentences, and their routes are a flat list. Other changes consist of parts, such as subsystems or layers, and the reader has to learn how each part works now before its routes make sense. Each of these parts becomes a block with its own summary and its own page. When one piece of work is such a part, it is split into the routes of its block.
+
+The agent that has read the diff decides this by what has to be explained. The number of lines or routes does not tell it: a lock file with thousands of changed lines takes one sentence.
+
+- Asked: interviewees wanted visible groups with sensible names: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principle 6.
+- Opinion: a whole call graph is overwhelming and hard to navigate, smaller pieces work: [CG-Diff 2026](https://arxiv.org/pdf/2609.32057), section I.
+- Ours: the need for an introduction as the sign of a block, three to six blocks with two to six routes in each, and an overview that begins with how the program worked before and how it works now.

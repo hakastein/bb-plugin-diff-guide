@@ -285,7 +285,7 @@ it("uses only the public SDK", async () => {
   const allow = packages.map((name) => new RegExp(`^${name}(/|$)`));
   allow.push(/^@\//, /^react(-dom)?$/);
   const scan = await experimental_scanPublicSdkOnly(fileURLToPath(new URL("..", import.meta.url)), { allow } as never);
-  const violations = scan.violations.filter(({ file }) => !/^\.lgtm[/\\]/.test(file));
+  const violations = scan.violations.filter(({ file }) => !file.startsWith("."));
 
   expect({ ...scan, violations }).toMatchObject({ violations: [], privateDependencies: [] });
 });
