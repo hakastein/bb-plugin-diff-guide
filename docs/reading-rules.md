@@ -23,7 +23,7 @@ The reader knows the task and reads code. The page opens with the list of the wo
 
 ### 2. Every reason can be pointed at
 
-A fresh agent writes the guide from the diff and the task. A reason comes from a line of the code, a comment, a test, the task or the documented behaviour of a library or the platform. Where none of them tells it, the guide only says what was done. Another fresh agent judges the finished texts and compares them with the code; what fails is written anew.
+A fresh agent writes the guide from the diff and the task. A reason comes from a line of the code, a comment, a test, the task or the documented behaviour of a library or the platform. Where none of them tells it, the guide only says what was done. Separate fresh judges check the finished texts for language and compare them with the code; what fails is written anew.
 
 - Opinion: an explanation that a model gives on request is reconstructed after the fact, and the reviewer cannot tell whether it is true: [Gullstrand Heander et al. 2026](https://drops.dagstuhl.de/storage/00lipics/lipics-vol394-esem2026/LIPIcs.ESEM.2026.89/LIPIcs.ESEM.2026.89.pdf), introduction.
 - Asked: trust is the central challenge in reviewing changes made by a model: workshops with 17 practitioners, the same paper.

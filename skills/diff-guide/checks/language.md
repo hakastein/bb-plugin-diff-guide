@@ -6,13 +6,14 @@ A guide walks a programmer through a finished change. Every text (an overview, t
 
 A text fails when one of these is true. Quote the words that make it true.
 
-1. **Wrong actor.** The sentence gives the action to something that does not do it.
+1. **Wrong actor or anthropomorphism.** The sentence gives the action to something that does not do it, or puts a human/figurative verb on code.
+   - Code, a form, a list, a class or a refusal acts like a person with a human verb: «формы отказываются менять», «код узнаёт компанию», «список узнаёт аккаунты», «отказ отправляет поддержку в раздел», «отказ не выдаёт аккаунт», «сервис живёт в…». Code uses only literal technical verbs: «проверяет», «возвращает», «сохраняет», «удаляет», «блокирует», «передаёт», «показывает».
    - A noun made of a verb acts: «скидку снимает отмена заказа», «цену определяет расчёт».
    - A nameless person does what a program does: «покупателя узнавали по телефону».
    - The file is the silent subject of a present-tense verb, or a new function is told as the actor of the edit: «Хранит валюту в куке вместо сессии», «`keepCart` запоминает корзину, а кнопка получает `disabled`».
    - A ban or a limit that the edit puts in is told as something that happens by itself: «Черновик остаётся после выхода», «Заказ не уходит без адреса».
 
-   Correct actors: a function, a library, a browser or a server that already did this before the edit; an edit without an actor («добавлено», «убрано», «передаётся», «ставится»); "we" («покупателю показываем цену со скидкой», «поэтому добавим поле»). A program that switches something on when a condition is met does act: «Тёмная тема включается сама после заката» passes.
+   Correct actors: an existing function, library, browser or server with a literal technical verb; an edit without an actor («добавлено», «убрано», «запрещено», «передаётся», «ставится»); "we" («покупателю показываем цену со скидкой», «поэтому добавим поле»). A program that switches something on when a condition is met does act: «Тёмная тема включается сама после заката» passes.
 
 2. **Has to be decoded.** The reader stops and puts the sentence together from pieces.
    - The conclusion is left to be guessed: «В поле пишет и импорт, одной даты мало» — too little for what?
@@ -24,7 +25,8 @@ A text fails when one of these is true. Quote the words that make it true.
 
 3. **False link.** «Поэтому», «потому что», «чтобы», «иначе» or a colon joins two statements, and the second does not follow from the first, or the reason leaves open why the edit was needed at all.
    - «Поэтому» leads from a cause to the edit made because of it. A sentence that goes from the edit to its effect is a purpose dressed up as a conclusion: «В `Session` добавлены поля валюты. Поэтому валюта в каталоге и корзине одна и та же.»
-4. **Water.**
+4. **Water or spelling out the task's motive.**
+   - Long circumlocution that spells out the obvious motive from the task instead of stating the concrete response or mechanism: «клиент получает тот же текст, что и для несуществующей строки, и об аккаунте не узнает» where «поддержке показываем ошибку, остальным — 404» or «клиенту возвращаем ту же ошибку, что и на несуществующую строку» states the mechanism directly.
    - The element just named is explained, after a colon or between commas: «Добавлен `getTotal`: он возвращает сумму», «в `Session`, общее состояние покупателя, добавлены поля», «`isPaid` сообщает, что заказ оплачен».
    - The text defends the edit against a variant that is not in the code: «Общая сумма не подходит: в неё входит доставка», «новые параметры для этого не нужны».
    - It tells how an ordinary element works: «второй клик закрывает меню».

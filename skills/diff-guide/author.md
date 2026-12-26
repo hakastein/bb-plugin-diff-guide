@@ -64,17 +64,28 @@ The writers put the texts into the guide and answer with what does not fit the s
 
 ## 5. Judge and rewrite until the texts pass
 
-Start a judge for every writer, all at once; the first one also gets the overview. The brief:
+Run two separate judges per writer's batch, in parallel; the first batch also includes the overview.
+
+**Language judge** (judges only the words, never opens the code):
 
 ```text
-You judge the texts of a guide to a diff. Follow <absolute path of this directory>/judge.md.
+You judge ONLY the language of a guide's texts. Follow <absolute path of this directory>/judge-language.md.
+Guide: <id>
+Your routes: <ids>
+Your texts: <all of these routes (plus overview for the first batch), or only the ones rewritten since the last round>
+```
+
+**Facts and novelty judge** (checks the code, never judges style):
+
+```text
+You judge ONLY factual accuracy and novelty of a guide's texts. Follow <absolute path of this directory>/judge-facts.md.
 Worktree: <path>, base: <ref>, guide: <id>
 Task: <as you got it>
 Your routes: <ids>
-Your texts: <all of these routes, or the ones that were rewritten>
+Your texts: <all of these routes (plus overview for the first batch), or only the ones rewritten since the last round>
 ```
 
-Give the texts that failed to a fresh writer. The brief of section 4 gets one more line, `Rewrite: <each text that failed, with the words and the reason of the judge>`. Then a fresh judge reads the rewritten texts. Go on until all pass, three rounds at most.
+Give every text that failed either judge to a fresh writer. The brief of section 4 gets one more line, `Rewrite: <each text that failed, with the words and the reason of the judge>`. Then run fresh language and facts judges on the rewritten texts. Go on until both pass, three rounds at most.
 
 ## 6. Publish
 
