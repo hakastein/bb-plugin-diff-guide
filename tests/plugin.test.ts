@@ -244,6 +244,29 @@ it("keeps a file read in the routes an edit does not touch", async () => {
   await expect(call("openGuide", { id })).rejects.toMatchObject({ code: "conflict" });
 });
 
+it("deletes only the guide it is told to", async () => {
+  const { run, print } = openPlugin(new Repo());
+  const { guide: older } = await print("create", "Older", "--base", "main");
+  const { guide: latest } = await print("create", "Latest", "--base", "main");
+  const listIds = async () => (await print("list")).map(({ guide }: { guide: string }) => guide).sort();
+
+  expect(await run("delete")).toMatchObject({ exitCode: 1 });
+  expect(await listIds()).toEqual([older, latest].sort());
+  expect(await print("delete", older)).toEqual({ deleted: older });
+  expect(await listIds()).toEqual([latest]);
+});
+
+it("pairs a deleted file with a new one and forgets the pair", async () => {
+  const repo = new Repo({ "old.ts": numbered(3, "old ") });
+  repo.remove("old.ts");
+  repo.write({ "new.ts": numbered(5, "new ") });
+  const { run, print } = openPlugin(repo);
+  await run("create", "Guide", "--base", "main");
+
+  expect(await print("move", "create", "old.ts", "new.ts")).toEqual({ moved: "old.ts", to: "new.ts" });
+  expect(await print("move", "delete", "old.ts")).toEqual({ deleted: "old.ts" });
+});
+
 it("reports a broken rule and a wrong base as errors of the command", async () => {
   const { run } = openPlugin(new Repo());
 
