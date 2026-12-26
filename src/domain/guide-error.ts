@@ -5,6 +5,7 @@ export type GuideErrorCode =
   | "invalid_id"
   | "invalid_piece"
   | "invalid_order"
+  | "invalid_move"
   | "incomplete"
   | "code_unavailable"
   | "outdated";

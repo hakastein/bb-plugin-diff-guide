@@ -3,7 +3,7 @@ import { CodeReader } from "../../src/application/code-reader";
 import { GuideEditor } from "../../src/application/guide-editor";
 import { GuidePublisher } from "../../src/application/guide-publisher";
 import type { Guide } from "../../src/domain/guide";
-import { diffOf, newFile } from "../builders";
+import { changedFile, diffOf, newFile } from "../builders";
 import { FakeClock, FakeDiffReader, FakeVersionReader, InMemoryGuideRepository, SequentialIds } from "./fakes";
 
 const draft = {
@@ -37,7 +37,7 @@ beforeEach(() => {
 
 async function createGuideWithRoute(): Promise<string> {
   const { guide } = await editor.create(draft);
-  editor.edit(guide.id, (edited) => edited.addRoute({ id: "r", title: "Route", kind: "main" }));
+  editor.edit(guide.id, (edited) => edited.addRoute({ id: "r", title: "Route", reason: "Why" }));
   return guide.id;
 }
 
@@ -45,7 +45,7 @@ describe("writing a guide", () => {
   it("starts with the root of the worktree and everything unplaced", async () => {
     const { guide, unplaced } = await editor.create(draft);
 
-    expect(guides.find(guide.id)?.source).toEqual({ hostId: "host", worktree: "/repo", base: "main" });
+    expect(guides.find(guide.id)?.source).toEqual({ hostId: "host", worktree: "/repo", base: "main", moves: [] });
     expect(unplaced.lines).toBe(10);
   });
 
@@ -88,6 +88,29 @@ describe("writing a guide", () => {
     ).toEqual(["Line 1", "Line 2", "Line 3"]);
   });
 
+  it("moves only a deleted file into a new one, once", async () => {
+    const id = await createGuideWithRoute();
+    const old = changedFile("old.ts", { kind: "deleted", newLines: 0, removed: [{ from: 1, to: 2, after: 0 }] });
+    reader.diff = diffOf(newFile("a.ts", 10), old, changedFile("b.ts"));
+
+    await editor.addMove(id, { from: "old.ts", to: "a.ts" });
+    expect(guides.find(id)?.source.moves).toEqual([{ from: "old.ts", to: "a.ts" }]);
+    await expect(editor.addMove(id, { from: "old.ts", to: "a.ts" })).rejects.toThrow("already moved");
+    await expect(editor.addMove(id, { from: "a.ts", to: "old.ts" })).rejects.toThrow("a.ts is not a deleted file");
+    await expect(editor.addMove(id, { from: "old.ts", to: "b.ts" })).rejects.toThrow("b.ts is not a new file");
+  });
+
+  it("keeps the last thing said about a file", async () => {
+    const id = await createGuideWithRoute();
+    await editor.describeFile(id, "r", "a.ts:4-5", "First");
+    expect(await editor.describeFile(id, "r", "a.ts", "Second")).toBe("a.ts");
+
+    expect(guides.find(id)?.route("r").files).toEqual([{ path: "a.ts", note: "Second", keyCode: null }]);
+    await expect(editor.describeFile(id, "r", "a.ts:1,3", "Third")).rejects.toThrow("more than one range");
+    editor.edit(id, (guide) => guide.route("r").removeFile("a.ts"));
+    expect(guides.find(id)?.route("r").files).toEqual([]);
+  });
+
   it("leaves the guide as it was when a change is wrong", async () => {
     const id = await createGuideWithRoute();
     await editor.addStep(id, "r", { title: "Step", pieces: ["a.ts:1"] });
@@ -111,7 +134,7 @@ describe("writing a guide", () => {
     await editor.changeBase(id, "develop");
     await editor.addStep(id, "r", { title: "Step", pieces: ["b.ts"] });
 
-    expect(reader.sources.at(-1)).toEqual({ hostId: "host", worktree: "/repo", base: "develop" });
+    expect(reader.sources.at(-1)).toEqual({ hostId: "host", worktree: "/repo", base: "develop", moves: [] });
     expect(guides.find(id)?.source.base).toBe("develop");
   });
 
@@ -125,6 +148,7 @@ describe("publishing a guide", () => {
   it("prints the size of each route and tells the tabs", async () => {
     const id = await createGuideWithRoute();
     await editor.addStep(id, "r", { title: "Step", pieces: ["a.ts"] });
+    await editor.describeFile(id, "r", "a.ts", "Note");
 
     expect(await publisher.publish(id)).toEqual([{ id: "r", steps: 1, lines: 10 }]);
     expect(guides.find(id)?.toState().publishedAt).not.toBeNull();
@@ -134,6 +158,7 @@ describe("publishing a guide", () => {
   it("compares with the code as it is now", async () => {
     const id = await createGuideWithRoute();
     await editor.addStep(id, "r", { title: "Step", pieces: ["a.ts:1-10"] });
+    await editor.describeFile(id, "r", "a.ts:4-5", "Note");
     reader.diff = diffOf({ ...newFile("a.ts", 12), version: "2" });
 
     expect((await publisher.findUnplaced(id)).lines).toBe(2);
@@ -146,6 +171,9 @@ describe("publishing a guide", () => {
     expect(guides.find(id)?.pieces).toMatchObject([
       { version: "2", lines: { from: 3, to: 12 } },
       { version: "2", lines: { from: 1, to: 2 } },
+    ]);
+    expect(guides.find(id)?.route("r").files).toMatchObject([
+      { path: "a.ts", note: "Note", keyCode: { version: "2", lines: { from: 6, to: 7 } } },
     ]);
   });
 });

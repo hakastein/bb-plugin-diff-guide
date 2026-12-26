@@ -19,6 +19,12 @@ export interface ChangedFile {
   removed: RemovedRange[];
 }
 
+/** A file that was moved and rewritten so much that git takes it for a deleted and a new one. */
+export interface FileMove {
+  from: string;
+  to: string;
+}
+
 /** Everything a worktree changes since it forked from its base. */
 export interface WorktreeDiff {
   worktree: string;

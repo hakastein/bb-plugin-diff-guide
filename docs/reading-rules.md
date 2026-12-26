@@ -1,6 +1,6 @@
 # How a diff is laid out for reading
 
-Rules for the order, the size and the texts of a guide, each with the evidence it stands on. The [skill](../skills/diff-guide/SKILL.md) turns them into instructions for the agent.
+Rules for the order and the texts of a guide, each with the evidence it stands on. The [skill](../skills/diff-guide/SKILL.md) turns them into instructions for the agent.
 
 What a rule stands on:
 
@@ -9,9 +9,41 @@ What a rule stands on:
 - **Opinion**: advice of the authors.
 - **Ours**: a choice this project made where the sources are silent.
 
+## What to tell
+
+### 1. The guide shows the work the task was split into
+
+The reader knows the task and reads code. The page opens with the list of the work, so the whole change is seen at once. Each route is one piece of that work: what was done in the code, what in the old code forced it and why it is done this way. A text that could have been written before the code existed retells the task and is left out.
+
+- Asked: "the most difficult thing when doing a code review is understanding the reason of the change". Interviews at Microsoft; no other challenge emerged as clearly: [Bacchelli and Bird 2013](https://web.eecs.umich.edu/~weimerw/2018-481/readings/codereview.pdf), "Code Review is Understanding". Reviewers of unfamiliar files call a description good when it states "what was changed and why": the same paper, "A Priori Understanding".
+- Asked: to understand a change, reviewers connect its goals to the parts of the code that fulfil them. Cues that name the goals early and tie them to the code can streamline a review: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), the annotation layer of the mental model.
+- Measured: a missing reason, for the whole change or for one part of it, is one of the seven information needs found in 900 review threads: [Pascarella et al. 2018](https://sback.it/publications/cscw2018.pdf), need N3.
+- Opinion: a description says what is being changed and why, with the decisions that the source code does not reflect: [Google, Writing good CL descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html).
+- Opinion: describe the problem first, then what is done about it, in plain words, so that the reviewer can verify that the code behaves as intended: [Linux kernel, Submitting patches](https://docs.kernel.org/process/submitting-patches.html), "Describe your changes".
+
+### 2. Every reason can be pointed at
+
+A fresh agent writes the guide from the diff and the task. A reason comes from a line of the code, a comment, a test, the task or the documented behaviour of a library or the platform. Where none of them tells it, the guide only says what was done. Separate fresh judges check the finished texts for language and compare them with the code; what fails is written anew.
+
+- Opinion: an explanation that a model gives on request is reconstructed after the fact, and the reviewer cannot tell whether it is true: [Gullstrand Heander et al. 2026](https://drops.dagstuhl.de/storage/00lipics/lipics-vol394-esem2026/LIPIcs.ESEM.2026.89/LIPIcs.ESEM.2026.89.pdf), introduction.
+- Asked: trust is the central challenge in reviewing changes made by a model: workshops with 17 practitioners, the same paper.
+
+### 3. A sentence is understood at the first reading
+
+One sentence is the norm for a route and for a file. It is written the way a programmer tells a colleague about a change while both look at the code, so what the code shows at a glance is left out. Every fact is told once.
+
+- Ours: a check the author can run without a reader.
+
+### 4. The reader knows what to expect in a file before opening it
+
+The card of a route says for each file what was done in it, then why when the code does not show it. A file that was moved and rewritten is compared with the old one. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
+
+- Asked: reviewers form expectations and later compare them with the code: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), section IV, "Context Building".
+- Ours: 12 lines of code on a card, so that the cards can still be looked through.
+
 ## Where to start
 
-### 1. The purpose of the change comes before the code
+### 5. The purpose of the change comes before the code
 
 The overview says what the change does and why, then the reader opens the first route.
 
@@ -19,9 +51,9 @@ The overview says what the change does and why, then the reader opens the first 
 - Asked: at the very beginning the reviewer should learn the requirements that led to the change, and many want an overview: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), section IV-B.
 - Opinion: "Take a broad view of the change": [Google, Navigating a CL](https://google.github.io/eng-practices/review/reviewer/navigate.html), step one.
 
-### 2. The main route comes first
+### 6. The route that does what was asked comes first
 
-The main route holds the behaviour the branch exists for. What supports it follows, by importance.
+The first route holds the edit the branch exists for. The routes it made necessary follow, in the order they became necessary.
 
 - Measured: what comes last gets less attention. In an experiment with 106 developers one of two defects had 64% lower odds of being found in the last file than in the first; the position of the other defect made no difference. Over 219,476 pull requests earlier files got more comments: [Fregnan et al. 2022](https://arxiv.org/pdf/2208.04259), sections 4.1 and 4.2.
 - Measured: each additional file in a pull request lowers the odds that a file gets any comment by about 8.7%: [Rahman et al. 2026](https://arxiv.org/pdf/2609.22610), abstract.
@@ -31,9 +63,9 @@ Reviewers disagree here: some first get the easy parts out of the way ([Gonçalv
 
 ## How to group
 
-### 3. Code on one topic stays together, even across files
+### 7. Code of one piece of work stays together, even across files
 
-A route follows a behaviour through all the files it touches.
+A route follows its work through all the files it touches.
 
 - Asked: 102 of 123 respondents preferred related parts close to each other. When closeness conflicted with "definition first", 76% of those with a preference chose closeness: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principles 1 and 3, tables II and IV.
 - Measured: in a sample of 9,310 pull requests, about 40% have more than half of their changed functions connected by calls. In 15 pull requests read by hand, the callees needed to understand a caller were often in another file: [CG-Diff 2026](https://arxiv.org/pdf/2609.32057), section I, RQ1 and RQ2.
@@ -41,13 +73,13 @@ A route follows a behaviour through all the files it touches.
 
 Which order finds more defects is not proven: the experiment that tested the principles of Baum et al. on 50 people was inconclusive ([Baum et al. 2019](https://tobiasbaum.github.io/rp/memoryCodeOrderAndReview.pdf), section 4.3). The rules on order rest on what reviewers prefer.
 
-### 4. The reader sees why the code is grouped this way
+### 8. The reader sees why the code is grouped this way
 
-A route is named after what the code does, and its steps follow one principle from start to end.
+The title of a route says what was done, and its steps follow one principle from start to end.
 
 - Asked: 112 of 130 respondents put an order without a sensible rule among the worst. Interviewees asked for visible groups with sensible names: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principle 6, table III.
 
-### 5. Code is repeated only when a step makes no sense without it
+### 9. Code is repeated only when a step makes no sense without it
 
 The note of the second step says that the code has been shown before.
 
@@ -55,7 +87,7 @@ The note of the second step says that the code has been shown before.
 
 ## The order inside a route
 
-### 6. From the entry point along the call, with definitions right before their use
+### 10. From the entry point along the call, with definitions right before their use
 
 A path through the system goes top-down: the command, the endpoint or the button first, then what it calls. Types, schemas, settings and helpers with several callers come immediately before the first step that uses them.
 
@@ -63,51 +95,32 @@ A path through the system goes top-down: the command, the endpoint or the button
 - Asked: trees of calls read top-down helped readers find their way in an unfamiliar pull request. Seven developers: [CG-Diff 2026](https://arxiv.org/pdf/2609.32057), sections V-A to V-D.
 - Ours: the split between the two cases. It follows the situations in which each direction was preferred.
 
-### 7. Code that is read together is on the screen together
+### 11. Code that is read together is on the screen together
 
-A step holds one idea and aims at one screen, about 50 lines.
+A step shows one edit whole and aims at one screen, about 50 lines. A route opens a file once, so the reader does not come back to it for another fragment.
 
 - Asked: the best distance between two related parts is "visible on the screen at the same time": [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principle 5.
 - Ours: 50 lines as the size of a screen.
 
-## Size
-
-### 8. A route aims at 200 changed lines and never exceeds 400
-
-One route is one sitting. A longer one is split where the topic splits, or at the border between two parts of the system.
-
-- Measured by the vendor of a review tool: in 2,500 reviews at Cisco the density of defects found fell above 200 lines and was almost zero after 400. The advice is 200–400 lines within 60–90 minutes, at most 500 lines an hour: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tips 1–3; the numbers for 200 and 400 are under figure 1 of [the white paper](https://files.cnblogs.com/dangjian/BestPracticesForPeerCodeReview.pdf). These are observations: large and small reviews also differed in their code.
-- Measured: reviewers found 59% of the defects in a small change (31 lines shown) and 35% in large ones (233 and 490 lines). 50 participants: [Baum et al. 2019](https://tobiasbaum.github.io/rp/memoryCodeOrderAndReview.pdf), section 4.2, sizes in table 3.
-- Opinion: 100 lines is a reasonable change, 1000 is usually too large: [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
-
-Smaller is better is confirmed. A sharp border at 400 is not: 233 and 490 lines gave about the same result. The limit keeps a route within one sitting.
-
 ## Tests
 
-### 9. Tests follow the code they check, in the same route
+### 12. Tests follow the code they check, in the same route
 
-- Asked: related parts belong together (rule 3).
+- Asked: related parts belong together (rule 7).
 - Opinion: a self-contained change includes its tests: [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
 - Asked: most developers prefer to read production code first: [Spadini et al. 2019](https://doi.org/10.1109/ICSE.2019.00110), section V.
 
-### 10. Tests come first when they explain the behaviour faster than the code
-
-Two cases: the tests were written before the code, or they read as a list of rules for behaviour the reader does not know.
-
-- Measured: with tests first, reviewers found the same share of defects in production code, more defects in tests, and fewer maintainability issues in production code. The time was the same. Experiment with 92 developers: [Spadini et al. 2019](https://doi.org/10.1109/ICSE.2019.00110), finding 1 and the conclusion.
-- Asked: tests give a short overview of what the code does, which helps those who do not know the code. Tests of poor quality do not work as a start: the same paper, findings 3 and 4.
-
 ## The rest
 
-### 11. Mechanical changes are one route at the end
+### 13. Mechanical changes stay with the work that caused them
 
-Import edits, renames, lock files and generated code. The imports of a new file are read with the file.
+Import edits, renames, lock files and generated code. The card of a route folds every file to its note, so these are easy to skim there.
 
-- Asked: one way to end a review is to put the unimportant rest last: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), section IV-B.
+- Ours: the reason of a mechanical edit is the work next to it.
 - Asked: reviewers count generated files, boilerplate and renames as easy: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), table III.
 - Opinion: data files and generated code can be scanned, code written by a person is read line by line: [Google, What to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html), "Every Line".
 
-### 12. A diagram appears when the parts of the change call each other across files
+### 14. A diagram appears when the parts of the change call each other across files
 
 It shows a handful of parts and what passes between them.
 
@@ -115,9 +128,9 @@ It shows a handful of parts and what passes between them.
 - Opinion: a whole call graph is overwhelming and hard to navigate, smaller pieces work: the same paper, section I.
 - Ours: three to eight nodes.
 
-### 13. The guide explains the code, the person does the review
+### 15. The guide explains the change, the person does the review
 
-The texts say what the code does, how its parts connect and why they are so. The opinion of the code is the reader's.
+The texts say what was done and why. The opinion of the code is the reader's.
 
 - Measured: reviewers who started from an automated review looked mostly at the places it pointed to. They found more minor issues, no more serious ones, and saved no time. 29 developers: [Tufano et al. 2024](https://arxiv.org/pdf/2411.11401), abstract.
 - Opinion: notes of the author guide the reader through the change, showing what to look at first and the reason behind each modification: [SmartBear](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), tip 5.

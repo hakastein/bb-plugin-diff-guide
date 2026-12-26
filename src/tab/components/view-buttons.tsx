@@ -1,8 +1,9 @@
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
+import type { DiffStyleState } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 
-type ViewButtonsProps = Pick<ReadingSession, "diffStyle" | "setDiffStyle" | "isWrapped" | "toggleWrap">;
+type ViewButtonsProps = DiffStyleState & Pick<ReadingSession, "isWrapped" | "toggleWrap">;
 
 export function ViewButtons({ diffStyle, setDiffStyle, isWrapped, toggleWrap }: ViewButtonsProps) {
   const isSplit = diffStyle === "split";

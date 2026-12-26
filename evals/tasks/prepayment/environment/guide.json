@@ -1,0 +1,29 @@
+{
+  "title": "Предоплата за прокат",
+  "base": "base",
+  "routes": [
+    {
+      "id": "prepayment",
+      "files": [
+        {
+          "path": "rentals.py"
+        },
+        {
+          "path": "api.py"
+        },
+        {
+          "path": "customers.py"
+        },
+        {
+          "path": "payments.py"
+        },
+        {
+          "path": "migrations/0002_prepay.sql"
+        },
+        {
+          "path": "tests/test_rentals.py"
+        }
+      ]
+    }
+  ]
+}

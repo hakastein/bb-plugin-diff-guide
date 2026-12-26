@@ -43,9 +43,14 @@ it("writes a guide with commands and reads it in the tab", async () => {
   const { run, call } = openPlugin(repo);
 
   await run("create", "Guide", "--base", "main", "--overview", "Overview");
-  await run("route", "create", "read", "Reading");
+  await run("route", "create", "read", "Reading", "--reason", "Why");
   const step = await run("step", "create", "read", "Last line", "a.ts:11");
   expect(parse(step.stdout ?? "")).toEqual({ step: "read/1", step_lines: 1, route_lines: 1, unplaced_lines: 0 });
+  const described = await run("file", "describe", "read", "a.ts:11", "One more line");
+  expect(parse(described.stdout ?? "")).toEqual({ route: "read", file: "a.ts" });
+  expect(parse((await run("show")).stdout ?? "")).toMatchObject({
+    routes: [{ files: [{ file: "a.ts", note: "One more line", key_code: "a.ts:11" }] }],
+  });
   const published = await run("publish");
   expect(parse(published.stdout ?? "")).toMatchObject({ routes: [{ route: "read", steps: 1, lines: 1 }] });
 
@@ -54,8 +59,11 @@ it("writes a guide with commands and reads it in the tab", async () => {
   expect(parse(published.stdout ?? "")).toMatchObject({ link: `::diff-guide{id="${guide?.id}"}` });
   expect(await call("readTitle", { id: guide?.id })).toBe("Guide");
   const marks = [{ file: "a.ts", version: files[0]?.version, lines: ["+11"] }];
-  await call("markLines", { id: guide?.id, marks, isRead: true });
-  expect(await call("openGuide", { id: guide?.id })).toMatchObject({ guide: { title: "Guide" }, read: marks });
+  await call("markLines", { id: guide?.id, marks });
+  expect(await call("openGuide", { id: guide?.id })).toMatchObject({
+    guide: { title: "Guide", routes: [{ reason: "Why" }] },
+    read: marks,
+  });
   expect(parse((await run("list")).stdout ?? "")).toMatchObject([
     { guide: guide?.id, merged: false, read_lines: 1, changed_lines: 1 },
   ]);
@@ -68,9 +76,10 @@ it("keeps what is read when the code changes", async () => {
   repo.write({ "a.ts": numbered(30) });
   const { run, call } = openPlugin(repo);
   await run("create", "Guide", "--base", "main", "--overview", "Overview");
-  await run("route", "create", "r", "Route");
+  await run("route", "create", "r", "Route", "--reason", "Why");
   await run("step", "create", "r", "Start", "a.ts:11-20");
   await run("step", "create", "r", "End", "a.ts:21-30");
+  await run("file", "describe", "r", "a.ts", "Twenty more lines");
   await run("publish");
   const [{ id } = { id: "" }] = (await call("listGuides", { threadId: "thr_1" })) as GuideSummary[];
   const open = async () => (await call("openGuide", { id })) as OpenGuide;
@@ -79,7 +88,6 @@ it("keeps what is read when the code changes", async () => {
   await call("markLines", {
     id,
     marks: [{ file: "a.ts", version: files[0]?.version, lines: ["+12", "+29"] }],
-    isRead: true,
   });
 
   repo.write({ "a.ts": `first\n${numbered(30).replace("line 12\n", "")}` });

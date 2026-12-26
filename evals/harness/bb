@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Stands in for `bb diff-guide` in a trial: keeps the texts of a guide in the JSON file named by GUIDE_FILE."""
+
+import json
+import os
+import sys
+
+
+def fail(message):
+    sys.exit(f"error: {message}")
+
+
+def options(args, known):
+    positional, given = [], {}
+    args = iter(args)
+    for arg in args:
+        name, _, value = arg.partition("=")
+        if not arg.startswith("--"):
+            positional.append(arg)
+        elif name in known:
+            given[name] = value or next(args, "")
+        else:
+            fail(f"unknown option {name}")
+    return positional, given
+
+
+def show(guide):
+    lines = [f"title: {guide['title']}", f"base: {guide['base']}", f"overview: {guide.get('overview', '')}", "routes:"]
+    for route in guide["routes"]:
+        lines += [f"  - route: {route['id']}", f"    title: {route.get('title', '')}", f"    reason: {route.get('reason', '')}"]
+        if route.get("flow"):
+            lines += ["    flow: |-"] + [f"      {line}" for line in route["flow"].splitlines()]
+        lines.append("    files:")
+        for file in route["files"]:
+            lines += [f"      - file: {file['path']}", f"        note: {file.get('note', '')}"]
+            if file.get("key_code"):
+                lines.append(f"        key_code: {file['key_code']}")
+    print("\n".join(lines))
+
+
+def main():
+    path = os.environ["GUIDE_FILE"]
+    with open(path) as stored:
+        guide = json.load(stored)
+    args = sys.argv[1:]
+    if args[:1] != ["diff-guide"]:
+        fail("only `bb diff-guide` is available")
+    words, given = options(args[1:], {"--guide", "--title", "--reason", "--flow", "--overview"})
+
+    def route(id):
+        return next((r for r in guide["routes"] if r["id"] == id), None) or fail(f"no route {id}")
+
+    if words[:1] == ["show"]:
+        return show(guide)
+    if words[:1] == ["update"] and len(words) == 1:
+        guide |= {k[2:]: v for k, v in given.items() if k in ("--title", "--overview")}
+    elif words[:2] == ["route", "update"] and len(words) == 3:
+        route(words[2]).update({k[2:]: v for k, v in given.items() if k in ("--title", "--reason", "--flow")})
+    elif words[:2] == ["file", "describe"] and len(words) == 5:
+        name, _, lines = words[3].partition(":")
+        file = next((f for f in route(words[2])["files"] if f["path"] == name), None) or fail(f"{name} is not in this route")
+        file["note"] = words[4]
+        file.pop("key_code", None)
+        if lines:
+            file["key_code"] = words[3]
+    else:
+        fail("available: show, update --overview, route update <id> --title --reason --flow, file describe <route> <file[:lines]> <note>")
+    with open(path, "w") as stored:
+        json.dump(guide, stored, ensure_ascii=False, indent=1)
+    print("ok")
+
+
+main()

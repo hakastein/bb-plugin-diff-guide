@@ -8,6 +8,12 @@ export function parseFullPatch(patch: string): Omit<ChangedFile, "version">[] {
     .map((file) => ({ ...readHeader(file), ...readLines(file) }));
 }
 
+/** Reads a patch of one file made with full context. */
+export function readPatchLines(patch: string): ReturnType<typeof readLines> {
+  const [file] = parsePatch(patch);
+  return readLines({ hunks: file?.hunks ?? [] });
+}
+
 function readHeader(patch: StructuredPatch): Pick<ChangedFile, "path" | "oldPath" | "kind" | "binary"> {
   const oldPath = patch.oldFileName?.replace(/^a\//, "") ?? "";
   const newPath = patch.newFileName?.replace(/^b\//, "") ?? "";
@@ -25,7 +31,9 @@ function readKind(patch: StructuredPatch): ChangedFile["kind"] {
   return patch.isRename ? "renamed" : "modified";
 }
 
-function readLines(patch: StructuredPatch): Pick<ChangedFile, "oldLines" | "newLines" | "added" | "removed"> {
+function readLines(
+  patch: Pick<StructuredPatch, "hunks">,
+): Pick<ChangedFile, "oldLines" | "newLines" | "added" | "removed"> {
   const added: ChangedFile["added"] = [];
   const removed: ChangedFile["removed"] = [];
   let oldLine = 0;

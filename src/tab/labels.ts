@@ -8,7 +8,6 @@ export function pluralize(count: number, one: string, few: string, many: string)
 }
 
 export const formatFileCount = (count: number) => pluralize(count, "файл", "файла", "файлов");
-export const formatStepCount = (count: number) => pluralize(count, "шаг", "шага", "шагов");
 export const formatLineCount = (count: number) => pluralize(count, "строка", "строки", "строк");
 
 export function getFileName(path: string): string {
@@ -29,6 +28,13 @@ export function nameFiles(paths: readonly string[]): ReadonlyMap<string, string>
       return [path, names.find(isOwn) ?? path];
     }),
   );
+}
+
+export function describeOrigin({ kind, path, oldPath }: ChangedFile): string | null {
+  if (kind === "added") return "новый файл";
+  if (kind === "deleted") return "файл удалён";
+  if (oldPath === null) return null;
+  return `перемещён из ${getFolder(oldPath) === getFolder(path) ? getFileName(oldPath) : oldPath}`;
 }
 
 /** What happened to a file that has no changed lines. */

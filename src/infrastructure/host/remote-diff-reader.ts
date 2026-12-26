@@ -17,8 +17,8 @@ export function connectHost(bb: BbPluginApi) {
 export class RemoteDiffReader implements DiffReader, VersionReader {
   constructor(private readonly host: HostClient) {}
 
-  async read({ hostId, worktree, base }: DiffSource, signal?: AbortSignal): Promise<WorktreeDiff> {
-    return unwrap(await this.host.call("readDiff", { worktree, base }, { hostId, signal }));
+  async read({ hostId, worktree, base, moves }: DiffSource, signal?: AbortSignal): Promise<WorktreeDiff> {
+    return unwrap(await this.host.call("readDiff", { worktree, base, moves }, { hostId, signal }));
   }
 
   async readPatch({ hostId, worktree }: WorktreeRef, version: string): Promise<string> {

@@ -59,8 +59,8 @@ export class GuideReader {
 
   /** Moves the steps and the marks of the reader to the code as it is now. */
   async open(id: string): Promise<OpenGuide> {
-    const { source, pieces } = getGuide(this.guides, id);
-    const { diff, edits } = await this.code.read(source, [...pieces, ...this.marks.list(source)]);
+    const { source, placements } = getGuide(this.guides, id);
+    const { diff, edits } = await this.code.read(source, [...placements, ...this.marks.list(source)]);
     const { files } = diff;
     const guide = getGuide(this.guides, id);
     guide.follow(files, edits);
@@ -101,17 +101,16 @@ export class GuideReader {
   }
 
   /** Refused when the saved marks of a file belong to another version than the one on the screen. */
-  mark(id: string, marks: readonly FileMarks[], isRead: boolean): void {
+  mark(id: string, marks: readonly FileMarks[]): void {
     const { source } = getGuide(this.guides, id);
     const versions = new Map(this.marks.list(source).map(({ file, version }) => [file, version]));
     const outdated = marks.find(({ file, version }) => (versions.get(file) ?? version) !== version);
     if (outdated) throw new GuideError("outdated", `${outdated.file} is read in another version`);
-    if (isRead) this.marks.add(source, marks);
-    else this.marks.remove(source, marks);
+    this.marks.add(source, marks);
   }
 
   private async follow(guide: Guide, signal?: AbortSignal): Promise<StepRef[]> {
-    const { diff, edits } = await this.code.read(guide.source, guide.pieces, signal);
+    const { diff, edits } = await this.code.read(guide.source, guide.placements, signal);
     return guide.follow(diff.files, edits);
   }
 

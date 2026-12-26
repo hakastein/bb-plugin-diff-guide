@@ -19,6 +19,13 @@ export function formatVersion(contents: Contents): string {
   return `${contents.old}..${contents.new}`;
 }
 
+/** The version of a file with the old side of one file and the new side of another. */
+export function joinVersions(from: string, to: string): string {
+  const [before, after] = [parseVersion(from), parseVersion(to)];
+  if (before === null || after === null) throw new WorktreeError(`${from} and ${to} are not versions of files`);
+  return formatVersion({ old: before.old, new: after.new });
+}
+
 function parseVersion(version: string): Contents | null {
   const [, old, own] = /^([0-9a-f]{40,64})\.\.([0-9a-f]{40,64})$/.exec(version) ?? [];
   return old && own ? { old, new: own } : null;

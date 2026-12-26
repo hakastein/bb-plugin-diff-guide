@@ -1,0 +1,37 @@
+{
+  "title": "Выделение и цитата в двух колонках",
+  "base": "base",
+  "routes": [
+    {
+      "id": "selection",
+      "files": [
+        {
+          "path": "src/tab/diff/use-code-selection.ts"
+        },
+        {
+          "path": "src/tab/diff/code-selection.ts"
+        },
+        {
+          "path": "src/tab/diff/diff-view.css"
+        }
+      ]
+    },
+    {
+      "id": "quote",
+      "files": [
+        {
+          "path": "src/tab/diff/add-to-chat.tsx"
+        },
+        {
+          "path": "src/tab/diff/quote-lines.ts"
+        },
+        {
+          "path": "tests/tab/quote-lines.test.ts"
+        },
+        {
+          "path": "README.md"
+        }
+      ]
+    }
+  ]
+}

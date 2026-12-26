@@ -8,36 +8,34 @@ const stepNumbers = (guide: Guide, route: string) => guide.route(route).steps.ma
 
 function guideWith(...routes: string[]): Guide {
   const guide = createGuide();
-  for (const id of routes) guide.addRoute({ id, title: id, kind: "main" });
+  for (const id of routes) guide.addRoute({ id, title: id });
   return guide;
 }
 
 describe("routes", () => {
   it("stay in the given order", () => {
     const guide = guideWith("a", "b");
-    guide.addRoute({ id: "c", title: "c", kind: "main", before: "b" });
+    guide.addRoute({ id: "c", title: "c", before: "b" });
     guide.updateRoute("b", { before: "a" });
     guide.updateRoute("a", { title: "Renamed" });
 
     expect(routeIds(guide)).toEqual(["b", "a", "c"]);
   });
 
-  it("keep the only mechanical one last", () => {
-    const guide = guideWith("a", "b");
-    guide.updateRoute("a", { kind: "mechanical" });
-    guide.addRoute({ id: "c", title: "c", kind: "main" });
+  it("change only in the given parts", () => {
+    const guide = createGuide();
+    guide.addRoute({ id: "r", title: "Route", reason: "Why" });
 
-    expect(routeIds(guide)).toEqual(["b", "c", "a"]);
-    expect(() => guide.addRoute({ id: "d", title: "d", kind: "mechanical" })).toThrow(
-      "route a is already the mechanical one",
-    );
-    expect(() => guide.updateRoute("b", { kind: "mechanical" })).toThrow("route a is already the mechanical one");
+    guide.updateRoute("r", { title: "Renamed" });
+    expect(guide.route("r").toState()).toMatchObject({ title: "Renamed", reason: "Why" });
+    guide.updateRoute("r", { reason: "" });
+    expect(guide.route("r").toState()).toMatchObject({ title: "Renamed", reason: null });
   });
 
   it("have unique ids fit for a command line", () => {
     const guide = guideWith("a");
-    expect(() => guide.addRoute({ id: "a", title: "a", kind: "main" })).toThrow("route a already exists");
-    expect(() => guide.addRoute({ id: "a/b", title: "a", kind: "main" })).toThrow("is not lowercase letters");
+    expect(() => guide.addRoute({ id: "a", title: "a" })).toThrow("route a already exists");
+    expect(() => guide.addRoute({ id: "a/b", title: "a" })).toThrow("is not lowercase letters");
     expect(() => guide.updateRoute("x", {})).toThrow("has no route x");
   });
 });

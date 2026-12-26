@@ -38,7 +38,11 @@ const failure = z.object({ failure: z.string() });
 /** What the server asks of the machine that holds a worktree. */
 export const hostContract = defineRpcContract({
   readDiff: {
-    input: z.strictObject({ worktree: z.string(), base: z.string() }),
+    input: z.strictObject({
+      worktree: z.string(),
+      base: z.string(),
+      moves: z.array(z.strictObject({ from: z.string(), to: z.string() })),
+    }),
     output: z.union([failure, worktreeDiff]),
     experimental_retryable: true,
   },

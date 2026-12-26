@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { ProgressBar } from "../components/progress";
-import { listStops, type ReadingRoute } from "../state/reading-plan";
+import type { ReadingRoute } from "../state/reading-plan";
 import type { ReadingSession } from "../state/use-reading-session";
 import { layOutDiagram, type DiagramLayout } from "./diagram-layout";
 
@@ -12,7 +12,6 @@ interface DiagramProps {
   onOpenRoute(route: ReadingRoute): void;
 }
 
-/** The guide's diagram; a node named like a route opens it and shows how much of it is read. */
 export function Diagram({ session, onOpenRoute }: DiagramProps) {
   const { guide, routes } = session.plan;
   const box = useRef<HTMLDivElement>(null);
@@ -26,15 +25,11 @@ export function Diagram({ session, onOpenRoute }: DiagramProps) {
       <div className="relative origin-top-left" style={{ width, height, marginLeft, transform: `scale(${scale})` }}>
         <Edges layout={layout} />
         {layout.nodes.map(({ id, title, x, y }) => {
-          const route = routes.find((candidate) => candidate.kind !== "unplaced" && candidate.id === id);
+          const route = routes.find((candidate) => candidate.id === id);
           return (
             <div key={id} title={title} className="absolute" style={{ ...layout.node, left: x, top: y }}>
               {route ? (
-                <RouteNode
-                  title={title}
-                  progress={session.read.count(listStops(route))}
-                  onOpen={() => onOpenRoute(route)}
-                />
+                <RouteNode title={title} progress={session.read.count(route.files)} onOpen={() => onOpenRoute(route)} />
               ) : (
                 <div className={cn(NODE, "border border-border text-foreground")}>
                   <NodeTitle>{title}</NodeTitle>

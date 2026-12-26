@@ -1,9 +1,9 @@
 import { Diagram, type DiagramState } from "./diagram";
-import type { ChangedFile } from "./diff";
+import type { ChangedFile, FileMove } from "./diff";
 import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
 import type { PlacedPiece } from "./piece";
-import { Route, type RouteKind, type RouteState } from "./route";
+import { Route, type RouteState, type RouteTexts } from "./route";
 import { parseOverview, parseTitle } from "./texts";
 import type { VersionEdits } from "./version-edits";
 
@@ -16,6 +16,7 @@ export interface WorktreeRef {
 /** The diff a guide leads through: a worktree against its base. */
 export interface DiffSource extends WorktreeRef {
   base: string;
+  moves: FileMove[];
 }
 
 export interface GuideDetails extends DiffSource {
@@ -38,10 +39,8 @@ export interface StepRef {
   number: number;
 }
 
-export interface RouteDraft {
+export interface RouteDraft extends RouteTexts {
   id: string;
-  title: string;
-  kind: RouteKind;
   /** Id of the route to put this one before. */
   before?: string | undefined;
 }
@@ -59,7 +58,12 @@ export class Guide {
   }
 
   static create(
-    draft: DiffSource & { id: string; threadId: string | null; title: string; overview?: string | undefined },
+    draft: Omit<DiffSource, "moves"> & {
+      id: string;
+      threadId: string | null;
+      title: string;
+      overview?: string | undefined;
+    },
     now: Date,
   ): Guide {
     const createdAt = now.toISOString();
@@ -70,6 +74,7 @@ export class Guide {
       createdAt,
       updatedAt: createdAt,
       publishedAt: null,
+      moves: [],
       routes: [],
       nodes: [],
       edges: [],
@@ -81,8 +86,8 @@ export class Guide {
   }
 
   get source(): DiffSource {
-    const { hostId, worktree, base } = this.details;
-    return { hostId, worktree, base };
+    const { hostId, worktree, base, moves } = this.details;
+    return { hostId, worktree, base, moves };
   }
 
   get title(): string {
@@ -97,7 +102,6 @@ export class Guide {
     return this.details.overview;
   }
 
-  /** In reading order; the mechanical route is always the last. */
   get routes(): readonly Route[] {
     return this.routeList;
   }
@@ -105,6 +109,11 @@ export class Guide {
   /** Code of all steps. */
   get pieces(): PlacedPiece[] {
     return this.routeList.flatMap((route) => route.steps.flatMap((step) => step.pieces));
+  }
+
+  /** All code whose lines have to follow the edits of the files. */
+  get placements(): PlacedPiece[] {
+    return [...this.pieces, ...this.routeList.flatMap((route) => route.files.flatMap(({ keyCode }) => keyCode ?? []))];
   }
 
   update(changes: { title?: string | undefined; overview?: string | undefined; base?: string | undefined }): void {
@@ -117,16 +126,29 @@ export class Guide {
     };
   }
 
+  addMove(move: FileMove): void {
+    const { moves } = this.details;
+    if (moves.some(({ from, to }) => from === move.from || to === move.to))
+      throw new GuideError("already_exists", `${move.from} or ${move.to} is already moved`);
+    this.details = { ...this.details, moves: [...moves, move] };
+  }
+
+  removeMove(from: string): void {
+    const moves = this.details.moves.filter((move) => move.from !== from);
+    if (moves.length === this.details.moves.length) throw new GuideError("not_found", `${from} is not moved`);
+    this.details = { ...this.details, moves };
+  }
+
   route(id: string): Route {
     const route = this.routeList.find((candidate) => candidate.id === id);
     if (route === undefined) throw new GuideError("not_found", `guide ${this.id} has no route ${id}`);
     return route;
   }
 
-  addRoute({ id, title, kind, before }: RouteDraft): void {
+  addRoute({ id, before, ...texts }: RouteDraft): void {
     if (this.routeList.some((route) => route.id === id))
       throw new GuideError("already_exists", `route ${id} already exists`);
-    this.place(Route.create(id, title, kind), before);
+    this.place(Route.create(id, texts), before);
   }
 
   updateRoute(id: string, { before, ...changes }: Partial<Omit<RouteDraft, "id">>): void {
@@ -162,12 +184,6 @@ export class Guide {
   }
 
   private place(route: Route, before: string | undefined): void {
-    const routes = insertBefore(this.routeList, route, before === undefined ? undefined : this.route(before));
-    const [last, extra] = routes.filter(({ kind }) => kind === "mechanical");
-    if (last && extra) {
-      const existing = last === route ? extra : last;
-      throw new GuideError("already_exists", `route ${existing.id} is already the mechanical one`);
-    }
-    this.routeList = last ? insertBefore(routes, last, undefined) : routes;
+    this.routeList = insertBefore(this.routeList, route, before === undefined ? undefined : this.route(before));
   }
 }

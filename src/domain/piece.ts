@@ -1,6 +1,6 @@
 import { hasChangedLines, type ChangedFile, type RemovedRange } from "./diff";
 import { moveRange } from "./line-edits";
-import { formatRange, intersect, listLines, type LineRange } from "./line-range";
+import { countLines, formatRange, intersect, listLines, type LineRange } from "./line-range";
 import type { VersionEdits } from "./version-edits";
 
 export type Side = "new" | "old";
@@ -68,6 +68,11 @@ export function listChangedLines(file: ChangedFile, { lines }: Piece): ChangedLi
       file.removed.filter((range) => touches(lines, range)),
     ),
   ];
+}
+
+export function countShownLines(file: ChangedFile, { lines }: Piece & { lines: object }): number {
+  const removed = lines.side === "new" ? file.removed.filter((range) => touches(lines, range)) : [];
+  return countLines([lines, ...removed]);
 }
 
 /** Whether the diff shows removed lines inside or next to a range of new lines. */

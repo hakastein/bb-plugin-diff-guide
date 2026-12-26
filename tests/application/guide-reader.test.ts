@@ -77,7 +77,7 @@ describe("after an edit at the start of a file", () => {
   function openEdited() {
     const opened = openReader({ "/repo": diffOf({ ...newFile("a.ts", 12), version: "2" }) }, [before], edits);
     const guide = createGuide();
-    guide.addRoute({ id: "r", title: "Route", kind: "main" });
+    guide.addRoute({ id: "r", title: "Route" });
     guide.route("r").addStep({ title: "Start", pieces: [newLines("a.ts", 1, 4)] });
     guide.route("r").addStep({ title: "End", pieces: [newLines("a.ts", 5, 10)] });
     opened.guides.save(guide);
@@ -107,7 +107,7 @@ describe("after an edit at the start of a file", () => {
 
     expect(await reader.listLatest(1)).toMatchObject([{ progress: { read: 2, total: 12 } }]);
     expect(marks.list()).toEqual([before]);
-    reader.mark("g1", [{ file: "a.ts", version: "1", lines: ["+2"] }], true);
+    reader.mark("g1", [{ file: "a.ts", version: "1", lines: ["+2"] }]);
     expect(marks.list()[0]?.lines).toEqual(["+1", "+9", "+2"]);
   });
 
@@ -115,7 +115,7 @@ describe("after an edit at the start of a file", () => {
     const { reader, marks } = openEdited();
     await reader.open("g1");
 
-    expect(() => reader.mark("g1", [{ file: "a.ts", version: "1", lines: ["+2"] }], true)).toThrow("another version");
+    expect(() => reader.mark("g1", [{ file: "a.ts", version: "1", lines: ["+2"] }])).toThrow("another version");
     expect(marks.list()).toEqual([after]);
   });
 });

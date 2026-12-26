@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { ChangedFile } from "../../domain/diff";
-import { countLines } from "../../domain/line-range";
+import type { ChangedLine } from "../../domain/piece";
 import { getFileName, getFolder } from "../labels";
 
 export function FilePath({ path, className }: { path: string; className?: string }) {
@@ -13,9 +12,9 @@ export function FilePath({ path, className }: { path: string; className?: string
 }
 
 /** Numbers of added and removed lines. */
-export function LineDelta({ file }: { file: ChangedFile }) {
-  const added = countLines(file.added);
-  const removed = countLines(file.removed);
+export function LineDelta({ lines }: { lines: readonly ChangedLine[] }) {
+  const added = lines.filter((line) => line.startsWith("+")).length;
+  const removed = lines.length - added;
   return (
     <span className="flex shrink-0 gap-1.5 font-mono text-[12px] leading-5 tabular-nums">
       {added > 0 ? <span className="text-diff-added">+{added}</span> : null}

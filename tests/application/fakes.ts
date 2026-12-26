@@ -62,10 +62,6 @@ export class InMemoryReadMarks implements ReadMarkRepository {
       this.replace(_, [file], [{ ...saved, lines: [...new Set([...saved.lines, ...lines])] }]);
     }
   }
-
-  remove(): void {
-    throw new Error("not used");
-  }
 }
 
 /** Knows the edits it is given, by `from..to`. */
@@ -87,8 +83,8 @@ export class FakeDiffReader implements DiffReader {
 
   constructor(public diff: WorktreeDiff) {}
 
-  async read({ hostId, worktree, base }: DiffSource): Promise<WorktreeDiff> {
-    this.sources.push({ hostId, worktree, base });
+  async read({ hostId, worktree, base, moves }: DiffSource): Promise<WorktreeDiff> {
+    this.sources.push({ hostId, worktree, base, moves });
     return this.diff;
   }
 }

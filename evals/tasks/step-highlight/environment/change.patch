@@ -1,0 +1,22 @@
+diff --git a/src/tab/diff/paint-rows.ts b/src/tab/diff/paint-rows.ts
+index 059c705..b52e887 100644
+--- a/src/tab/diff/paint-rows.ts
++++ b/src/tab/diff/paint-rows.ts
+@@ -15,6 +15,7 @@ export interface PaintOptions {
+ }
+ 
+ interface RowLine {
++  /** The old number of a removed line, the new number of any other. */
+   number: number;
+   /** Null for an unchanged line. */
+   changed: ChangedLine | null;
+@@ -53,7 +54,8 @@ export function readRowLine(row: Element): RowLine | null {
+   const type = row.getAttribute("data-line-type") ?? "";
+   if (type.startsWith("change-addition")) return { number, changed: `+${number}` };
+   if (type.startsWith("change-deletion")) return { number, changed: `-${number}` };
+-  return { number, changed: null };
++  const isOldSide = row.closest("[data-deletions]") !== null;
++  return { number: isOldSide ? Number(row.getAttribute("data-alt-line")) : number, changed: null };
+ }
+ 
+ function isHighlighted({ number, changed }: RowLine, { pieces, lines }: Highlight): boolean {

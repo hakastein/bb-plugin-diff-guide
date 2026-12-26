@@ -1,0 +1,1 @@
+ALTER TABLE `route_files` ADD `moved_to` text;

@@ -7,7 +7,7 @@ import { changedFile, createGuide, diffOf, newFile, newLines, oldLines, wholeFil
 
 function unplacedAfter(diff: WorktreeDiff, ...pieces: PlacedPiece[]) {
   const guide = createGuide();
-  guide.addRoute({ id: "r", title: "Route", kind: "main" });
+  guide.addRoute({ id: "r", title: "Route" });
   if (pieces.length > 0) guide.route("r").addStep({ title: "Step", pieces });
   const { lines, pieces: left } = findUnplaced(guide, diff);
   return { lines, pieces: formatPieces(left) };

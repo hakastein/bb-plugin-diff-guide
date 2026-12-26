@@ -1,0 +1,32 @@
+{
+  "title": "Дифф в две колонки",
+  "base": "base",
+  "routes": [
+    {
+      "id": "view",
+      "files": [
+        {
+          "path": "src/tab/diff/diff-view.tsx"
+        },
+        {
+          "path": "src/tab/state/use-reading-session.ts"
+        },
+        {
+          "path": "src/tab/components/view-buttons.tsx"
+        },
+        {
+          "path": "src/tab/components/split.tsx"
+        },
+        {
+          "path": "src/tab/files.tsx"
+        },
+        {
+          "path": "src/tab/routes.tsx"
+        },
+        {
+          "path": "src/tab/state/use-diff-style.ts"
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { relations } from "drizzle-orm";
 import { foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { ROUTE_KINDS } from "../../domain/route";
+import type { FileMove } from "../../domain/diff";
 
 export const guides = sqliteTable(
   "guides",
@@ -10,6 +10,7 @@ export const guides = sqliteTable(
     threadId: text(),
     worktree: text().notNull(),
     base: text().notNull(),
+    moves: text({ mode: "json" }).$type<FileMove[]>().notNull().default([]),
     title: text().notNull(),
     overview: text(),
     createdAt: text().notNull(),
@@ -31,9 +32,32 @@ export const routes = sqliteTable(
     id: text().notNull(),
     position: integer().notNull(),
     title: text().notNull(),
-    kind: text({ enum: ROUTE_KINDS }).notNull(),
+    reason: text(),
+    flow: text(),
   },
   (table) => [primaryKey({ columns: [table.guideId, table.id] })],
+);
+
+/** Why a route touches a file; `side`, the lines and the version are null when it has no key code. */
+export const routeFiles = sqliteTable(
+  "route_files",
+  {
+    guideId: text().notNull(),
+    routeId: text().notNull(),
+    path: text().notNull(),
+    position: integer().notNull(),
+    note: text().notNull(),
+    side: text({ enum: ["new", "old"] }),
+    fromLine: integer(),
+    toLine: integer(),
+    version: text(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.guideId, table.routeId, table.path] }),
+    foreignKey({ columns: [table.guideId, table.routeId], foreignColumns: [routes.guideId, routes.id] }).onDelete(
+      "cascade",
+    ),
+  ],
 );
 
 export const steps = sqliteTable(
@@ -166,7 +190,12 @@ export const guideRelations = relations(guides, ({ many }) => ({
 
 export const routeRelations = relations(routes, ({ one, many }) => ({
   guide: one(guides, { fields: [routes.guideId], references: [guides.id] }),
+  files: many(routeFiles),
   steps: many(steps),
+}));
+
+export const routeFileRelations = relations(routeFiles, ({ one }) => ({
+  route: one(routes, { fields: [routeFiles.guideId, routeFiles.routeId], references: [routes.guideId, routes.id] }),
 }));
 
 export const stepRelations = relations(steps, ({ one, many }) => ({

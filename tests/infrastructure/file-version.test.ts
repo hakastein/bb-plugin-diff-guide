@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 async function readVersion(repo: Repo, path = "a.ts", base = "main"): Promise<string> {
-  const { files } = await readWorktreeDiff(repo.root, base, objects);
+  const { files } = await readWorktreeDiff({ path: repo.root, base: base }, objects);
   return files.find((file) => file.path === path)?.version ?? "not changed";
 }
 

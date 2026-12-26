@@ -1,6 +1,5 @@
 import { cliCommand } from "@get-bb/plugin-sdk";
 import { formatGuideLink } from "../domain/guide-link";
-import { ROUTE_LINE_LIMIT } from "../domain/route";
 import { guideOption, overviewOption, titleArgument, titleOption } from "./arguments";
 import type { CliDependencies } from "./dependencies";
 import { describeGuide, describeListed, describeUnplaced } from "./guide-view";
@@ -69,8 +68,8 @@ export const guideCommands = ({ editor, publisher, reader, selector, locator }: 
   publish: cliCommand({
     summary: "Check the whole guide against the current diff and print the link the reader opens it with",
     description:
-      "The guide needs an overview, steps in every route, every changed line in at least one step and " +
-      `at most ${ROUTE_LINE_LIMIT} changed lines in a main route.`,
+      "The guide needs an overview, a reason and steps in every route, a note on every file of a route " +
+      "and every changed line in at least one step.",
     options: guideOption,
     async run({ options }, context) {
       const id = selector.select(options.guide, context);

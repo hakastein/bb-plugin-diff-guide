@@ -1,5 +1,5 @@
 import { cliCommand } from "@get-bb/plugin-sdk";
-import { guideOption, kindOption, routeArgument, titleArgument, titleOption } from "./arguments";
+import { flowOption, guideOption, reasonOption, routeArgument, titleArgument, titleOption } from "./arguments";
 import type { CliDependencies } from "./dependencies";
 import { printYaml } from "./output";
 
@@ -11,7 +11,8 @@ export const routeCommands = ({ editor, selector }: CliDependencies) => ({
       titleArgument,
     ],
     options: {
-      kind: { ...kindOption, default: "main" },
+      reason: reasonOption,
+      flow: flowOption,
       before: { type: "string", description: "Put it before this route; defaults to the end" },
       ...guideOption,
     },
@@ -26,7 +27,8 @@ export const routeCommands = ({ editor, selector }: CliDependencies) => ({
     positionals: [routeArgument],
     options: {
       title: titleOption,
-      kind: kindOption,
+      reason: reasonOption,
+      flow: flowOption,
       before: { type: "string", description: "Move it before this route" },
       ...guideOption,
     },

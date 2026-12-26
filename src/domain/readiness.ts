@@ -1,9 +1,9 @@
-import { countChangedLines, findUnplaced } from "./coverage";
+import { findUnplaced } from "./coverage";
 import { findFile, type WorktreeDiff } from "./diff";
 import type { Guide } from "./guide";
-import { findPieceProblem } from "./piece";
+import { countShownLines, findPieceProblem, listChangedLines } from "./piece";
 import { formatPieces } from "./piece-notation";
-import { ROUTE_LINE_LIMIT, type Route } from "./route";
+import { KEY_CODE_LIMIT, type Route } from "./route";
 
 /** Everything that keeps a guide from being published. */
 export function findProblems(guide: Guide, diff: WorktreeDiff): string[] {
@@ -15,18 +15,35 @@ export function findProblems(guide: Guide, diff: WorktreeDiff): string[] {
 }
 
 function findRouteProblems(route: Route, diff: WorktreeDiff): string[] {
-  if (route.steps.length === 0) return [`route ${route.id} has no steps`];
+  const missing = route.reason === null ? [`route ${route.id} has no reason`] : [];
+  if (route.steps.length === 0) return [...missing, `route ${route.id} has no steps`];
   const problems = route.steps.flatMap((step) => {
     const own = step.pieces.flatMap((piece) => findPieceProblem(piece, findFile(diff, piece.file)) ?? []);
     if (step.pieces.length === 0) own.push("its code is gone");
     return own.map((problem) => `step ${route.id}/${step.number}: ${problem}`);
   });
-  const size = countChangedLines(
-    route.steps.flatMap((step) => step.pieces),
-    diff,
-  );
-  if (route.kind === "main" && size > ROUTE_LINE_LIMIT) {
-    problems.push(`route ${route.id} has ${size} changed lines, the limit is ${ROUTE_LINE_LIMIT}; split it`);
-  }
-  return problems;
+  return [...missing, ...problems, ...findFileProblems(route, diff)];
+}
+
+function findFileProblems(route: Route, diff: WorktreeDiff): string[] {
+  const paths = route.paths;
+  const described = new Set(route.files.map(({ path }) => path));
+  const undescribed = paths.filter((path) => findFile(diff, path) && !described.has(path));
+  const keyCode = route.files.flatMap(({ path, keyCode }) => {
+    const file = findFile(diff, path);
+    return file && keyCode?.lines ? [{ file, piece: { ...keyCode, lines: keyCode.lines } }] : [];
+  });
+  const size = keyCode.reduce((sum, { file, piece }) => sum + countShownLines(file, piece), 0);
+  return [
+    ...undescribed.map((path) => `route ${route.id} does not describe ${path}`),
+    ...[...described]
+      .filter((path) => !paths.includes(path))
+      .map((path) => `route ${route.id} describes ${path}, which none of its steps shows`),
+    ...keyCode
+      .filter(({ file, piece }) => listChangedLines(file, piece).length === 0)
+      .map(({ piece }) => `route ${route.id}: the key code ${formatPieces([piece]).join()} has no changed lines`),
+    ...(size > KEY_CODE_LIMIT
+      ? [`route ${route.id} shows ${size} lines of key code, the limit is ${KEY_CODE_LIMIT}`]
+      : []),
+  ];
 }

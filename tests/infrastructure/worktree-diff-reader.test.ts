@@ -7,7 +7,7 @@ import { createObjectDirectory, numbered, Repo, text } from "./repo";
 
 const read = async (repo: Repo, base = "main") =>
   Object.fromEntries(
-    (await readWorktreeDiff(repo.root, base, createObjectDirectory())).files.map((file) => [file.path, file]),
+    (await readWorktreeDiff({ path: repo.root, base }, createObjectDirectory())).files.map((file) => [file.path, file]),
   );
 
 describe("diff of a worktree", () => {
@@ -59,6 +59,34 @@ describe("diff of a worktree", () => {
     expect(files["edited.txt"]).toMatchObject({ kind: "renamed", oldPath: "moved.txt", added: [{ from: 21, to: 21 }] });
     expect(files["image.bin"]).toMatchObject({ binary: true, added: [], removed: [] });
     expect(files["run.sh"]).toMatchObject({ kind: "modified", added: [], removed: [] });
+  });
+
+  it("compares a moved file with the old one, however much of it was rewritten", async () => {
+    const repo = new Repo({ "old.ts": text(1, 2, 3) });
+    repo.remove("old.ts");
+    repo.write({ "new.ts": text("a", "b", "c", "d", 2, "e", "f", "g") });
+    const moves = [
+      { from: "old.ts", to: "new.ts" },
+      { from: "gone.ts", to: "new.ts" },
+    ];
+
+    const { files } = await readWorktreeDiff({ path: repo.root, base: "main", moves }, createObjectDirectory());
+
+    expect(files).toMatchObject([
+      {
+        path: "new.ts",
+        oldPath: "old.ts",
+        kind: "renamed",
+        added: [
+          { from: 1, to: 4 },
+          { from: 6, to: 8 },
+        ],
+        removed: [
+          { from: 1, to: 1 },
+          { from: 3, to: 3 },
+        ],
+      },
+    ]);
   });
 
   it("keeps unusual file names and lines that look like patch headers", async () => {
@@ -125,7 +153,7 @@ describe("diff of a worktree", () => {
     repo.git("worktree", "add", "--quiet", "-b", "linked", "linked", "main");
     repo.write({ "linked/dir/b.txt": text(1) });
 
-    const diff = await readWorktreeDiff(join(repo.root, "linked/dir"), "main", createObjectDirectory());
+    const diff = await readWorktreeDiff({ path: join(repo.root, "linked/dir"), base: "main" }, createObjectDirectory());
 
     expect(diff.worktree).toBe(join(repo.root, "linked"));
     expect(diff.files.map((file) => file.path)).toEqual(["dir/b.txt"]);
@@ -144,7 +172,7 @@ describe("diff of a worktree", () => {
 
   it("names a wrong path or base", async () => {
     const repo = new Repo();
-    await expect(readWorktreeDiff("/", "main", createObjectDirectory())).rejects.toThrow(
+    await expect(readWorktreeDiff({ path: "/", base: "main" }, createObjectDirectory())).rejects.toThrow(
       new WorktreeError("/ is not a git worktree"),
     );
     await expect(read(repo, "nope")).rejects.toThrow(`base "nope" is not a commit in ${repo.root}`);
@@ -152,7 +180,8 @@ describe("diff of a worktree", () => {
 });
 
 describe("merged worktree", () => {
-  const isMerged = async (repo: Repo) => (await readWorktreeDiff(repo.root, "main", createObjectDirectory())).isMerged;
+  const isMerged = async (repo: Repo) =>
+    (await readWorktreeDiff({ path: repo.root, base: "main" }, createObjectDirectory())).isMerged;
 
   /** A branch with a rename, two commits and an untracked file. */
   function openBranch(): Repo {
