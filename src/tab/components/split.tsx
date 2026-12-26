@@ -15,12 +15,13 @@ interface SplitProps {
   isListOpen: boolean;
   onToggleList(): void;
   list: ReactNode;
+  onCodeResize(width: number): void;
   children(listButton: ReactNode): ReactNode;
 }
 
 /** A list on the left and code on the right; in a narrow panel the list opens from a bar on top. */
 export function Split(props: SplitProps) {
-  const { id, label, barTitle, barCount, isListOpen, onToggleList, list, children } = props;
+  const { id, label, barTitle, barCount, isListOpen, onToggleList, list, onCodeResize, children } = props;
   const root = useRef<HTMLDivElement>(null!);
   const [isWide, setWide] = useState<boolean | null>(null);
   useResizeObserver({
@@ -73,7 +74,7 @@ export function Split(props: SplitProps) {
               <ResizableHandle className="bg-border-seam after:w-2 hover:bg-ring data-[separator=active]:bg-ring" />
             </>
           ) : null}
-          <ResizablePanel id="code" className="flex flex-col">
+          <ResizablePanel id="code" className="flex flex-col" onResize={({ inPixels }) => onCodeResize(inPixels)}>
             {children(isWide ? <ListButton label={label} isHidden={isHidden} onClick={toggle} /> : null)}
           </ResizablePanel>
         </ResizablePanelGroup>

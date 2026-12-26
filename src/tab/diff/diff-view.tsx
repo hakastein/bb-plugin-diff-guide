@@ -23,7 +23,6 @@ const FIXED_OPTIONS = {
   layout: { paddingTop: 8, paddingBottom: 96, gap: 0 },
   itemMetrics: { lineHeight: LINE_HEIGHT },
   disableFileHeader: true,
-  diffStyle: "unified",
   diffIndicators: "none",
   hunkSeparators: "line-info",
   unsafeCSS: diffStyles,
@@ -58,7 +57,7 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
   const view = useRef<CodeViewHandle<undefined, undefined>>(null);
   const selected = useCodeSelection(pane);
   const { restore } = selected;
-  const { read, mark, isWrapped } = session;
+  const { read, mark, isWrapped, diffStyle } = session;
   const items = useMemo(() => [{ id: file.path, type: "diff" as const, fileDiff: diff }], [file.path, diff]);
   const ownStops = useMemo(() => place?.step.stops.filter((stop) => stop.file === file) ?? [], [place, file]);
   const step = useMemo(() => place && highlight(ownStops), [place, ownStops]);
@@ -85,6 +84,7 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
     return {
       ...FIXED_OPTIONS,
       themeType: mode,
+      diffStyle,
       expandUnchanged: step !== null && reachesHiddenLines(file, step.pieces, SHOWN_CONTEXT),
       overflow: isWrapped ? "wrap" : "scroll",
       onPostRender(node: HTMLElement) {
@@ -99,7 +99,7 @@ function DiffPane({ session, file, place, diff }: DiffViewProps & { diff: FileDi
         if (line.lineType === "change-deletion") toggleBlock(`-${line.lineNumber}`);
       },
     };
-  }, [mode, file, step, ownStops, isWrapped, read, mark, restore]);
+  }, [mode, file, step, ownStops, isWrapped, diffStyle, read, mark, restore]);
   return (
     <>
       <CodeView

@@ -15,6 +15,11 @@
   opacity: 0.62;
 }
 
+:host([data-selected-column="deletions"]) [data-additions],
+:host([data-selected-column="additions"]) [data-deletions] {
+  user-select: none;
+}
+
 /* Numbers of changed lines: a click marks the block as read, a bar shows what is unread. */
 [data-column-number][data-change] {
   cursor: pointer;

@@ -23,7 +23,7 @@ const file = changedFile("src/a.ts", {
 const text = { additionLines: number("new", 60), deletionLines: number("old", 60) };
 
 const quote = (range: SelectedLineRange, changes: Partial<ChangedFile> = {}) =>
-  quoteLines({ ...file, ...changes }, text, range)?.split("\n");
+  quoteLines({ ...file, ...changes }, text, { lines: range })?.split("\n");
 const wrap = (...lines: string[]) => ["```diff", "--- a/src/a.ts", "+++ b/src/a.ts", ...lines, "```"];
 
 it("numbers removed lines on the old side", () => {
@@ -63,6 +63,19 @@ it("keeps unfolded lines at the end of a selection", () => {
   expect(quote({ start: 20, end: 40, side: "additions" })).toHaveLength(26);
 });
 
+it("quotes one column of two", () => {
+  const range = { start: 2, end: 9, side: "additions", endSide: "deletions" } as const;
+  const quoteColumn = (column: "additions" | "deletions") =>
+    quoteLines(file, text, { lines: range, column })?.split("\n");
+
+  expect(quoteColumn("deletions")).toEqual(
+    wrap("@@ -2,8 +2,5 @@", " new 2", "-old 3", "-old 4", " new 4", " new 5", " new 6", " new 7", "-old 9"),
+  );
+  expect(quoteColumn("additions")).toEqual(
+    wrap("@@ -2,5 +2,6 @@", " new 2", "+new 3", " new 4", " new 5", " new 6", " new 7"),
+  );
+});
+
 it("names both paths of a renamed file and none for the missing side", () => {
   const range = { start: 3, end: 3, side: "additions" } as const;
 
@@ -76,7 +89,7 @@ it("names both paths of a renamed file and none for the missing side", () => {
 
 it("names the selected part of a line", () => {
   const range = { start: 40, end: 40, side: "additions" } as const;
-  const name = (fragment: string) => quoteLines(file, text, range, fragment)?.split("\n").at(-1);
+  const name = (fragment: string) => quoteLines(file, text, { lines: range, fragment })?.split("\n").at(-1);
 
   expect(name("new")).toBe("Выделено: `new`");
   expect(name("`a`")).toBe("Выделено: `` `a` ``");
@@ -84,7 +97,7 @@ it("names the selected part of a line", () => {
 
 it("writes a fence longer than the ones in the code", () => {
   const code = { ...text, additionLines: ["```ts\n", ...text.additionLines.slice(1)] };
-  const lines = quoteLines(file, code, { start: 1, end: 1, side: "additions" })?.split("\n");
+  const lines = quoteLines(file, code, { lines: { start: 1, end: 1, side: "additions" } })?.split("\n");
 
   expect(lines?.at(0)).toBe("````diff");
   expect(lines?.at(-1)).toBe("````");
@@ -93,12 +106,12 @@ it("writes a fence longer than the ones in the code", () => {
 it("writes a patch that applies to the old side", () => {
   const edited = changedFile("a.ts", { oldLines: 3, newLines: 4, added: [{ from: 2, to: 2 }] });
   const sides = { deletionLines: ["a\n", "\n", "c\n"], additionLines: ["a\n", "b\n", "\n", "c\n"] };
-  const block = quoteLines(edited, sides, { start: 1, end: 4, side: "additions" }) ?? "";
+  const block = quoteLines(edited, sides, { lines: { start: 1, end: 4, side: "additions" } }) ?? "";
   const [patch] = parsePatch(block.replaceAll(/^```.*\n?/gm, ""));
 
   expect(patch && applyPatch(sides.deletionLines.join(""), patch)).toBe(sides.additionLines.join(""));
 });
 
 it("has nothing to quote for a line that is not in the file", () => {
-  expect(quoteLines(file, text, { start: 61, end: 61, side: "additions" })).toBeNull();
+  expect(quoteLines(file, text, { lines: { start: 61, end: 61, side: "additions" } })).toBeNull();
 });
