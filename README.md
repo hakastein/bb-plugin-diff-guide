@@ -53,7 +53,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name. The color of a file's name and icon says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
 
 A guide without blocks is one page: the overview, the diagram and the routes. A route shows its title and files; a click on it, or on its node in the diagram, opens its text and flowchart, then what was done in each file, with the file and its key code below. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file.
 
@@ -69,7 +69,7 @@ Drag the edge of a list to change its width; the button at the top left of the c
 
 Tick **Прочитано** next to a file when you have read it; nothing is marked by itself. The tick also closes the file if it is open, and a second click takes the mark off. A mark belongs to one file in one route of one guide, so a file shared by two routes is marked in each of them and counts twice in the progress. The cards of blocks and routes show how many lines were added and removed and how many files are read.
 
-In **Файлы** the same checkbox marks the file in all its routes at once, or takes all these marks off. The list shows `✓` next to a file that is read in all its routes, and `1/3` next to one that is read in one route of three. It hides the files that are read; **Показать прочитанное** brings them back.
+In **Файлы** the same checkbox marks the file in all its routes at once, or takes all these marks off. The list shows how many lines were added and removed in each file, `✓` next to a file that is read in all its routes, and `1/3` next to one that is read in one route of three. It hides the files that are read; **Показать прочитанное** brings them back.
 
 The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
 
