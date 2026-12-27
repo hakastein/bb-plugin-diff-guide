@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { useVirtualizer, type VirtualItem, type Virtualizer } from "@tanstack/react-virtual";
+import { FOLD_HEIGHT } from "./line-layout";
 import { findSegment, type Segment } from "./screen-lines";
 
 interface WindowInput {
@@ -21,7 +22,6 @@ interface MeasuredSegment {
 }
 
 const MAX_WHOLE = 8;
-export const FOLD_HEIGHT = 48;
 
 export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pinned }: WindowInput) {
   const isWindowed = segments.length > MAX_WHOLE;

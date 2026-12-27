@@ -10,8 +10,12 @@ export type ScreenLine = Record<Side, number | null>;
 /** A part of the diff that is drawn or left out as a whole. `key` names its rows so its height outlives a fold opened elsewhere; `startKey` keeps the layout and first row when a fold extends the segment's end. */
 export type Segment = { key: string } & ({ startKey: string; lines: readonly ScreenLine[] } | { fold: Fold });
 
+/** One screen row: a pair of cells, a single cell, or a fold. `key` names its rows, so it stays the same when a fold opens elsewhere. */
+export type Entry = { key: string } & ({ line: ScreenLine } | { fold: Fold });
+
 interface ScreenLayout {
   segments: Segment[];
+  entries: Entry[];
   partners: ReadonlyMap<number, number>;
 }
 
@@ -35,7 +39,7 @@ export function layOutLines(rows: readonly Row[], items: readonly DiffItem[], st
           });
     return cutLines(lines, style);
   });
-  return { segments, partners };
+  return { segments, entries: [], partners };
 }
 
 function pairRows(rows: readonly Row[], { from, to }: LineRange): ScreenLine[] {

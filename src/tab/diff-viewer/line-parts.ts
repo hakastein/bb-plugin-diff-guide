@@ -25,3 +25,8 @@ export function splitLine(text: string, colors: LineTokens | undefined, marks: r
   }
   return parts;
 }
+
+/** Cuts the parts of a line at the offsets where it goes on in the next screen line. */
+export function wrapParts(parts: readonly LinePart[], breaks: readonly number[]): LinePart[][] {
+  return [];
+}
