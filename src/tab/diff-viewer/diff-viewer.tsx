@@ -61,6 +61,7 @@ function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElemen
     scroller,
     segments,
     lineHeight: font.line,
+    layout,
     isWrapped,
     pinned,
     anchor,

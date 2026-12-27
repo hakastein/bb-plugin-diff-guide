@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useReducer, useRef, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import type { DiffStyle } from "../state/use-diff-style";
 import { findSegment, type Segment } from "./screen-lines";
 
 export interface RowAnchor {
@@ -7,11 +8,23 @@ export interface RowAnchor {
   top: number;
 }
 
+interface ScreenAnchor {
+  row: number;
+  /** Distance from the scroller's top edge, so wrapping headers above the scroller do not shift the target. */
+  offset: number;
+}
+
+interface PendingAnchor extends ScreenAnchor {
+  jumps: number;
+  quiet: number;
+}
+
 interface WindowInput {
   root: RefObject<HTMLElement>;
   scroller: HTMLElement;
   segments: readonly Segment[];
   lineHeight: number;
+  layout: DiffStyle;
   isWrapped: boolean;
   /** Rows that stay in the page wherever the reader scrolls. */
   pinned: RefObject<readonly number[]>;
@@ -24,11 +37,54 @@ export type Shown = { index: number } | { gap: number; before: number };
 
 const MAX_WHOLE = 8;
 export const FOLD_HEIGHT = 48;
-const MAX_JUMPS = 10;
+const MAX_JUMPS = 40;
+/** Enough consecutive quiet frames for resize observers and scroll events after a layout change to settle. */
+const QUIET_FRAMES = 3;
 
-export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pinned, anchor }: WindowInput) {
+export function useWindow({ root, scroller, segments, lineHeight, layout, isWrapped, pinned, anchor }: WindowInput) {
   const isWindowed = segments.length > MAX_WHOLE;
   const measureTop = () => root.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  const pending = useRef<PendingAnchor | null>(null);
+  const initialized = useRef(false);
+  if (!initialized.current) {
+    initialized.current = true;
+    if (anchor) {
+      pending.current = {
+        row: anchor.row,
+        offset: anchor.top - scroller.getBoundingClientRect().top,
+        jumps: 0,
+        quiet: 0,
+      };
+    }
+  }
+  const reading = useRef<ScreenAnchor | null>(null);
+  const lastWidth = useRef(0);
+  const frame = useRef(0);
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+
+  const preservePlace = () => {
+    if (pending.current !== null) {
+      pending.current.jumps = 0;
+      pending.current.quiet = 0;
+    } else if (reading.current !== null) {
+      pending.current = { ...reading.current, jumps: 0, quiet: 0 };
+    }
+  };
+  const remember = () => {
+    if (pending.current !== null) return;
+    const width = root.current.clientWidth;
+    if (width === 0 || (lastWidth.current > 0 && width !== lastWidth.current)) return;
+    reading.current = findReadingRow(root.current, scroller);
+  };
+  const syncWidth = () => {
+    const width = root.current.clientWidth;
+    if (width === 0 || width === lastWidth.current) return false;
+    const hadWidth = lastWidth.current > 0;
+    lastWidth.current = width;
+    if (hadWidth) preservePlace();
+    return hadWidth;
+  };
+
   const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
     enabled: isWindowed,
     count: segments.length,
@@ -62,6 +118,32 @@ export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pin
   });
 
   useLayoutEffect(() => virtualizer.measure(), [virtualizer, isWrapped]);
+  useLayoutEffect(() => {
+    lastWidth.current = root.current.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (syncWidth()) redraw();
+    });
+    observer.observe(root.current);
+    const onScroll = () => remember();
+    const cancel = () => {
+      pending.current = null;
+      cancelAnimationFrame(frame.current);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY !== 0 && !event.shiftKey) cancel();
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    scroller.addEventListener("wheel", onWheel, { passive: true });
+    scroller.addEventListener("touchstart", cancel, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener("scroll", onScroll);
+      scroller.removeEventListener("wheel", onWheel);
+      scroller.removeEventListener("touchstart", cancel);
+      cancelAnimationFrame(frame.current);
+    };
+  }, [scroller]);
+  useLayoutEffect(preservePlace, [layout, isWrapped]);
 
   const shown: Shown[] = [];
   if (isWindowed) {
@@ -91,21 +173,77 @@ export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pin
     }
   });
 
-  const pending = useRef(anchor && { ...anchor, jumps: 0 });
   useLayoutEffect(() => {
+    // Another observer can trigger a render after a resize before ours runs, so sync width before jumping.
+    syncWidth();
     const jump = pending.current;
     if (jump === null) return;
-    const row = root.current.querySelector(`[data-row="${jump.row}"]`);
     const place = findSegment(segments, jump.row);
-    if (row || place === null || ++jump.jumps > MAX_JUMPS) pending.current = null;
-    if (row) scroller.scrollTop += row.getBoundingClientRect().top - jump.top;
-    else if (place) {
+    if (place === null || ++jump.jumps > MAX_JUMPS) {
+      pending.current = null;
+      return;
+    }
+    const edge = scroller.getBoundingClientRect().top;
+    const row = root.current.querySelector(`[data-row="${jump.row}"]`);
+    const before = scroller.scrollTop;
+    if (row) {
+      const drift = row.getBoundingClientRect().top - edge - jump.offset;
+      if (Math.abs(drift) >= 1) scroller.scrollTop += drift;
+      const moved = Math.abs(scroller.scrollTop - before);
+      jump.quiet = Math.abs(drift) < 1 || moved < 0.5 ? jump.quiet + 1 : 0;
+    } else {
       const start = virtualizer.measurementsCache[place.segment]?.start ?? 0;
-      scroller.scrollTop += root.current.getBoundingClientRect().top + start + place.line * lineHeight - jump.top;
+      scroller.scrollTop += measureTop() + start + place.line * lineHeight - jump.offset;
+      const moved = Math.abs(scroller.scrollTop - before);
+      jump.quiet = moved < 0.5 ? jump.quiet + 1 : 0;
+    }
+    if (jump.quiet >= QUIET_FRAMES) {
+      pending.current = null;
+    } else {
+      cancelAnimationFrame(frame.current);
+      frame.current = requestAnimationFrame(() => redraw());
     }
   });
 
+  useLayoutEffect(remember);
+
   return { shown, isWindowed };
+}
+
+function findReadingRow(root: HTMLElement, scroller: HTMLElement): ScreenAnchor | null {
+  const { top: edge, bottom: scrollerBottom, height } = scroller.getBoundingClientRect();
+  if (height === 0) return null;
+  const { top, bottom } = root.getBoundingClientRect();
+  if (bottom <= edge || top >= scrollerBottom) return null;
+  if (top >= edge && scroller.scrollTop <= 0) return null;
+  const found = findVisibleRow(root, edge, scrollerBottom);
+  if (found === null) return null;
+  if (top < edge) return found;
+  // Only the topmost viewer with a visible row owns the reading place, so sibling diffs do not fight over scrollTop.
+  for (const viewer of scroller.querySelectorAll<HTMLElement>(".diff-viewer")) {
+    if (viewer === root) return found;
+    if (viewer.getBoundingClientRect().bottom > edge && findVisibleRow(viewer, edge, scrollerBottom) !== null) {
+      return null;
+    }
+  }
+  return null;
+}
+
+function findVisibleRow(root: HTMLElement, edge: number, scrollerBottom: number): ScreenAnchor | null {
+  let fallback: ScreenAnchor | null = null;
+  for (const body of root.querySelector("table")?.tBodies ?? []) {
+    const bodyRect = body.getBoundingClientRect();
+    if (bodyRect.bottom <= edge) continue;
+    if (bodyRect.top >= scrollerBottom) break;
+    for (const line of body.querySelectorAll<HTMLElement>("[data-row]")) {
+      const place = line.getBoundingClientRect();
+      if (place.bottom <= edge) continue;
+      if (place.top >= scrollerBottom) break;
+      if (place.top >= edge) return { row: Number(line.dataset.row), offset: place.top - edge };
+      fallback ??= { row: Number(line.dataset.row), offset: place.top - edge };
+    }
+  }
+  return fallback;
 }
 
 function estimateHeight(segment: Segment, lineHeight: number): number {
