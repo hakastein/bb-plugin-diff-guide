@@ -1,25 +1,40 @@
-import { useMemo, useRef, type CSSProperties, type MouseEvent, type ReactElement } from "react";
-import { Decoration, Diff, Hunk, type ChangeData, type HunkData, type RenderGutter } from "react-diff-view";
+import {
+  Fragment,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type RefObject,
+} from "react";
+import { flushSync } from "react-dom";
 import type { ChangedFile } from "../../domain/diff";
-import { useScroller } from "../components/page-scroller";
+import type { Side } from "../../domain/piece";
+import { useScrollAnchor } from "../components/page-scroller";
+import type { ScrollAnchor, ViewerRows } from "../components/scroll-anchor";
 import type { Column } from "../diff/code-span";
 import type { DiffItem, Fold, FoldPart } from "../diff/diff-items";
-import { readRow } from "../diff/diff-rows";
+import { getSide, readRow } from "../diff/diff-rows";
 import type { FileDiff } from "../diff/file-diff";
 import type { LineColors } from "../highlight/line-colors";
 import { useCodePalette } from "../highlight/use-code-palette";
 import type { DiffStyle } from "../state/use-diff-style";
+import { CodeLine, UNTERMINATED_MARK, type Wrapping } from "./code-line";
 import "./diff-viewer.css";
 import { FoldRow } from "./fold-row";
-import type { RowAnchor } from "./reading-place";
+import { FOLD_HEIGHT, findEntryAt, findRow, layOut, limitHang, wrapLine, type Layout } from "./line-layout";
 import { layOutLines, type ScreenLine } from "./screen-lines";
 import { useCodeSelection, type CodeSelection } from "./use-code-selection";
-import { renderLine, useLineTokens } from "./use-line-tokens";
-import { useReadingPlace } from "./use-reading-place";
+import { isUnterminated, useLineTokens } from "./use-line-tokens";
 import { useSideScroll } from "./use-side-scroll";
-import { useWindow } from "./use-window";
+import { useVisibleRange } from "./use-visible-range";
 
-export type { RowAnchor } from "./reading-place";
+/** A row's vertical place: `offset` is its distance from the scroller's top edge. */
+export interface RowAnchor {
+  row: number;
+  offset: number;
+}
 
 interface DiffViewerProps {
   diff: FileDiff;
@@ -37,43 +52,71 @@ interface DiffViewerProps {
   onPress?(anchor: RowAnchor | null): void;
 }
 
-const FONTS = { normal: { size: 14, line: 22 }, small: { size: 13, line: 20 } };
-const DIFF_TYPES = { added: "add", deleted: "delete", modified: "modify", renamed: "modify" } as const;
-
-/** Draws a diff inside a `PageScroller`. Only the lines of a long diff that are near the screen are in the page. */
-export function DiffViewer(props: DiffViewerProps) {
-  const scroller = useScroller();
-  return scroller && <Viewer {...props} scroller={scroller} />;
+/** The width of the code font and of the viewer, in px. */
+interface Metrics {
+  width: number;
+  character: number;
 }
 
-function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElement }) {
+const FONTS = { normal: { size: 14, line: 22 }, small: { size: 13, line: 20 } };
+const RULER = "0".repeat(100);
+/** Columns of a gutter besides the digits of a number: `--number-width` + 3ch in the CSS. */
+const GUTTER_PADDING = 3;
+/** Columns of a code cell around its text: the padding of `.diff-code`. */
+const CODE_PADDING = 2;
+const UNWRAPPED: Wrapping = { breaks: [], hang: 0 };
+
+/** Draws a diff inside a `PageScroller`. Only the entries near the screen are in the page. */
+export function DiffViewer(props: DiffViewerProps) {
+  const scrollAnchor = useScrollAnchor();
+  return scrollAnchor && <Viewer {...props} scrollAnchor={scrollAnchor} />;
+}
+
+function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: ScrollAnchor }) {
   const { diff, items, colors, layout, isWrapped, size = "normal", anchor = null } = props;
   const { file, rows, text } = diff;
+  const { scroller } = scrollAnchor;
   const root = useRef<HTMLDivElement>(null!);
+  const ruler = useRef<HTMLSpanElement>(null!);
   const pinned = useRef<readonly number[]>([]);
   const palette = useCodePalette();
   const font = FONTS[size];
+  const metrics = useMetrics(root, ruler);
 
   const columns = useMemo(() => listColumns(layout, file), [layout, file]);
-  const { segments, partners } = useMemo(() => layOutLines(rows, items, layout), [rows, items, layout]);
-  const hunks = useMemo(
-    () => segments.map((segment) => ("lines" in segment ? toHunkData(diff, segment.lines) : null)),
-    [diff, segments],
+  const digits = Math.max(String(Math.max(file.oldLines, file.newLines)).length, 2);
+  const textColumns = !isWrapped ? Infinity : metrics && fitText(metrics, columns.length, digits);
+  const { entries, partners } = useMemo(() => layOutLines(rows, items, layout), [rows, items, layout]);
+  const wrapping = useMemo(() => createWrapping(diff, textColumns ?? Infinity), [diff, textColumns]);
+  const placed = useMemo(
+    () =>
+      layOut(textColumns === null ? [] : entries, (row) => {
+        const lines = 1 + wrapping(row, getSide(rows[row]!)).breaks.length;
+        return lines * font.line;
+      }),
+    [textColumns, entries, wrapping, rows, font.line],
   );
-  const { shown, isWindowed, locateRow } = useWindow({
-    root,
-    scroller,
-    segments,
-    lineHeight: font.line,
-    isWrapped,
-    pinned,
+  const isReady = textColumns !== null;
+
+  const latest = useRef(placed);
+  useLayoutEffect(() => scrollAnchor.register(root.current, readRows(latest)), [scrollAnchor]);
+  useLayoutEffect(() => {
+    latest.current = placed;
+    scrollAnchor.restore();
+  }, [scrollAnchor, placed]);
+  useLayoutEffect(() => {
+    if (isReady && anchor !== null) scrollAnchor.jump(root.current, anchor.row, anchor.offset);
+  }, [scrollAnchor, isReady, anchor]);
+
+  const range = useVisibleRange(root, scrollAnchor, placed);
+  const shown = new Set(pinned.current.map((row) => findRow(placed, row)).filter((index) => index >= 0));
+  for (let index = range.from; index < Math.min(range.to, placed.entries.length); index++) shown.add(index);
+  const drawn = [...shown].sort((a, b) => a - b);
+  const lines = drawn.flatMap((index): ScreenLine[] => {
+    const entry = placed.entries[index]!;
+    return "line" in entry ? [entry.line] : [];
   });
-  useReadingPlace({ root, scroller, anchor, layout, isWrapped, locateRow });
-  const lines = shown.flatMap((part) => {
-    const segment = "index" in part ? segments[part.index] : undefined;
-    return segment && "lines" in segment ? segment.lines : [];
-  });
-  const tokens = useLineTokens({ diff, colors, partners, layout, lines });
+  const findToken = useLineTokens({ diff, colors, partners, lines });
   const { scrollBy, onScroll, register } = useSideScroll(root, columns, !isWrapped);
   useCodeSelection({ root, scroller, diff, items, columns, pinned, scrollBy, onSelect: props.onSelect });
 
@@ -83,7 +126,8 @@ function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElemen
   );
   const press = ({ target }: MouseEvent) => {
     if (props.onPress === undefined || document.getSelection()?.isCollapsed === false) return;
-    const line = target instanceof Element ? target.closest("tr")?.querySelector<HTMLElement>("[data-row]") : null;
+    const line =
+      target instanceof Element ? target.closest(".diff-line")?.querySelector<HTMLElement>("[data-row]") : null;
     props.onPress(
       line
         ? {
@@ -94,54 +138,65 @@ function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElemen
     );
   };
 
-  const body = shown.map((part): ReactElement => {
-    if ("gap" in part) {
+  const drawCell = (column: Column, index: number | null) => {
+    if (index === null) {
       return (
-        <Decoration key={`gap ${part.before}`}>
-          <div style={{ height: part.gap }} />
-        </Decoration>
+        <Fragment key={column}>
+          <div className="diff-gutter diff-gutter-omit" />
+          <div className="diff-code diff-code-omit" />
+        </Fragment>
       );
     }
-    const segment = segments[part.index]!;
-    if (!("fold" in segment)) return <Hunk key={segment.key} hunk={hunks[part.index]!} />;
-    const { fold } = segment;
+    const row = rows[index]!;
+    const side: Side = column === "unified" ? getSide(row) : column;
+    const kind = row.sign === "+" ? "insert" : row.sign === "-" ? "delete" : "normal";
     return (
-      <Decoration key={segment.key}>
+      <Fragment key={column}>
+        <div className={`diff-gutter diff-gutter-${kind}`}>{row[side]}</div>
+        <div className={`diff-code diff-code-${kind}`}>
+          <CodeLine token={findToken(index, side)} wrapping={wrapping(index, side)} />
+        </div>
+      </Fragment>
+    );
+  };
+  const body = drawn.map((index) => {
+    const entry = placed.entries[index]!;
+    const top = placed.tops[index];
+    if ("line" in entry) {
+      const { line } = entry;
+      return (
+        <div key={entry.key} className="diff-line" style={{ top }}>
+          {columns.map((column) => drawCell(column, column === "unified" ? (line.new ?? line.old) : line[column]))}
+        </div>
+      );
+    }
+    const { fold } = entry;
+    return (
+      <div key={entry.key} className="diff-line diff-decoration" style={{ top, height: FOLD_HEIGHT }}>
         <FoldRow
           fold={fold}
           isFirst={fold.first === 0}
           isLast={fold.last === rows.length - 1}
           onOpen={(opened) => props.onOpenFold?.(fold, opened)}
         />
-      </Decoration>
+      </div>
     );
   });
-  const digits = String(Math.max(file.oldLines, file.newLines)).length;
   const style = {
     ...palette,
     "--font-size": `${font.size}px`,
     "--line-height": `${font.line}px`,
-    "--number-width": `${Math.max(digits, 2)}ch`,
+    "--number-width": `${digits}ch`,
+    "--columns": columns.length,
   } as CSSProperties;
   return (
-    <div
-      ref={root}
-      className="diff-viewer"
-      style={style}
-      data-wrapped={isWrapped || undefined}
-      data-windowed={isWindowed || undefined}
-      onClick={press}
-    >
-      <Diff
-        viewType={layout}
-        diffType={DIFF_TYPES[file.kind]}
-        hunks={[]}
-        tokens={tokens}
-        renderToken={renderLine}
-        renderGutter={layout === "unified" ? renderNumber : undefined}
-      >
-        {() => body}
-      </Diff>
+    <div ref={root} className="diff-viewer" style={style} data-wrapped={isWrapped || undefined} onClick={press}>
+      <div className="diff-ruler" aria-hidden>
+        <span ref={ruler}>{RULER}</span>
+      </div>
+      <div className={`diff-body diff-${layout}`} style={{ height: placed.height }}>
+        {body}
+      </div>
       {widths ? (
         <div className="diff-scroll-bars">
           {columns.map((column) => (
@@ -155,33 +210,73 @@ function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElemen
   );
 }
 
-/** The library draws a new or a deleted file in one column. */
+/** The width of the viewer and of a character of its font; null until the viewer is shown. A hidden viewer keeps the last. */
+function useMetrics(root: RefObject<HTMLElement>, ruler: RefObject<HTMLElement>): Metrics | null {
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  useLayoutEffect(() => {
+    const read = () => {
+      const width = root.current.getBoundingClientRect().width;
+      const character = ruler.current.getBoundingClientRect().width / RULER.length;
+      if (width === 0 || character === 0) return;
+      setMetrics((known) => (known?.width === width && known.character === character ? known : { width, character }));
+    };
+    read();
+    // The run of characters also changes its width when the code font arrives late or the page is zoomed.
+    const observer = new ResizeObserver(() => flushSync(read));
+    observer.observe(root.current);
+    observer.observe(ruler.current);
+    return () => observer.disconnect();
+  }, [root, ruler]);
+  return metrics;
+}
+
+/** The characters that fit in the text of a code cell. */
+function fitText({ width, character }: Metrics, columns: number, digits: number): number {
+  const perColumn = width / character / columns - digits - GUTTER_PADDING - CODE_PADDING;
+  return Math.max(1, Math.floor(perColumn));
+}
+
+/** Wraps the cells of `diff` at `columns` characters, each once. */
+function createWrapping(diff: FileDiff, columns: number): (index: number, side: Side) => Wrapping {
+  const known = new Map<string, Wrapping>();
+  return (index, side) => {
+    if (columns === Infinity) return UNWRAPPED;
+    const key = `${side} ${index}`;
+    let found = known.get(key);
+    if (found === undefined) {
+      const row = diff.rows[index]!;
+      const text = readRow(diff.text, row, side) + (isUnterminated(diff, row, side) ? UNTERMINATED_MARK : "");
+      found = { breaks: wrapLine(text, columns), hang: limitHang(text, columns) };
+      known.set(key, found);
+    }
+    return found;
+  };
+}
+
+/** The rows of the latest layout, for the scroll anchor. */
+function readRows(latest: RefObject<Layout>): ViewerRows {
+  return {
+    rowAt(y) {
+      const layout = latest.current;
+      let index = findEntryAt(layout, y);
+      if (index < 0) return null;
+      if (layout.tops[index]! < y && index + 1 < layout.entries.length) index++;
+      const entry = layout.entries[index]!;
+      const row = "fold" in entry ? entry.fold.first : (entry.line.old ?? entry.line.new)!;
+      return { row, top: layout.tops[index]! };
+    },
+    topOf(row) {
+      const index = findRow(latest.current, row);
+      return index < 0 ? null : latest.current.tops[index]!;
+    },
+  };
+}
+
+/** A new or a deleted file has one column in either layout. */
 function listColumns(layout: DiffStyle, { kind }: ChangedFile): Column[] {
   if (layout === "unified") return ["unified"];
   if (kind === "added") return ["new"];
   return kind === "deleted" ? ["old"] : ["old", "new"];
-}
-
-/** One column of numbers for both sides: the old number of a removed line, the new number of any other. */
-const renderNumber: RenderGutter = ({ change, side }) => {
-  if (side === "old") return null;
-  return change.type === "normal" ? change.newLineNumber : change.lineNumber;
-};
-
-function toHunkData(diff: FileDiff, lines: readonly ScreenLine[]): HunkData {
-  const changes = lines.flatMap((line) =>
-    [...new Set([line.old, line.new])].flatMap((row) => toChange(diff, row) ?? []),
-  );
-  return { content: "", oldStart: 0, newStart: 0, oldLines: 0, newLines: 0, changes };
-}
-
-function toChange({ rows, text }: FileDiff, index: number | null): ChangeData | null {
-  if (index === null) return null;
-  const row = rows[index]!;
-  const content = readRow(text, row);
-  if (row.sign === "+") return { type: "insert", isInsert: true, lineNumber: row.new, content };
-  if (row.sign === "-") return { type: "delete", isDelete: true, lineNumber: row.old, content };
-  return { type: "normal", isNormal: true, oldLineNumber: row.old, newLineNumber: row.new, content };
 }
 
 const WIDE =

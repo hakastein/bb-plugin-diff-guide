@@ -1,0 +1,92 @@
+/** What a viewer tells the anchor about its rows, in px from its top. */
+export interface ViewerRows {
+  /** The first row that begins at or below `y`, or the one that covers `y` when none begins below it. */
+  rowAt(y: number): { row: number; top: number } | null;
+  /** Where the entry that shows `row` begins; null when the viewer does not have it. */
+  topOf(row: number): number | null;
+}
+
+/** What stands at the top edge of the page, `y` px below it. */
+type Place = { y: number } & ({ viewer: HTMLElement; row: number } | { element: Element });
+
+/** The prose under this point, in px from the left top corner of the page, holds the place outside code. */
+const PROSE_PROBE = { x: 30, y: 1 };
+
+/**
+ * The one owner of the scroll position of a page. It records what stands at the top edge when the reader scrolls,
+ * and puts it back after a viewer lays its rows out anew and after the content of the page changes its size.
+ */
+export class ScrollAnchor {
+  readonly #viewers = new Map<HTMLElement, ViewerRows>();
+  readonly #listeners = new Set<() => void>();
+  #place: Place | null = null;
+
+  constructor(readonly scroller: HTMLElement) {}
+
+  /** Starts to record on scroll and to restore when `content` changes its size; returns the stop. */
+  observe(content: HTMLElement): () => void {
+    const observer = new ResizeObserver(this.restore);
+    observer.observe(content);
+    this.scroller.addEventListener("scroll", this.#record, { passive: true });
+    return () => {
+      observer.disconnect();
+      this.scroller.removeEventListener("scroll", this.#record);
+    };
+  }
+
+  register(viewer: HTMLElement, rows: ViewerRows): () => void {
+    this.#viewers.set(viewer, rows);
+    return () => void this.#viewers.delete(viewer);
+  }
+
+  /** `listener` hears every move of the scroll position the anchor makes; returns the unsubscription. */
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener);
+    return () => void this.#listeners.delete(listener);
+  }
+
+  readonly restore = (): void => {
+    const place = this.#place;
+    if (place === null || this.scroller.clientWidth === 0) return;
+    const edge = this.scroller.getBoundingClientRect().top;
+    if ("element" in place) {
+      if (place.element.isConnected) this.#move(place.element.getBoundingClientRect().top - edge - place.y);
+      return;
+    }
+    const top = this.#viewers.get(place.viewer)?.topOf(place.row);
+    if (top != null) this.#move(place.viewer.getBoundingClientRect().top + top - edge - place.y);
+  };
+
+  /** Puts `row` of `viewer` `y` px below the top edge and keeps it there. */
+  jump(viewer: HTMLElement, row: number, y: number): void {
+    this.#place = { viewer, row, y };
+    this.restore();
+  }
+
+  // Recording only on scroll keeps the place while viewers lay their rows out one by one: with some of them laid out
+  // anew and some not, what stands at the edge is not what the reader sees after all of them.
+  readonly #record = (): void => {
+    const { top, left, width } = this.scroller.getBoundingClientRect();
+    if (width === 0) return;
+    this.#place = this.scroller.scrollTop > 0 ? this.#findPlace(top, left) : null;
+  };
+
+  #findPlace(edge: number, left: number): Place | null {
+    for (const [viewer, rows] of this.#viewers) {
+      const box = viewer.getBoundingClientRect();
+      if (box.top > edge || box.bottom <= edge) continue;
+      const found = rows.rowAt(edge - box.top);
+      if (found) return { viewer, row: found.row, y: box.top + found.top - edge };
+    }
+    const element = document
+      .elementsFromPoint(left + PROSE_PROBE.x, edge + PROSE_PROBE.y)
+      .find((candidate) => candidate !== this.scroller && this.scroller.contains(candidate));
+    return element ? { element, y: element.getBoundingClientRect().top - edge } : null;
+  }
+
+  #move(distance: number): void {
+    if (Math.abs(distance) < 0.5) return;
+    this.scroller.scrollTop += distance;
+    for (const listener of this.#listeners) listener();
+  }
+}

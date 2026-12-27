@@ -1,5 +1,8 @@
 import type { Entry } from "./screen-lines";
 
+// The viewer wraps lines itself rather than leaving it to the browser, so that the height of every line, and the
+// place of every row, is known before anything is drawn: the font is monospaced and the line height is fixed.
+
 /** The height of a fold's separator in px, set explicitly so it is known before drawing. */
 export const FOLD_HEIGHT = 48;
 
@@ -10,27 +13,82 @@ export interface Layout {
   height: number;
 }
 
+const TAB_SIZE = 4;
+/** The rest of a wrapped line stands this many columns deeper than the indent of its beginning. */
+const HANG_DEPTH = 2;
+const WIDE =
+  /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/u;
+
 /** Offsets at which a line goes on in the next screen line: after a space or a tab, or inside a word longer than the column. */
 export function wrapLine(text: string, columns: number): number[] {
-  return [];
+  if (text.length * TAB_SIZE <= columns) return [];
+  const hang = limitHang(text, columns);
+  const breaks: number[] = [];
+  // `column` counts from the start of the text on the screen line, where its tab stops begin; `indent` is the hang.
+  let [indent, column, start, offset] = [0, 0, 0, 0];
+  let space = { offset: -1, column: 0 };
+  for (const char of text) {
+    const width = char === "\t" ? TAB_SIZE - (column % TAB_SIZE) : WIDE.test(char) ? 2 : 1;
+    if (indent + column + width > columns && offset > start && char !== " ") {
+      const isAtSpace = space.offset > start;
+      start = isAtSpace ? space.offset : offset;
+      breaks.push(start);
+      [indent, column] = [hang, isAtSpace ? column - space.column : 0];
+    }
+    column += char === "\t" ? TAB_SIZE - (column % TAB_SIZE) : width;
+    offset += char.length;
+    if (char === " " || char === "\t") space = { offset, column };
+  }
+  return breaks;
 }
 
 /** The indent of a screen line that continues a wrapped one, in columns. */
 export function measureHang(text: string): number {
-  return 0;
+  let indent = 0;
+  for (const char of text) {
+    if (char === " ") indent++;
+    else if (char === "\t") indent += TAB_SIZE - (indent % TAB_SIZE);
+    else break;
+  }
+  return indent + HANG_DEPTH;
+}
+
+/** The hang that a continuation of `text` gets in a column of `columns`: at most half of it. */
+export function limitHang(text: string, columns: number): number {
+  return Math.min(measureHang(text), Math.floor(columns / 2));
 }
 
 /** `heightOf` is the height of a cell in px by its row; a pair is as high as its higher cell, a fold is `FOLD_HEIGHT`. */
 export function layOut(entries: readonly Entry[], heightOf: (row: number) => number): Layout {
-  return { entries, tops: [], height: 0 };
+  const tops = new Float64Array(entries.length + 1);
+  for (const [index, entry] of entries.entries()) {
+    let height = FOLD_HEIGHT;
+    if ("line" in entry) {
+      const { old, new: added } = entry.line;
+      height = Math.max(old === null ? 0 : heightOf(old), added === null || added === old ? 0 : heightOf(added));
+    }
+    tops[index + 1] = tops[index]! + height;
+  }
+  return { entries, tops, height: tops[entries.length]! };
 }
 
 /** The entry that covers the height `y`; -1 when there are no entries. */
-export function findEntryAt(layout: Layout, y: number): number {
-  return 0;
+export function findEntryAt({ entries, tops }: Layout, y: number): number {
+  if (entries.length === 0) return -1;
+  let [low, high] = [0, entries.length - 1];
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (tops[middle]! <= y) low = middle;
+    else high = middle - 1;
+  }
+  return low;
 }
 
 /** The entry that shows `row`: the fold that hides it, or -1 when no entry has it. */
-export function findRow(layout: Layout, row: number): number {
-  return -1;
+export function findRow({ entries }: Layout, row: number): number {
+  return entries.findIndex((entry) =>
+    "fold" in entry
+      ? row >= entry.fold.first && row <= entry.fold.last
+      : entry.line.old === row || entry.line.new === row,
+  );
 }

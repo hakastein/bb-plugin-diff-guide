@@ -1,5 +1,5 @@
-.diff-scroller:has([data-windowed]) {
-  /* The viewer keeps the place itself when a height above the screen changes. */
+.diff-scroller {
+  /* The page's scroll anchor keeps the place when a height above the screen changes. */
   overflow-anchor: none;
 }
 
@@ -35,23 +35,36 @@
   tab-size: 4;
 }
 
-.diff-viewer table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-}
-
-.diff-viewer td {
-  padding: 0;
-  vertical-align: top;
-}
-
-.diff-viewer .diff-gutter-col {
-  width: calc(var(--number-width) + 3ch);
-}
-
-.diff-viewer .diff-unified .diff-gutter-col:first-child {
+/* Measures the width of a character of the code font. */
+.diff-ruler {
+  position: absolute;
   width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  user-select: none;
+}
+
+.diff-ruler > span {
+  display: block;
+  width: max-content;
+  white-space: pre;
+}
+
+.diff-viewer .diff-body {
+  position: relative;
+}
+
+.diff-viewer .diff-line {
+  display: grid;
+  position: absolute;
+  right: 0;
+  left: 0;
+  grid-template-columns: repeat(var(--columns), calc(var(--number-width) + 3ch) minmax(0, 1fr));
+}
+
+.diff-viewer .diff-decoration > * {
+  grid-column: 1 / -1;
 }
 
 .diff-viewer .diff-gutter {
@@ -59,10 +72,6 @@
   color: color-mix(in lab, var(--code-color) 65%, var(--background));
   text-align: right;
   user-select: none;
-}
-
-.diff-viewer .diff-unified .diff-gutter:first-child {
-  padding: 0;
 }
 
 .diff-viewer .diff-gutter-insert {
@@ -76,6 +85,7 @@
 }
 
 .diff-viewer .diff-code {
+  min-width: 0;
   padding: 0 1ch;
   overflow: clip;
 }
@@ -105,8 +115,8 @@
     0 0 / 8px 8px;
 }
 
-.diff-code-line {
-  min-height: 1lh;
+.diff-wrapped-line {
+  height: 1lh;
   white-space: pre;
 }
 
@@ -123,16 +133,8 @@
   transform: translateX(var(--scroll-new, 0));
 }
 
-/* The rest of a wrapped line stands two characters deeper than its beginning. */
-.diff-viewer[data-wrapped] .diff-code-line {
-  padding-left: calc(var(--indent) + 2ch);
-  text-indent: calc(-1 * (var(--indent) + 2ch));
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.diff-code-line[data-unterminated]::after {
-  content: " ⊘ нет перевода строки";
+.diff-wrapped-line[data-mark]::after {
+  content: attr(data-mark);
   opacity: 0.5;
   user-select: none;
 }

@@ -28,5 +28,23 @@ export function splitLine(text: string, colors: LineTokens | undefined, marks: r
 
 /** Cuts the parts of a line at the offsets where it goes on in the next screen line. */
 export function wrapParts(parts: readonly LinePart[], breaks: readonly number[]): LinePart[][] {
-  return [];
+  const lines: LinePart[][] = [[]];
+  let [start, next] = [0, 0];
+  for (const part of parts) {
+    const { length } = part.text;
+    let from = 0;
+    while (from < length) {
+      const edge = (breaks[next] ?? Infinity) - start;
+      if (edge <= from) {
+        lines.push([]);
+        next++;
+        continue;
+      }
+      const to = Math.min(length, edge);
+      lines.at(-1)!.push(to - from === length ? part : { ...part, text: part.text.slice(from, to) });
+      from = to;
+    }
+    start += length;
+  }
+  return lines;
 }

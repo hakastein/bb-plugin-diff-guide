@@ -52,7 +52,7 @@ export function followPointer(root: HTMLElement, column: Column, pane: DOMRect, 
   const y = clamp(pointer.y, pane.top + 1, pane.bottom - 1);
   const distance = ({ top, bottom }: DOMRect) => Math.max(top - y, y - bottom, 0);
   const [nearest] = listLineElements(root, column)
-    .map((line) => ({ line, rect: line.closest("td")!.getBoundingClientRect() }))
+    .map((line) => ({ line, rect: line.closest(".diff-code")!.getBoundingClientRect() }))
     .sort((a, b) => distance(a.rect) - distance(b.rect));
   if (nearest === undefined) return;
   const { line, rect } = nearest;

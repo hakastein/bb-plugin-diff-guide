@@ -51,7 +51,7 @@ export function useCodeSelection(input: CodeSelectionInput): void {
   const scrollAtEdge = () => {
     const { column: dragged, pointer } = drag.current ?? {};
     if (!dragged || !pointer || span.current === null) return;
-    const cell = listLineElements(root.current, dragged)[0]?.closest("td")?.getBoundingClientRect();
+    const cell = listLineElements(root.current, dragged)[0]?.closest(".diff-code")?.getBoundingClientRect();
     if (cell === undefined) return;
     const beyond = Math.min(pointer.x - cell.left, 0) || Math.max(pointer.x - cell.right, 0);
     const step = Math.max(-MAX_SIDE_STEP, Math.min(beyond, MAX_SIDE_STEP));
@@ -151,7 +151,7 @@ function createAnchor(root: HTMLElement, span: CodeSpan, pointer: { clientX: num
   const findRect = () =>
     listLineElements(root, span.column)
       .find((line) => readRowOf(line) === row)
-      ?.closest("td")
+      ?.closest(".diff-code")
       ?.getBoundingClientRect();
   const rect = findRect();
   if (rect === undefined) return null;
