@@ -58,9 +58,9 @@ describe("blocks", () => {
     guide.updateBlock("x", { title: "Renamed" });
 
     expect(guide.toState().blocks).toEqual([
-      { id: "y", title: "y", summary: "About y", nodes: [], edges: [] },
-      { id: "x", title: "Renamed", summary: "About x", nodes: [], edges: [] },
-      { id: "z", title: "z", summary: null, nodes: [], edges: [] },
+      { id: "y", title: "y", summary: "About y" },
+      { id: "x", title: "Renamed", summary: "About x" },
+      { id: "z", title: "z", summary: null },
     ]);
   });
 
@@ -72,7 +72,6 @@ describe("blocks", () => {
     expect(() => guide.addBlock({ id: "z", title: "z", before: "none" })).toThrow(broken("not_found"));
     expect(() => guide.updateBlock("none", {})).toThrow(broken("not_found"));
     expect(() => guide.removeBlock("none")).toThrow(broken("not_found"));
-    expect(() => guide.diagramOf("none")).toThrow(broken("not_found"));
     expect(() => guide.updateBlock("x", { summary: "a\nb" })).toThrow(broken("invalid_text"));
     expect(() => guide.updateBlock("x", { summary: "x".repeat(401) })).toThrow(broken("invalid_text"));
   });
@@ -103,24 +102,12 @@ describe("blocks", () => {
     expect(() => guide.updateRoute("a", { block: "none" })).toThrow(broken("not_found"));
   });
 
-  it("have diagrams apart from the one of the guide", () => {
-    const guide = twoLevelGuide();
-    guide.diagramOf().addNode("x", "Block");
-    guide.diagramOf("x").addNode("a", "Route");
-
-    expect(guide.toState()).toMatchObject({
-      nodes: [{ id: "x", title: "Block" }],
-      blocks: [{ nodes: [{ id: "a", title: "Route" }] }, { nodes: [] }],
-    });
-  });
-
   it("leave a flat guide as it was before them when they are deleted", () => {
     const guide = guideWith("a", "b");
     guide.route("a").addStep({ title: "Step", pieces: [wholeFile("a.ts")] });
     const flat = guide.toState();
     guide.addBlock({ id: "x", title: "x", summary: "About x" });
     guide.updateRoute("a", { block: "x" });
-    guide.diagramOf("x").addNode("a", "Route");
     expect(guide.route("a").toState().block).toBe("x");
 
     guide.removeBlock("x");
@@ -210,21 +197,5 @@ describe("texts", () => {
 
   it("allow an overview of several lines", () => {
     expect(createGuide({ overview: "One.\n\nTwo.\n" }).overview).toBe("One.\n\nTwo.");
-  });
-});
-
-describe("diagram", () => {
-  it("connects existing nodes and drops the edges of a removed one", () => {
-    const { diagram } = createGuide();
-    for (const id of ["api", "db", "log"]) diagram.addNode(id, id);
-    diagram.connect("api", "db", "writes");
-    diagram.connect("api", "log");
-    diagram.removeNode("log");
-
-    expect(diagram.toState().edges).toEqual([{ from: "api", to: "db", title: "writes" }]);
-    expect(() => diagram.connect("api", "log")).toThrow("there is no node log");
-    expect(() => diagram.connect("api", "db")).toThrow("already exists");
-    expect(() => diagram.addNode("api", "API")).toThrow("already exists");
-    expect(() => diagram.disconnect("db", "api")).toThrow("there is no edge db api");
   });
 });

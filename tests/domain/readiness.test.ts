@@ -14,7 +14,6 @@ it("accepts a guide that places everything", () => {
   guide.route("one").describeFile(newLines("a.ts", 1, 12), "Note");
   guide.route("two").describeFile(wholeFile("a.ts"), "Note");
   guide.route("two").describeFile(wholeFile("lock.json"), "Note");
-  guide.diagram.addNode("queue", "A part no route covers");
 
   expect(findProblems(guide, diff)).toEqual([]);
 });
@@ -27,8 +26,6 @@ describe("a guide with blocks", () => {
     for (const [index, id] of ["first", "second"].entries()) {
       guide.addBlock({ id: `${id}-block`, title: id, summary: "Summary" });
       addReadyRoute(guide, `${id}-route`, index + 1, `${id}-block`);
-      guide.diagram.addNode(`${id}-block`, id);
-      guide.diagramOf(`${id}-block`).addNode(`${id}-route`, id);
     }
     addReadyRoute(guide, "third-route", 3, "second-block");
     return guide;
@@ -44,12 +41,6 @@ describe("a guide with blocks", () => {
     ["a block without a summary", (guide) => guide.updateBlock("first-block", { summary: "" }), "first-block"],
     ["a block without routes", (guide) => guide.addBlock({ id: "empty", title: "Empty", summary: "S" }), "empty"],
     ["a route in no block", (guide) => addReadyRoute(guide, "loose", 1), "loose"],
-    ["a node that is not a block", (guide) => guide.diagram.addNode("third-route", "Route"), "third-route"],
-    [
-      "a node of a block that is a route of another one",
-      (guide) => guide.diagramOf("first-block").addNode("third-route", "Route"),
-      "third-route",
-    ],
   ])("is not ready with %s", (_, spoil, name) => {
     const guide = readyGuide();
     spoil(guide);

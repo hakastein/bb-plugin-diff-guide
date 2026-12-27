@@ -134,77 +134,6 @@ export const pieces = sqliteTable(
   ],
 );
 
-export const nodes = sqliteTable(
-  "nodes",
-  {
-    guideId: text()
-      .notNull()
-      .references(() => guides.id, { onDelete: "cascade" }),
-    id: text().notNull(),
-    position: integer().notNull(),
-    title: text().notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.guideId, table.id] })],
-);
-
-export const edges = sqliteTable(
-  "edges",
-  {
-    guideId: text().notNull(),
-    fromId: text().notNull(),
-    toId: text().notNull(),
-    position: integer().notNull(),
-    title: text(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guideId, table.fromId, table.toId] }),
-    foreignKey({ columns: [table.guideId, table.fromId], foreignColumns: [nodes.guideId, nodes.id] }).onDelete(
-      "cascade",
-    ),
-    foreignKey({ columns: [table.guideId, table.toId], foreignColumns: [nodes.guideId, nodes.id] }).onDelete("cascade"),
-  ],
-);
-
-export const blockNodes = sqliteTable(
-  "block_nodes",
-  {
-    guideId: text().notNull(),
-    blockId: text().notNull(),
-    id: text().notNull(),
-    position: integer().notNull(),
-    title: text().notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guideId, table.blockId, table.id] }),
-    foreignKey({ columns: [table.guideId, table.blockId], foreignColumns: [blocks.guideId, blocks.id] }).onDelete(
-      "cascade",
-    ),
-  ],
-);
-
-export const blockEdges = sqliteTable(
-  "block_edges",
-  {
-    guideId: text().notNull(),
-    blockId: text().notNull(),
-    fromId: text().notNull(),
-    toId: text().notNull(),
-    position: integer().notNull(),
-    title: text(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.guideId, table.blockId, table.fromId, table.toId] }),
-    foreignKey({
-      columns: [table.guideId, table.blockId, table.fromId],
-      foreignColumns: [blockNodes.guideId, blockNodes.blockId, blockNodes.id],
-    }).onDelete("cascade"),
-    foreignKey({
-      columns: [table.guideId, table.blockId, table.toId],
-      foreignColumns: [blockNodes.guideId, blockNodes.blockId, blockNodes.id],
-    }).onDelete("cascade"),
-  ],
-);
-
 /** Files ticked as read in a route; `routeId` is empty for unplaced changes. */
 export const readMarks = sqliteTable(
   "read_marks",
@@ -243,14 +172,10 @@ export const guideRelations = relations(guides, ({ many }) => ({
   blocks: many(blocks),
   blockRoutes: many(blockRoutes),
   routes: many(routes),
-  nodes: many(nodes),
-  edges: many(edges),
 }));
 
-export const blockRelations = relations(blocks, ({ one, many }) => ({
+export const blockRelations = relations(blocks, ({ one }) => ({
   guide: one(guides, { fields: [blocks.guideId], references: [guides.id] }),
-  nodes: many(blockNodes),
-  edges: many(blockEdges),
 }));
 
 export const blockRouteRelations = relations(blockRoutes, ({ one }) => ({
@@ -277,22 +202,6 @@ export const pieceRelations = relations(pieces, ({ one }) => ({
     fields: [pieces.guideId, pieces.routeId, pieces.stepNumber],
     references: [steps.guideId, steps.routeId, steps.number],
   }),
-}));
-
-export const nodeRelations = relations(nodes, ({ one }) => ({
-  guide: one(guides, { fields: [nodes.guideId], references: [guides.id] }),
-}));
-
-export const edgeRelations = relations(edges, ({ one }) => ({
-  guide: one(guides, { fields: [edges.guideId], references: [guides.id] }),
-}));
-
-export const blockNodeRelations = relations(blockNodes, ({ one }) => ({
-  block: one(blocks, { fields: [blockNodes.guideId, blockNodes.blockId], references: [blocks.guideId, blocks.id] }),
-}));
-
-export const blockEdgeRelations = relations(blockEdges, ({ one }) => ({
-  block: one(blocks, { fields: [blockEdges.guideId, blockEdges.blockId], references: [blocks.guideId, blocks.id] }),
 }));
 
 export const readMarkRelations = relations(readMarks, ({ many }) => ({

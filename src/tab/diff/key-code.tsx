@@ -24,7 +24,7 @@ export function KeyCode({ session, piece, onPress }: KeyCodeProps) {
   if (error !== null) return <p className="text-[13px] leading-5 text-destructive">{describeError(error)}</p>;
   return (
     <div
-      className="overflow-hidden rounded-md bg-background py-1"
+      className="overflow-hidden bg-background"
       style={{ minHeight: countShownLines(file, { file: file.path, lines }) * LINE_HEIGHT }}
     >
       {diff ? <DiffPane diff={diff} items={items} layout="unified" isWrapped size="small" onPress={onPress} /> : null}

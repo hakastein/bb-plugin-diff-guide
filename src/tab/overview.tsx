@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { countDelta } from "../domain/route-files";
@@ -6,22 +5,19 @@ import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
 import { PageScroller } from "./components/page-scroller";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { Diagram } from "./diagram/diagram";
 import { formatFileCount, formatFileOf } from "./labels";
-import { RouteList, useOpenRoutes } from "./route-list";
+import { RouteList } from "./route-list";
 import type { ReadingBlock } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 export function Overview({ session }: { session: ReadingSession }) {
-  const { plan, read, openBlock } = session;
+  const { plan } = session;
   const { guide, blocks, ungrouped, files } = plan;
-  const page = useRef<HTMLDivElement>(null);
-  const { openIds, toggle, openFromDiagram } = useOpenRoutes(ungrouped, page);
   const delta = countDelta(files);
   const hasBlocks = blocks.length > 0;
   return (
     <PageScroller>
-      <div ref={page} className="px-4 py-6 @4xl:px-8">
+      <div className="px-4 py-6 @4xl:px-8">
         <h1 className="max-w-[720px] text-[20px] leading-7 font-medium text-balance text-foreground">{guide.title}</h1>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-5 text-subtle-foreground">
           <span>{formatFileCount(files.length)}</span>
@@ -37,16 +33,6 @@ export function Overview({ session }: { session: ReadingSession }) {
         {guide.overview ? (
           <Markdown content={guide.overview} className="mt-5 max-w-[720px] text-[14px] leading-6" />
         ) : null}
-        {guide.nodes.length > 0 ? (
-          <div className="mt-8">
-            <Diagram
-              diagram={guide}
-              items={hasBlocks ? blocks : ungrouped}
-              read={read}
-              onOpen={hasBlocks ? openBlock : openFromDiagram}
-            />
-          </div>
-        ) : null}
         {hasBlocks ? (
           <ul aria-label="Блоки" className="mt-8 space-y-2">
             {blocks.map((block, index) => (
@@ -56,13 +42,7 @@ export function Overview({ session }: { session: ReadingSession }) {
             ))}
           </ul>
         ) : null}
-        <RouteList
-          routes={ungrouped}
-          session={session}
-          openIds={openIds}
-          onToggle={toggle}
-          className={hasBlocks ? "mt-4" : undefined}
-        />
+        <RouteList routes={ungrouped} session={session} className={hasBlocks ? "mt-4" : undefined} />
       </div>
     </PageScroller>
   );
@@ -83,7 +63,7 @@ function BlockCard({ block, number, session }: BlockCardProps) {
   return (
     <button
       onClick={() => openBlock(block.id)}
-      className="flex w-full items-start gap-2 rounded-lg bg-sidebar px-3 py-3 text-left hover:bg-accent"
+      className="flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]"
     >
       <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
       <span className="min-w-0 flex-1">

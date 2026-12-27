@@ -22,7 +22,7 @@ Decompose the task and write down for each item its files and what made it neces
 - **The next ones are what it broke or required**, then work that stands on its own.
 - **One route is one piece of work across all its files**, even when routes are small and share files.
 - **Everything the work took is in its route**: tests, documentation, imports, renames, lock files, generated code.
-- **The files of a route** stand in the order of its steps: from the entry point along the calls, then the tests and the rest.
+- **The files of a route** stand in the order of its steps: from the entry point along the calls. The page groups them into code, tests and documentation.
 
 ## 3. Create the routes
 
@@ -30,7 +30,6 @@ Write the titles and the overview by [texts.md](texts.md).
 
 - **Route title**: what was done, two to seven words: "Added the export to CSV", «Добавлена выгрузка в CSV».
 - **Overview**: two or three sentences. What already did the main work, and what the rest of the diff is for.
-- **Diagram of the overview** (`node create`, `edge create`): when three or more parts of the change call each other or pass data across files. Three to eight nodes; a node that a route covers takes the route's id, an edge says what is passed.
 
 ```bash
 bb diff-guide create "Password reset" --worktree ~/work/shop --base origin/main --overview 'The letters go through `MailQueue`, which already sends invoices. New are the one-time links and the form for a password.'

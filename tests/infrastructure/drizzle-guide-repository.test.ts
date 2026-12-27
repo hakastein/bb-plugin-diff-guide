@@ -26,9 +26,6 @@ function fullGuide(id = "g1") {
   guide.route("b").describeFile(newLines("z.ts", 5, 6), "With key code");
   guide.route("b").describeFile(wholeFile("a.ts"), "Without");
   guide.addMove({ from: "old.ts", to: "z.ts" });
-  for (const node of ["y", "x"]) guide.diagram.addNode(node, node.toUpperCase());
-  guide.diagram.connect("y", "x", "calls");
-  guide.diagram.connect("x", "y");
   return guide;
 }
 
@@ -39,12 +36,6 @@ function guideWithBlocks() {
     guide.addRoute({ id: route, title: route, block });
   }
   guide.addRoute({ id: "loose", title: "loose" });
-  guide.diagramOf().addNode("a", "Of the guide");
-  guide.diagramOf("z").addNode("a", "Of z");
-  const diagram = guide.diagramOf("y");
-  for (const node of ["b", "a"]) diagram.addNode(node, node);
-  diagram.connect("b", "a", "calls");
-  diagram.connect("a", "b");
   return guide;
 }
 
@@ -61,19 +52,16 @@ it("saves a changed guide over the stored one", () => {
   const guide = guides.find("g1")!;
   guide.route("b").removeStep(1);
   guide.updateRoute("a", { before: "b" });
-  guide.diagram.removeNode("y");
   guide.publish(NOW);
   guides.save(guide);
 
   expect(guides.find("g1")?.toState()).toEqual(guide.toState());
 });
 
-it("returns blocks with their routes and diagrams", () => {
+it("returns blocks with their routes", () => {
   guides.save(guideWithBlocks());
 
   expect(guides.find("g1")?.toState()).toMatchObject({
-    nodes: [{ id: "a", title: "Of the guide" }],
-    edges: [],
     routes: [
       { id: "b", block: "y" },
       { id: "a", block: "y" },
@@ -81,20 +69,8 @@ it("returns blocks with their routes and diagrams", () => {
       { id: "loose", block: null },
     ],
     blocks: [
-      { id: "z", title: "z", summary: "About z", nodes: [{ id: "a", title: "Of z" }], edges: [] },
-      {
-        id: "y",
-        title: "y",
-        summary: "About y",
-        nodes: [
-          { id: "b", title: "b" },
-          { id: "a", title: "a" },
-        ],
-        edges: [
-          { from: "b", to: "a", title: "calls" },
-          { from: "a", to: "b", title: null },
-        ],
-      },
+      { id: "z", title: "z", summary: "About z" },
+      { id: "y", title: "y", summary: "About y" },
     ],
   });
 });
@@ -108,7 +84,7 @@ it("saves changed blocks over the stored ones", () => {
   guides.save(guide);
 
   expect(guides.find("g1")?.toState()).toMatchObject({
-    blocks: [{ id: "z", title: "Renamed", summary: null, nodes: [{ id: "a" }] }],
+    blocks: [{ id: "z", title: "Renamed", summary: null }],
     routes: [{ block: null }, { block: "z" }, { block: "z" }, { block: null }],
   });
 });
@@ -118,7 +94,6 @@ it("deletes a guide with everything in it", () => {
   for (const guide of [fullGuide(), other]) {
     guide.addBlock({ id: "block", title: "Block" });
     guide.updateRoute("a", { block: "block" });
-    guide.diagramOf("block").addNode("a", "A");
     guides.save(guide);
   }
   guides.delete("g1");
@@ -180,12 +155,40 @@ it("opens a guide that was stored before there were blocks", () => {
       },
       { id: "s", block: null, title: "Second", reason: null, flow: null, files: [], steps: [] },
     ],
-    nodes: [
-      { id: "r", title: "Route" },
-      { id: "queue", title: "Queue" },
-    ],
-    edges: [{ from: "r", to: "queue", title: "job" }],
   });
+});
+
+it("drops the diagrams of a guide and keeps its blocks and read marks", () => {
+  const old = createOldDatabase("0009_guide_blocks");
+  old.exec(`
+    INSERT INTO guides (id, host_id, thread_id, worktree, base, title, created_at, updated_at)
+      VALUES ('g1', 'host', 'thread', '/repo', 'main', 'Guide', '1', '2');
+    INSERT INTO routes (guide_id, id, position, title) VALUES ('g1', 'r', 0, 'Route');
+    INSERT INTO blocks (guide_id, id, position, title, summary) VALUES ('g1', 'b', 0, 'Block', 'About');
+    INSERT INTO block_routes (guide_id, route_id, block_id) VALUES ('g1', 'r', 'b');
+    INSERT INTO nodes (guide_id, id, position, title) VALUES ('g1', 'b', 0, 'Block'), ('g1', 'queue', 1, 'Queue');
+    INSERT INTO edges (guide_id, from_id, to_id, position) VALUES ('g1', 'b', 'queue', 0);
+    INSERT INTO block_nodes (guide_id, block_id, id, position, title)
+      VALUES ('g1', 'b', 'r', 0, 'Route'), ('g1', 'b', 'mail', 1, 'Mail');
+    INSERT INTO block_edges (guide_id, block_id, from_id, to_id, position) VALUES ('g1', 'b', 'r', 'mail', 0);
+    INSERT INTO read_marks (guide_id, route_id, path, version, is_edited) VALUES ('g1', 'r', 'a.ts', '1', 0);
+    INSERT INTO read_mark_ranges (guide_id, route_id, path, side, from_line, to_line)
+      VALUES ('g1', 'r', 'a.ts', 'new', 1, 2);
+  `);
+  const { connection: updated, db } = createDatabase(old);
+
+  expect(new DrizzleGuideRepository(db).find("g1")?.toState()).toMatchObject({
+    blocks: [{ id: "b", title: "Block", summary: "About" }],
+    routes: [{ id: "r", block: "b" }],
+  });
+  expect(
+    updated.prepare("SELECT path, from_line, to_line FROM read_marks JOIN read_mark_ranges USING (path)").all(),
+  ).toEqual([{ path: "a.ts", from_line: 1, to_line: 2 }]);
+  expect(
+    updated
+      .prepare("SELECT name FROM sqlite_schema WHERE name IN ('nodes', 'edges', 'block_nodes', 'block_edges')")
+      .all(),
+  ).toEqual([]);
 });
 
 it("finds guides by thread and lists the latest updated first", () => {

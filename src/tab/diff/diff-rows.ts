@@ -1,7 +1,7 @@
 import type { StructuredPatchHunk } from "diff";
 import type { ChangedFile } from "../../domain/diff";
-import { listLines } from "../../domain/line-range";
-import { formatChangedLine, type ChangedLine, type Side } from "../../domain/piece";
+import { listLines, type LineRange } from "../../domain/line-range";
+import { formatChangedLine, touches, type ChangedLine, type Side } from "../../domain/piece";
 
 /** A line of the diff; `old` and `new` are the last lines of both sides up to and including it. */
 export interface Row {
@@ -36,6 +36,14 @@ export function readRow(text: FileText, row: Row, side = getSide(row)): string {
 
 export function getChangedLine(row: Row): ChangedLine | null {
   return row.sign === " " ? null : formatChangedLine(getSide(row), row[getSide(row)]);
+}
+
+export function isRowOf(lines: LineRange & { side: Side }): (row: Row) => boolean {
+  return ({ sign, old, new: line }) => {
+    if (lines.side === "old") return sign !== "+" && old >= lines.from && old <= lines.to;
+    if (sign !== "-") return line >= lines.from && line <= lines.to;
+    return touches(lines, { from: old, to: old, after: line });
+  };
 }
 
 export function toHunk(rows: readonly Row[], text: FileText): StructuredPatchHunk {

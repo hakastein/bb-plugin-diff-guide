@@ -1,6 +1,6 @@
 import { listLines, type LineRange } from "../../domain/line-range";
-import { touches, type ChangedLine, type Side } from "../../domain/piece";
-import { getChangedLine, type Row } from "./diff-rows";
+import type { ChangedLine, Side } from "../../domain/piece";
+import { getChangedLine, isRowOf, type Row } from "./diff-rows";
 
 export interface Fold {
   first: number;
@@ -14,7 +14,7 @@ export type DiffItem = { rows: LineRange } | { fold: Fold };
 /** `start` and `end` open a step of rows at that end of a fold, `both` at the two of them. */
 export type FoldPart = "start" | "end" | "both" | "all";
 
-const SHOWN_CONTEXT = 3;
+export const SHOWN_CONTEXT = 3;
 export const OPEN_STEP = 100;
 
 export function listChangedRows(rows: readonly Row[]): ReadonlySet<number> {
@@ -32,11 +32,7 @@ export function listRouteRows(rows: readonly Row[], lines: readonly ChangedLine[
 
 /** Nothing but the given lines, with the removed lines that new ones bring along. */
 export function listPieceItems(rows: readonly Row[], lines: LineRange & { side: Side }): DiffItem[] {
-  const isOwn = ({ sign, old, new: line }: Row) => {
-    if (lines.side === "old") return sign !== "+" && old >= lines.from && old <= lines.to;
-    if (sign !== "-") return line >= lines.from && line <= lines.to;
-    return touches(lines, { from: old, to: old, after: line });
-  };
+  const isOwn = isRowOf(lines);
   return listRuns(rows, (index) => isOwn(rows[index]!)).flatMap(({ isShown, from, to }) =>
     isShown ? [{ rows: { from, to } }] : [],
   );
