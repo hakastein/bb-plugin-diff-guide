@@ -102,4 +102,4 @@ bb plugin dev
 | `skills`                          | How an agent writes a guide                                                                                                                                                                 |
 | `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                                                                                                                      |
 
-Only `src/tab/diff-viewer` imports `react-diff-view`, the library that draws the diff. The rest of the tab works with the plugin's own types, so replacing the library changes only this directory.
+`src/tab/diff-viewer` draws the diff itself: it wraps the lines, computes the height and the top of every row, and draws only the rows near the screen. The rest of the tab works with the plugin's own types.
