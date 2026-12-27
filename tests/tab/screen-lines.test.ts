@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { listChangedRows, listOpenedRows, toDiffItems, type DiffItem } from "../../src/tab/diff/diff-items";
+import {
+  listChangedRows,
+  listOpenedRows,
+  listRouteRows,
+  toDiffItems,
+  type DiffItem,
+} from "../../src/tab/diff/diff-items";
+import type { CodeNote, PlacedNotes } from "../../src/tab/diff/place-notes";
 import { layOutLines, type Entry } from "../../src/tab/diff-viewer/screen-lines";
 import { readFile } from "./read-file";
 
@@ -41,6 +48,68 @@ it("puts a fold between the lines it separates", () => {
   expect(entries.map((entry) => ("fold" in entry ? entry.fold.first : "line"))).toEqual(["line", "line", 2, "line", "line", "line"]); // prettier-ignore
 });
 
+const note = (route: string, text: string | null = `About ${route}`): CodeNote => ({ route, title: route, text });
+const placedAt = (row: number, ...notes: CodeNote[]): PlacedNotes => ({ row, side: "new", notes });
+const listEntries = (entries: readonly Entry[]) =>
+  entries.map((entry) => {
+    if ("line" in entry) return [entry.line.old, entry.line.new];
+    if ("fold" in entry) return `fold ${entry.fold.first}-${entry.fold.last}`;
+    return entry.notes;
+  });
+
+it.each([
+  ["split", [[0, 0], { row: 4, cells: { old: [], new: [note("a")] } }, [1, 4], [2, null], [3, null], [5, 5], [null, 6]]],
+  ["unified", [[0, 0], [1, null], [2, null], [3, null], { row: 4, cells: { old: [], new: [note("a")] } }, [null, 4], [5, 5], [null, 6]]],
+] as const)("puts a note above the line that shows its row (%s)", (style, expected) => { // prettier-ignore
+  expect(listEntries(layOutLines(rows, whole, style, [placedAt(4, note("a"))]).entries)).toEqual(expected);
+});
+
+it("puts the notes of both sides of a line in one place and keeps the pairs", () => {
+  const placed: PlacedNotes[] = [{ row: 1, side: "old", notes: [note("a")] }, placedAt(4, note("b"))];
+  const { entries, partners } = layOutLines(rows, whole, "split", placed);
+
+  expect(listEntries(entries)).toEqual([[0, 0], { row: 1, cells: { old: [note("a")], new: [note("b")] } }, [1, 4], [2, null], [3, null], [5, 5], [null, 6]]); // prettier-ignore
+  expect([...partners]).toEqual([[1, 4], [4, 1]]); // prettier-ignore
+});
+
+it("puts the notes of folded lines above the separator, one per route, and at their rows once it is open", () => {
+  const file = readFile([
+    "+own",
+    ...Array.from({ length: 8 }, (_, i) => ` same ${i}`),
+    "+one",
+    "+two",
+    "+three",
+    ...Array.from({ length: 3 }, (_, i) => ` after ${i}`),
+  ]).rows;
+  const placed = [
+    placedAt(9, note("b", null)),
+    placedAt(10, note("b"), note("c", null)),
+    placedAt(11, note("b", null)),
+  ];
+  const shown = listRouteRows(file, ["+1"]);
+  const folded = toDiffItems(file, shown);
+  const fold = folded.flatMap((item) => ("fold" in item ? [item.fold] : []))[0]!;
+  const opened = toDiffItems(file, new Set([...shown, ...listOpenedRows(file, fold, "all")]));
+  const listBelowOwn = (items: readonly DiffItem[]) =>
+    listEntries(layOutLines(file, items, "unified", placed).entries).slice(4);
+
+  expect(listBelowOwn(folded)).toEqual([
+    { row: expect.any(Number), overFold: [note("b"), note("c", null)] },
+    "fold 4-14",
+  ]);
+  expect(listBelowOwn(opened)).toEqual([
+    "fold 4-5",
+    [6, 6], [7, 7], [8, 8], // prettier-ignore
+    { row: 9, cells: { old: [], new: [note("b", null)] } },
+    [null, 9],
+    { row: 10, cells: { old: [], new: [note("b"), note("c", null)] } },
+    [null, 10],
+    { row: 11, cells: { old: [], new: [note("b", null)] } },
+    [null, 11],
+    [12, 12], [13, 13], [14, 14], // prettier-ignore
+  ]);
+});
+
 /** Rows 3 and 300 are changed; rows 7-296 are folded. */
 const LONG = readFile([
   ...Array.from({ length: 3 }, (_, i) => ` same ${i}`),
@@ -56,7 +125,13 @@ it.each(["unified", "split"] as const)(
     const folded = toDiffItems(LONG, listChangedRows(LONG));
     const fold = folded.flatMap((item) => ("fold" in item ? [item.fold] : []))[0]!;
     const opened = toDiffItems(LONG, new Set([...listChangedRows(LONG), ...listOpenedRows(LONG, fold, "start")]));
-    const [before, after] = [folded, opened].map((items) => layOutLines(LONG, items, style).entries.map((e) => e.key));
+    const placed = [placedAt(3, note("a")), placedAt(300, note("b"))];
+    const layouts = [folded, opened].map((items) => layOutLines(LONG, items, style, placed).entries);
+    const [before, after] = layouts.map((entries) => entries.map((e) => e.key));
+    const [noted, notedAfter] = layouts.map((entries) => entries.filter((e) => "notes" in e).map((e) => e.key));
+
+    expect(noted).toHaveLength(2);
+    expect(notedAfter).toEqual(noted);
 
     expect(before!.length).toBeGreaterThan(10);
     expect(new Set(after).size).toBe(after!.length);

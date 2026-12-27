@@ -171,6 +171,7 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
         </div>
       );
     }
+    if ("notes" in entry) return null;
     const { fold } = entry;
     return (
       <div key={entry.key} className="diff-line diff-decoration" style={{ top, height: FOLD_HEIGHT }}>
@@ -282,6 +283,7 @@ function readRows(latest: RefObject<Layout>): ViewerRows {
       if (index < 0) return null;
       if (layout.tops[index]! < y && index + 1 < layout.entries.length) index++;
       const entry = layout.entries[index]!;
+      if ("notes" in entry) return { row: entry.notes.row, top: layout.tops[index]! };
       const row = "fold" in entry ? entry.fold.first : (entry.line.old ?? entry.line.new)!;
       return { row, top: layout.tops[index]! };
     },

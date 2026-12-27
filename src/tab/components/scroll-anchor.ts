@@ -1,3 +1,9 @@
+export interface ReadingSpot {
+  row: number;
+  /** The notes above the row, or the screen line of the row that has this character. */
+  start: "notes" | number;
+}
+
 /** What a viewer tells the anchor about its rows, in px from its top. */
 export interface ViewerRows {
   /** The first row that begins at or below `y`, or the one that covers `y` when none begins below it. */

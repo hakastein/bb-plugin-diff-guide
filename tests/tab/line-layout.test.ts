@@ -101,6 +101,18 @@ describe("layOut", () => {
     expect(layout.entries).toBe(entries);
   });
 
+  it("moves what stands below notes by their measured height, and by nothing before it is measured", () => {
+    const noted = (row: number): Entry => ({ key: `notes ${row}`, notes: { row, cells: { old: [], new: [] } } });
+    const layout = layOut(
+      [line(0, 0), noted(1), line(1, 4), noted(2), line(2, null), fold(6, 9)],
+      heightOf,
+      new Map([["notes 1", 37.5]]),
+    );
+
+    expect([...Array.from(layout.tops).slice(0, 6), layout.height]).toEqual([0, 20, 57.5, 117.5, 117.5, 157.5, 157.5 + FOLD_HEIGHT]); // prettier-ignore
+    expect([1, 2].map((row) => findRow(layout, row))).toEqual([2, 4]);
+  });
+
   it("has no height without entries", () => {
     const layout = layOut([], heightOf);
 

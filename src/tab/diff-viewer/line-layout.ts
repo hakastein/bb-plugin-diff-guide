@@ -76,7 +76,11 @@ export function limitHang(text: string, columns: number): number {
 }
 
 /** `heightOf` is the height of a cell in px by its row; a pair is as high as its higher cell, a fold is `FOLD_HEIGHT`. */
-export function layOut(entries: readonly Entry[], heightOf: (row: number) => number): Layout {
+export function layOut(
+  entries: readonly Entry[],
+  heightOf: (row: number) => number,
+  noteHeights: ReadonlyMap<string, number> = new Map(),
+): Layout {
   const tops = new Float64Array(entries.length + 1);
   for (const [index, entry] of entries.entries()) {
     let height = FOLD_HEIGHT;
@@ -106,6 +110,6 @@ export function findRow({ entries }: Layout, row: number): number {
   return entries.findIndex((entry) =>
     "fold" in entry
       ? row >= entry.fold.first && row <= entry.fold.last
-      : entry.line.old === row || entry.line.new === row,
+      : "line" in entry && (entry.line.old === row || entry.line.new === row),
   );
 }

@@ -2,20 +2,28 @@ import { listLines, type LineRange } from "../../domain/line-range";
 import type { Side } from "../../domain/piece";
 import type { DiffItem, Fold } from "../diff/diff-items";
 import type { Row } from "../diff/diff-rows";
+import type { CodeNote, PlacedNotes } from "../diff/place-notes";
 import type { DiffStyle } from "../state/use-diff-style";
 
 /** The rows in the old and the new cell of a screen line; an unchanged row is in both. */
 export type ScreenLine = Record<Side, number | null>;
 
-/** One screen row: a pair of cells, a single cell, or a fold. `key` names its rows, so it stays the same when a fold opens elsewhere. */
-export type Entry = { key: string } & ({ line: ScreenLine } | { fold: Fold });
+export type NoteRow = { row: number } & ({ cells: Record<Side, CodeNote[]> } | { overFold: CodeNote[] });
+
+/** One screen row: a pair of cells, a single cell, a fold, or notes. `key` names its rows, so it stays the same when a fold opens elsewhere. */
+export type Entry = { key: string } & ({ line: ScreenLine } | { fold: Fold } | { notes: NoteRow });
 
 interface ScreenLayout {
   entries: Entry[];
   partners: ReadonlyMap<number, number>;
 }
 
-export function layOutLines(rows: readonly Row[], items: readonly DiffItem[], style: DiffStyle): ScreenLayout {
+export function layOutLines(
+  rows: readonly Row[],
+  items: readonly DiffItem[],
+  style: DiffStyle,
+  placed: readonly PlacedNotes[] = [],
+): ScreenLayout {
   const partners = new Map<number, number>();
   const entries = items.flatMap((item): Entry[] => {
     if ("fold" in item) return [{ key: `fold ${item.fold.first} ${item.fold.last}`, fold: item.fold }];
