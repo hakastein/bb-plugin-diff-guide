@@ -66,7 +66,7 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
     <div ref={pane} className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-12 shrink-0 items-center gap-3 border-b border-border-seam px-4 py-1.5">
         {listButton}
-        <FilePath path={file.path} className="flex-1 text-[13px] leading-5" />
+        <FilePath file={file} className="flex-1 text-[13px] leading-5" />
         <LineDelta {...delta} />
         <ViewButtons {...session} {...style} />
         <ReadCheckbox checked={isFileRead(read, item)} onChange={(checked) => setRead(item.parts, checked)} />

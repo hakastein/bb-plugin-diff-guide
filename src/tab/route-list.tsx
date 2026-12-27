@@ -31,7 +31,7 @@ export function RouteList({ routes, session, className }: RouteListProps) {
   );
   if (routes.length === 0) return null;
   return (
-    <ul aria-label="Маршруты" className={cn("mt-8 space-y-1.5", className)}>
+    <ul aria-label="Маршруты" className={cn("mt-8 space-y-5", className)}>
       {routes.map((route, index) => (
         <li key={route.id}>
           <RouteCard
@@ -62,6 +62,8 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = route.files.some((item) => read.isEdited(item));
   const groups = useMemo(() => groupFiles(route.files), [route.files]);
+  const code = groups.find(({ id }) => id === "code");
+  const rest = groups.filter((group) => group !== code);
   const card = useRef<HTMLElement>(null!);
   const header = useRef<HTMLDivElement>(null!);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -76,7 +78,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
       ref={card}
       aria-label={route.title}
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
-      className="rounded-lg bg-sidebar"
+      className="rounded-lg border border-border bg-sidebar"
     >
       <div ref={header} className={cn("rounded-lg bg-sidebar", isOpen && "sticky top-0 z-20")}>
         <button
@@ -119,11 +121,13 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
         </div>
       ) : null}
       {isOpen ? (
-        <div className="space-y-5 border-t border-border py-3 pr-3 pl-[58px]">
+        <div className="space-y-7 rounded-b-lg border-t border-border bg-background p-4">
           {groups.map(({ id, items }) => (
             <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
-              <h3 className="mb-2 text-[12px] leading-4 font-medium text-subtle-foreground">{FILE_GROUP_TITLES[id]}</h3>
-              <ul className="space-y-2">
+              <h3 className="mb-2.5 text-[13px] leading-5 font-medium text-foreground">
+                {FILE_GROUP_TITLES[id]} <span className="text-subtle-foreground">({items.length})</span>
+              </h3>
+              <ul className="space-y-3">
                 {items.map((file) => (
                   <RouteFileItem key={file.file.path} item={file} session={session} />
                 ))}
@@ -134,18 +138,24 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
       ) : (
         <button
           onClick={toggle}
-          className="block w-full space-y-2 rounded-b-lg border-t border-border py-2 pr-3 pl-[58px] text-left text-[12px] leading-5 text-subtle-foreground hover:bg-accent"
+          className="block w-full space-y-1.5 rounded-b-lg border-t border-border bg-background py-2.5 pr-3 pl-[58px] text-left text-[12px] leading-5 text-subtle-foreground hover:bg-accent"
         >
-          {groups.map(({ id, items }) => (
-            <span key={id} className="flex flex-col gap-x-3 @3xl:flex-row">
-              <span className="shrink-0 @3xl:w-[92px]">{FILE_GROUP_TITLES[id]}</span>
-              <span className="min-w-0 flex-1">
-                {items.map(({ file }) => (
-                  <FilePath key={file.path} path={file.path} className="block" />
-                ))}
-              </span>
+          {code ? (
+            <span className="flex flex-wrap gap-x-4">
+              {code.items.map(({ file }) => (
+                <FilePath key={file.path} file={file} />
+              ))}
             </span>
-          ))}
+          ) : null}
+          {rest.length > 0 ? (
+            <span className="flex flex-wrap gap-x-4">
+              {rest.map(({ id, items }) => (
+                <span key={id}>
+                  {FILE_GROUP_TITLES[id]} ({items.length})
+                </span>
+              ))}
+            </span>
+          ) : null}
         </button>
       )}
     </section>

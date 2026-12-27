@@ -58,8 +58,9 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
       <div ref={box} className="scroll-mt-(--route-header) rounded-md border border-border bg-background">
         <div
           className={cn(
-            "flex items-center gap-1 rounded-md bg-background pr-1",
-            opened && "sticky top-(--route-header) z-10 rounded-b-none border-b border-border",
+            "flex items-center gap-1 rounded-md bg-sidebar pr-1",
+            (note || opened) && "rounded-b-none border-b border-border",
+            opened && "sticky top-(--route-header) z-10",
           )}
         >
           <button
@@ -72,7 +73,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
               className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", opened && "rotate-90")}
             />
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-              <FilePath path={file.path} className="text-[13px] leading-5" />
+              <FilePath file={file} className="text-[13px] leading-5" />
               <LineDelta {...delta} />
               {origin ? (
                 <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
@@ -84,7 +85,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
         {note && !opened ? (
-          <p className="max-w-[760px] pr-3 pb-2 pl-[28px] text-[13px] leading-5 text-muted-foreground">
+          <p className="max-w-[760px] py-2.5 pr-3 pl-[28px] text-[13px] leading-5 text-foreground">
             <CodeText text={note} />
           </p>
         ) : null}

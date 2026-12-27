@@ -15,6 +15,13 @@ export const formatLineCount = (count: number) => pluralize(count, "строка
 
 export const FILE_GROUP_TITLES: Record<FileGroupId, string> = { code: "Код", tests: "Тесты", docs: "Документация" };
 
+export const FILE_COLORS: Record<ChangedFile["kind"], string> = {
+  added: "var(--diff-added)",
+  deleted: "var(--diff-removed)",
+  modified: "var(--file-accent)",
+  renamed: "var(--file-accent)",
+};
+
 export function getFileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }

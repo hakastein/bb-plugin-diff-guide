@@ -1,11 +1,18 @@
 import { cn } from "@/lib/utils";
+import type { ChangedFile } from "../../domain/diff";
+import { FILE_COLORS } from "../labels";
 
-export function FilePath({ path, className }: { path: string; className?: string }) {
+interface FilePathProps {
+  file: Pick<ChangedFile, "path" | "kind">;
+  className?: string;
+}
+
+export function FilePath({ file: { path, kind }, className }: FilePathProps) {
   const nameStart = path.lastIndexOf("/") + 1;
   return (
     <span className={cn("min-w-0 font-mono break-all", className)}>
       <span className="text-subtle-foreground">{path.slice(0, nameStart)}</span>
-      <span className="text-foreground">{path.slice(nameStart)}</span>
+      <span style={{ color: FILE_COLORS[kind] }}>{path.slice(nameStart)}</span>
     </span>
   );
 }
