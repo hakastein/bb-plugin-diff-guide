@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ChangedLine } from "../../domain/piece";
-import type { RowAnchor } from "../diff-viewer/use-window";
+import type { RowAnchor } from "../diff-viewer/diff-viewer";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import { listChangedRows, listOpenedRows, listRouteRows, toDiffItems } from "./diff-items";

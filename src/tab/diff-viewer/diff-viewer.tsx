@@ -11,11 +11,15 @@ import { useCodePalette } from "../highlight/use-code-palette";
 import type { DiffStyle } from "../state/use-diff-style";
 import "./diff-viewer.css";
 import { FoldRow } from "./fold-row";
+import type { RowAnchor } from "./reading-place";
 import { layOutLines, type ScreenLine } from "./screen-lines";
 import { useCodeSelection, type CodeSelection } from "./use-code-selection";
 import { renderLine, useLineTokens } from "./use-line-tokens";
+import { useReadingPlace } from "./use-reading-place";
 import { useSideScroll } from "./use-side-scroll";
-import { useWindow, type RowAnchor } from "./use-window";
+import { useWindow } from "./use-window";
+
+export type { RowAnchor } from "./reading-place";
 
 interface DiffViewerProps {
   diff: FileDiff;
@@ -56,16 +60,15 @@ function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElemen
     () => segments.map((segment) => ("lines" in segment ? toHunkData(diff, segment.lines) : null)),
     [diff, segments],
   );
-  const { shown, isWindowed } = useWindow({
+  const { shown, isWindowed, locateRow } = useWindow({
     root,
     scroller,
     segments,
     lineHeight: font.line,
-    layout,
     isWrapped,
     pinned,
-    anchor,
   });
+  useReadingPlace({ root, scroller, anchor, layout, isWrapped, locateRow });
   const lines = shown.flatMap((part) => {
     const segment = "index" in part ? segments[part.index] : undefined;
     return segment && "lines" in segment ? segment.lines : [];
@@ -81,7 +84,14 @@ function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElemen
   const press = ({ target }: MouseEvent) => {
     if (props.onPress === undefined || document.getSelection()?.isCollapsed === false) return;
     const line = target instanceof Element ? target.closest("tr")?.querySelector<HTMLElement>("[data-row]") : null;
-    props.onPress(line ? { row: Number(line.dataset.row), top: line.getBoundingClientRect().top } : null);
+    props.onPress(
+      line
+        ? {
+            row: Number(line.dataset.row),
+            offset: line.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
+          }
+        : null,
+    );
   };
 
   const body = shown.map((part): ReactElement => {

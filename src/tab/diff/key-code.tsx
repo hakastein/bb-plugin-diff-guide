@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { countShownLines } from "../../domain/piece";
-import type { RowAnchor } from "../diff-viewer/use-window";
+import type { RowAnchor } from "../diff-viewer/diff-viewer";
 import { describeError } from "../labels";
 import type { KeyCodePiece } from "../state/reading-plan";
 import { useFileDiff } from "../state/use-file-diff";

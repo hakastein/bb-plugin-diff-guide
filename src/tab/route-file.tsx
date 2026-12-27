@@ -8,7 +8,7 @@ import { LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
 import { ViewButtons } from "./components/view-buttons";
-import type { RowAnchor } from "./diff-viewer/use-window";
+import type { RowAnchor } from "./diff-viewer/diff-viewer";
 import { FoldedDiff } from "./diff/folded-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";

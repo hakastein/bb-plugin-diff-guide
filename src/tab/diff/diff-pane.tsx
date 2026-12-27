@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useScroller } from "../components/page-scroller";
 import { SelectionMenu } from "../components/selection-menu";
-import { DiffViewer } from "../diff-viewer/diff-viewer";
+import { DiffViewer, type RowAnchor } from "../diff-viewer/diff-viewer";
 import type { CodeSelection } from "../diff-viewer/use-code-selection";
-import type { RowAnchor } from "../diff-viewer/use-window";
 import { useLineColors } from "../highlight/use-line-colors";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { DiffItem, Fold, FoldPart } from "./diff-items";
