@@ -65,7 +65,7 @@ export class ScrollAnchor {
     if (top != null) this.#move(place.viewer.getBoundingClientRect().top + top - edge - place.y);
   };
 
-  /** Puts `row` of `viewer` `y` px below the top edge and keeps it there. */
+  /** Puts `row` of `viewer` `y` px below the scroller's top and keeps it there. */
   jump(viewer: HTMLElement, row: number, y: number): void {
     this.#place = { viewer, row, y };
     this.restore();
@@ -83,7 +83,7 @@ export class ScrollAnchor {
   /**
    * Walks down the content of `parent` to the first row or element that begins below the edge. What stands across the
    * edge can change its height under the headers and move everything after it, so it is only the last resort.
-   * A header stuck over the edge lowers it, whichever page it belongs to.
+   * A sticky element over the edge is a stuck header, so the edge moves down to its bottom.
    */
   #findPlace(parent: Element, walk: Walk): Place | null {
     for (const child of parent.children) {
