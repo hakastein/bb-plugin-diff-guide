@@ -167,7 +167,7 @@ it("follows the whole key code: unchanged lines and lines of other routes too", 
     { side: "additions", lineNumber: 8, metadata: [note("a")] },
     { side: "additions", lineNumber: 11, metadata: [note("b")] },
   ]);
-  expect([...keyRows]).toEqual([" 9", "+10", "+11", "+12", "+13", "+14", "+15", "+16"]);
+  expect(keyRows).toEqual(new Set([" 9", "+10", "+11", "+12", "+13", "+14", "+15", "+16"]));
 });
 
 it("skips the folded lines of the key code", () => {
@@ -180,15 +180,36 @@ it("skips the folded lines of the key code", () => {
   expect(placeNotes(file, folded).placed).toEqual([{ side: "additions", lineNumber: 37, metadata: [onlyNote] }]);
 });
 
+it("stays at the longest edit when all of the key code is folded", () => {
+  const routes = routesOf(file, { a: { pieces: [wholeFile("a.ts")], described: lines(25, 30) } });
+
+  expect(placeNotes(file, routes).placed).toEqual([{ side: "additions", lineNumber: 9, metadata: [onlyNote] }]);
+});
+
+it("marks the replaced lines with new key code and stands on the old side of old key code", () => {
+  const edited = changedFile("a.ts", {
+    added: [{ from: 5, to: 6 }],
+    removed: [{ from: 5, to: 6, after: 4 }],
+  });
+  const place = (described: PlacedPiece) =>
+    placeNotes(edited, routesOf(edited, { a: { pieces: [wholeFile("a.ts")], described } }));
+
+  expect(place(lines(5, 5))).toMatchObject({
+    placed: [{ side: "additions", lineNumber: 4 }],
+    keyRows: new Set(["-5", "-6", "+5"]),
+  });
+  expect(place(oldLines("a.ts", 5, 6)).placed).toMatchObject([{ side: "deletions", lineNumber: 4 }]);
+});
+
 it("puts a note once when the code of its route has passed to another one", () => {
   const routes = routesOf(file, {
     a: { pieces: [lines(50, 51)], described: lines(41, 42) },
     b: { pieces: [wholeFile("a.ts")] },
   });
   const { placed, unplaced } = placeNotes(file, routes);
-  const texts = [...placed.flatMap(({ metadata }) => metadata), ...unplaced].flatMap(({ text }) => text ?? []);
 
-  expect(texts.toSorted()).toEqual(["About a", "About b"]);
+  expect(placed).toContainEqual({ side: "additions", lineNumber: 40, metadata: [note("a")] });
+  expect(unplaced).toEqual([]);
 });
 
 it("leaves the note of a file without changed lines out of the diff", () => {
