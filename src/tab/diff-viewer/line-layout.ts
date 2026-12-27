@@ -28,14 +28,14 @@ function measureChar(char: string, column: number): number {
 }
 
 /** The columns `text` takes on one unwrapped screen line. */
-export function measureColumns(text: string): number {
+export function measureColumns(text: string, widthOf: (char: string) => number): number {
   let column = 0;
   for (const char of text) column += measureChar(char, column);
   return column;
 }
 
 /** Offsets at which a line goes on in the next screen line: after a space or a tab, or inside a word longer than the column. */
-export function wrapLine(text: string, columns: number): number[] {
+export function wrapLine(text: string, columns: number, widthOf: (char: string) => number): number[] {
   if (text.length * TAB_SIZE <= columns) return [];
   const hang = limitHang(text, columns);
   const breaks: number[] = [];

@@ -79,7 +79,10 @@ describe("wrapParts", () => {
       "日本語\tabc 😀😀😀 def",
       "\t\tindented",
     ]) {
-      const lines = wrapParts(splitLine(text, undefined, [{ from: 2, to: 9 }]), wrapLine(text, 10));
+      const lines = wrapParts(
+        splitLine(text, undefined, [{ from: 2, to: 9 }]),
+        wrapLine(text, 10, () => 1),
+      );
       const screenLines = lines.map((line) => line.map(({ text: part }) => part).join(""));
 
       expect(screenLines.length).toBeGreaterThan(1);

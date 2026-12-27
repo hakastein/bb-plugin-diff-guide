@@ -71,6 +71,7 @@ const CODE_PADDING = 2;
 const NO_NOTES: Pick<FileNotes, "placed" | "keyRows"> = { placed: [], keyRows: new Set() };
 const SIDES: readonly Side[] = ["old", "new"];
 const UNWRAPPED: Wrapping = { breaks: [], hang: 0 };
+const widthOf = () => 1;
 
 /** Draws a diff inside a `PageScroller`. Only the entries near the screen and all the notes are in the page. */
 export function DiffViewer(props: DiffViewerProps) {
@@ -287,7 +288,7 @@ function createWrapping(diff: FileDiff, columns: number | null): (index: number,
     if (found === undefined) {
       const row = diff.rows[index]!;
       const text = readRow(diff.text, row, side) + (isUnterminated(diff, row, side) ? UNTERMINATED_MARK : "");
-      found = { breaks: wrapLine(text, columns), hang: limitHang(text, columns) };
+      found = { breaks: wrapLine(text, columns, widthOf), hang: limitHang(text, columns) };
       known.set(key, found);
     }
     return found;
@@ -357,6 +358,6 @@ function listColumns(layout: DiffStyle, { kind }: ChangedFile): Column[] {
 /** The width of the longest line in characters of the code font, with the padding of the code cell. */
 function measureWidth({ text, unterminated }: FileDiff, side: Side): number {
   const lines = text[side];
-  const last = unterminated.has(side) ? measureColumns((lines.at(-1) ?? "") + UNTERMINATED_MARK) : 0;
-  return lines.reduce((widest, line) => Math.max(widest, measureColumns(line)), last) + CODE_PADDING;
+  const last = unterminated.has(side) ? measureColumns((lines.at(-1) ?? "") + UNTERMINATED_MARK, widthOf) : 0;
+  return lines.reduce((widest, line) => Math.max(widest, measureColumns(line, widthOf)), last) + CODE_PADDING;
 }

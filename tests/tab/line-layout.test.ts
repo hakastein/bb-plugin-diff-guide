@@ -5,6 +5,7 @@ import {
   findEntryAt,
   findRow,
   layOut,
+  measureColumns,
   measureHang,
   wrapLine,
   type Layout,
@@ -12,51 +13,79 @@ import {
 import { layOutLines, type Entry } from "../../src/tab/diff-viewer/screen-lines";
 import { readFile } from "./read-file";
 
+const oneColumn = () => 1;
+const take = (widths: Record<string, number>) => (char: string) => widths[char] ?? 1;
+
 describe("wrapLine", () => {
   it("goes on in the next screen line only when the text passes the column", () => {
-    expect(wrapLine("a".repeat(10), 10)).toEqual([]);
-    expect(wrapLine("a".repeat(11), 10)).toEqual([10]);
+    expect(wrapLine("a".repeat(10), 10, oneColumn)).toEqual([]);
+    expect(wrapLine("a".repeat(11), 10, oneColumn)).toEqual([10]);
   });
 
   it("goes on after a space and keeps the space at the end of the line", () => {
-    expect(wrapLine("aaaa bbbb cccc", 10)).toEqual([10]);
-    expect(wrapLine("aaaa bbbbb cccc", 10)).toEqual([11]);
+    expect(wrapLine("aaaa bbbb cccc", 10, oneColumn)).toEqual([10]);
+    expect(wrapLine("aaaa bbbbb cccc", 10, oneColumn)).toEqual([11]);
   });
 
   it("cuts a word longer than the column, with the indent of a continuation", () => {
-    expect(wrapLine("x".repeat(25), 10)).toEqual([10, 18]);
-    expect(wrapLine("ab cdefghij", 8)).toEqual([3, 9]);
+    expect(wrapLine("x".repeat(25), 10, oneColumn)).toEqual([10, 18]);
+    expect(wrapLine("ab cdefghij", 8, oneColumn)).toEqual([3, 9]);
   });
 
   it("makes a tab reach the next multiple of 4 and goes on after it", () => {
-    expect(wrapLine("ab\tcd", 6)).toEqual([]);
-    expect(wrapLine("ab\tcdefg", 6)).toEqual([3, 7]);
+    expect(wrapLine("ab\tcd", 6, oneColumn)).toEqual([]);
+    expect(wrapLine("ab\tcdefg", 6, oneColumn)).toEqual([3, 7]);
   });
 
-  it("counts CJK and pictographs as 2 columns and gives offsets in UTF-16 units", () => {
-    expect(wrapLine("日本語日本語", 8)).toEqual([4]);
-    expect(wrapLine("😀".repeat(5), 8)).toEqual([8]);
+  it("gives a character the columns `widthOf` gives it, fractions too, and offsets in UTF-16 units", () => {
+    const widthOf = take({ "①": 1.5, "😀": 1.5 });
+
+    expect(wrapLine("①".repeat(6), 6, widthOf)).toEqual([4]);
+    expect(wrapLine("😀".repeat(5), 6, widthOf)).toEqual([8]);
+  });
+
+  it("fits a character that ends at the edge of the column, however the sum of fractions rounds", () => {
+    const widthOf = take({ "①": 1.4 });
+
+    // Ten widths of 1.4 add up to 14.000000000000002.
+    expect(wrapLine("①".repeat(10), 14, widthOf)).toEqual([]);
+    expect(wrapLine("①".repeat(11), 14, widthOf)).toEqual([10]);
+  });
+
+  it("wraps a short line whose characters are wider than a tab", () => {
+    expect(wrapLine("⸻⸻", 8, take({ "⸻": 4.98 }))).toEqual([1]);
   });
 
   it("never leaves an empty screen line", () => {
     const texts = ["a".repeat(30), "日".repeat(9), "a" + " ".repeat(20) + "b", "    indented text that goes on and on"];
     for (const text of texts) {
       for (const columns of [1, 2, 3, 5, 8, 12]) {
-        const breaks = wrapLine(text, columns);
+        const breaks = wrapLine(text, columns, take({ 日: 2 }));
         expect(breaks.every((at, i) => at > (breaks[i - 1] ?? 0) && at < text.length)).toBe(true);
       }
     }
-    expect(wrapLine("日日", 1)).toEqual([1]);
+    expect(wrapLine("日日", 1, take({ 日: 2 }))).toEqual([1]);
   });
 
   it("keeps every screen line within the column but for trailing spaces", () => {
     const text = "    const message = `a line of prose, with words and spaces  and a veryveryverylongidentifier here`;";
     for (const columns of [10, 16, 20, 40]) {
-      const breaks = wrapLine(text, columns);
+      const breaks = wrapLine(text, columns, oneColumn);
       const lines = [0, ...breaks].map((from, i) => text.slice(from, breaks[i] ?? text.length));
       expect(lines.length).toBeGreaterThan(1);
       expect(lines.map((line) => line.trimEnd().length).every((length) => length <= columns)).toBe(true);
     }
+  });
+});
+
+describe("measureColumns", () => {
+  it("adds the widths of the characters and makes a tab reach the next multiple of 4", () => {
+    expect(measureColumns("①①①\tb", take({ "①": 1.5 }))).toBe(9);
+  });
+
+  it("goes past a tab stop that is nearer than half a column, as the browser does", () => {
+    // 3.6 columns stand before the tab, so it reaches 8 and not 4.
+    expect(measureColumns("①①①\t", take({ "①": 1.2 }))).toBe(8);
   });
 });
 
