@@ -36,7 +36,7 @@ interface DiffViewerProps {
 const FONTS = { normal: { size: 14, line: 22 }, small: { size: 13, line: 20 } };
 const DIFF_TYPES = { added: "add", deleted: "delete", modified: "modify", renamed: "modify" } as const;
 
-/** Draws a diff inside a `PageScroller`. Only the lines near the screen are in the page. */
+/** Draws a diff inside a `PageScroller`. Only the lines of a long diff that are near the screen are in the page. */
 export function DiffViewer(props: DiffViewerProps) {
   const scroller = useScroller();
   return scroller && <Viewer {...props} scroller={scroller} />;

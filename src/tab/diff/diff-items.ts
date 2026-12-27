@@ -53,7 +53,7 @@ export function listOpenedRows(rows: readonly Row[], { first, last, changedLines
   return [...start, ...end];
 }
 
-/** Folds everything but `shown`. A separator is as high as a row, so a single unchanged row is never folded. */
+/** Folds everything but `shown`. A separator is higher than a row, so a single unchanged row is never folded. */
 export function toDiffItems(rows: readonly Row[], shown: ReadonlySet<number>): DiffItem[] {
   const items: DiffItem[] = [];
   for (const { isShown, from, to } of listRuns(rows, (index) => shown.has(index))) {

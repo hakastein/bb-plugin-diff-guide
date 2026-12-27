@@ -59,7 +59,9 @@ A guide without blocks is one page: the overview, the diagram and the routes. A 
 
 A guide with blocks starts with the overview, the diagram of the blocks and their cards. A click on a card or on a node of the diagram opens the page of that block: its summary, its diagram and only its routes. The title of the guide at the top of the page leads back to the place you left.
 
-When only a part of the changes in a file belongs to the open route, the tab folds the rest, the same way it folds long unchanged code. A separator such as **27 строк других маршрутов** stands in their place and says how many added and removed lines of other routes it hides. A click on the separator opens these lines, and closing the file folds them again. **Файлы** shows the changes of all routes.
+The diff of a file shows each change with three unchanged lines around it and folds the rest of the unchanged code. When only a part of the changes belongs to the open route, the tab folds the changes of the other routes too. A separator such as **27 строк других маршрутов** stands in their place and says how many added and removed lines of other routes it hides. **Файлы** shows the changes of all routes.
+
+A click on a separator opens the lines it hides, and closing the file folds them again. Only a separator of more than 100 unchanged lines opens in parts: a click on its label opens 100 lines at each end that borders on shown code, an arrow opens 100 lines at one end, and Shift+click on the label opens all of them.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
@@ -75,7 +77,7 @@ The tab opens the latest guide with something left to read. It does not list gui
 
 When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code. If lines of a route in a file were edited, added or deleted, the file is unread in that route again and is labelled **изменён** there. Its marks in the other routes stay. Changes that no step contains are in **Не разложено** at the end of the guide, below the routes or the cards of the blocks.
 
-Select any text or code and press **Add to chat** to quote it in the message to the agent. The quote of code is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column.
+Select any text or code and press **Add to chat** to quote it in the message to the agent. The quote of code is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column. Folded lines inside the selection are left out of the quote.
 
 ## Develop
 
@@ -89,13 +91,15 @@ bb plugin install .
 bb plugin dev
 ```
 
-| Directory                         | Holds                                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/domain`                      | Guides, blocks, routes, steps, pieces of code and the rules they follow                         |
-| `src/application`                 | What can be done with a guide, and the interfaces it needs: storage, diffs, read marks, time    |
-| `src/infrastructure`              | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree |
-| `src/cli`                         | The `bb diff-guide` commands                                                                    |
-| `src/rpc`                         | What the tab asks of the server                                                                 |
-| `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` and `diagram` draw                 |
-| `skills`                          | How an agent writes a guide                                                                     |
-| `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                          |
+| Directory                         | Holds                                                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/domain`                      | Guides, blocks, routes, steps, pieces of code and the rules they follow                                                                                                                     |
+| `src/application`                 | What can be done with a guide, and the interfaces it needs: storage, diffs, read marks, time                                                                                                |
+| `src/infrastructure`              | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree                                                                                             |
+| `src/cli`                         | The `bb diff-guide` commands                                                                                                                                                                |
+| `src/rpc`                         | What the tab asks of the server                                                                                                                                                             |
+| `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` chooses the lines to show and to fold, `highlight` colors the code, `diff-viewer` draws the diff, `diagram` draws the diagrams |
+| `skills`                          | How an agent writes a guide                                                                                                                                                                 |
+| `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                                                                                                                      |
+
+Only `src/tab/diff-viewer` imports `react-diff-view`, the library that draws the diff. The rest of the tab works with the plugin's own types, so replacing the library changes only this directory.

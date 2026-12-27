@@ -22,7 +22,6 @@ export function markWords(text: Record<Side, string>): Record<Side, TextRange[]>
     if (side === null) continue;
     const from = at[side] - value.length;
     const last = marks[side].at(-1);
-    // A lone space between two changed words is marked with them.
     if (last && from - last.to <= 1) last.to = at[side];
     else marks[side].push({ from, to: at[side] });
   }
