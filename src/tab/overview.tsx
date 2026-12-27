@@ -6,14 +6,13 @@ import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
 import { formatFileCount, formatFileOf } from "./labels";
-import { RouteList, useOpenRoutes } from "./route-list";
+import { RouteList } from "./route-list";
 import type { ReadingBlock } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 export function Overview({ session }: { session: ReadingSession }) {
   const { plan } = session;
   const { guide, blocks, ungrouped, files } = plan;
-  const { openIds, toggle } = useOpenRoutes(ungrouped);
   const delta = countDelta(files);
   const hasBlocks = blocks.length > 0;
   return (
@@ -43,13 +42,7 @@ export function Overview({ session }: { session: ReadingSession }) {
             ))}
           </ul>
         ) : null}
-        <RouteList
-          routes={ungrouped}
-          session={session}
-          openIds={openIds}
-          onToggle={toggle}
-          className={hasBlocks ? "mt-4" : undefined}
-        />
+        <RouteList routes={ungrouped} session={session} className={hasBlocks ? "mt-4" : undefined} />
       </div>
     </Virtualizer>
   );

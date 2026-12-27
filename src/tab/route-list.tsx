@@ -19,23 +19,16 @@ const COMPACT_FLOW = `%%{init: ${JSON.stringify({
   themeVariables: { fontSize: "13px" },
 })}}%%`;
 
-export function useOpenRoutes(routes: readonly ReadingRoute[]) {
-  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
-    () => new Set(routes.length === 1 ? routes.map(({ id }) => id) : []),
-  );
-  const toggle = ({ id }: ReadingRoute) => setOpenIds((ids) => ids.symmetricDifference(new Set([id])));
-  return { openIds, toggle };
-}
-
 interface RouteListProps {
   routes: readonly ReadingRoute[];
   session: ReadingSession;
-  openIds: ReadonlySet<string>;
-  onToggle(route: ReadingRoute): void;
   className?: string;
 }
 
-export function RouteList({ routes, session, openIds, onToggle, className }: RouteListProps) {
+export function RouteList({ routes, session, className }: RouteListProps) {
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
+    () => new Set(routes.length === 1 ? routes.map(({ id }) => id) : []),
+  );
   if (routes.length === 0) return null;
   return (
     <ul aria-label="Маршруты" className={cn("mt-8 space-y-1.5", className)}>
@@ -46,7 +39,7 @@ export function RouteList({ routes, session, openIds, onToggle, className }: Rou
             number={route.id ? index + 1 : null}
             session={session}
             isOpen={openIds.has(route.id)}
-            onToggle={() => onToggle(route)}
+            onToggle={() => setOpenIds((ids) => ids.symmetricDifference(new Set([route.id])))}
           />
         </li>
       ))}
@@ -132,7 +125,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
               <h3 className="mb-2 text-[12px] leading-4 font-medium text-subtle-foreground">{FILE_GROUP_TITLES[id]}</h3>
               <ul className="space-y-2">
                 {items.map((file) => (
-                  <RouteFileItem key={file.file.path} route={route} item={file} session={session} />
+                  <RouteFileItem key={file.file.path} item={file} session={session} />
                 ))}
               </ul>
             </section>

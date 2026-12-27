@@ -4,7 +4,7 @@ import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
 import { formatFileOf } from "./labels";
-import { RouteList, useOpenRoutes } from "./route-list";
+import { RouteList } from "./route-list";
 import type { ReadingBlock } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
@@ -15,7 +15,6 @@ interface BlockPageProps {
 
 export function BlockPage({ block, session }: BlockPageProps) {
   const { plan, read, openBlock } = session;
-  const { openIds, toggle } = useOpenRoutes(block.routes);
   const progress = read.count(block.files);
   const delta = countDelta(block.files);
   return (
@@ -52,7 +51,7 @@ export function BlockPage({ block, session }: BlockPageProps) {
               <CodeText text={block.summary} />
             </p>
           ) : null}
-          <RouteList routes={block.routes} session={session} openIds={openIds} onToggle={toggle} />
+          <RouteList routes={block.routes} session={session} />
         </div>
       </Virtualizer>
     </div>

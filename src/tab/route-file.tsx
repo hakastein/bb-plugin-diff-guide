@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { countDelta, selectFileLines } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { FilePath, LineDelta } from "./components/file-info";
-import { FileNotes } from "./components/file-notes";
+import { NotesWithoutCode } from "./components/notes-without-code";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
 import { ViewButtons } from "./components/view-buttons";
 import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
@@ -14,17 +14,16 @@ import { LoadedDiff } from "./diff/loaded-diff";
 import { readRowLine } from "./diff/paint-rows";
 import { findFocus } from "./diff/route-focus";
 import { describeOrigin } from "./labels";
-import type { ReadingRoute, RouteFile } from "./state/reading-plan";
+import type { RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
 
 interface RouteFileItemProps {
-  route: ReadingRoute;
   item: RouteFile;
   session: ReadingSession;
 }
 
-export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
+export function RouteFileItem({ item, session }: RouteFileItemProps) {
   const { plan, read, setRead } = session;
   const { file, note, keyCode } = item;
   const box = useRef<HTMLDivElement>(null!);
@@ -84,38 +83,26 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
           {opened ? <ViewButtons {...session} {...style} /> : null}
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
-        {note ? (
-          <p
-            className={cn(
-              "max-w-[760px] pr-3 pb-2 pl-[28px] text-[13px] leading-5 text-muted-foreground",
-              opened && "pt-2",
-            )}
-          >
+        {note && !opened ? (
+          <p className="max-w-[760px] pr-3 pb-2 pl-[28px] text-[13px] leading-5 text-muted-foreground">
             <CodeText text={note} />
           </p>
         ) : null}
         {opened ? (
           <>
-            <FileNotes
-              routes={plan.routes.filter((other) => other !== route)}
-              file={file}
-              className="max-w-[760px] pr-3 pb-2 pl-[28px]"
-            />
-            <div className="border-t border-border">
-              <LoadedDiff session={session} file={file}>
-                {(diff) => (
-                  <InlineDiff
-                    session={session}
-                    route={route}
-                    file={file}
-                    diff={diff}
-                    diffStyle={style.diffStyle}
-                    focus={focus}
-                    anchor={opened.anchor}
-                  />
-                )}
-              </LoadedDiff>
-            </div>
+            <NotesWithoutCode routes={plan.routes} path={file.path} className="max-w-[760px] py-2 pr-3 pl-[28px]" />
+            <LoadedDiff session={session} file={file}>
+              {(diff) => (
+                <InlineDiff
+                  session={session}
+                  file={file}
+                  diff={diff}
+                  diffStyle={style.diffStyle}
+                  focus={focus}
+                  anchor={opened.anchor}
+                />
+              )}
+            </LoadedDiff>
           </>
         ) : keyCode ? (
           <div onClick={openFromCode} className="cursor-pointer border-t border-border">

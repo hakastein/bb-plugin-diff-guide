@@ -16,7 +16,7 @@
   user-select: none;
 }
 
-/* The row of a note has no code in the other column. */
+/* The viewer tints the rows of notes like unchanged code, also in the column without the note. */
 [data-line-annotation],
 [data-gutter-buffer="annotation"] {
   --diffs-annotation-bg: var(--diffs-bg);

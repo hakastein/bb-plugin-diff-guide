@@ -158,6 +158,16 @@ it("opens a guide that was stored before there were blocks", () => {
   });
 });
 
+it("drops the diagrams of the guides", () => {
+  const { connection: updated } = createDatabase(createOldDatabase("0009_guide_blocks"));
+
+  expect(
+    updated
+      .prepare("SELECT name FROM sqlite_schema WHERE name IN ('nodes', 'edges', 'block_nodes', 'block_edges')")
+      .all(),
+  ).toEqual([]);
+});
+
 it("finds guides by thread and lists the latest updated first", () => {
   const at = (minute: number) => new Date(NOW.getTime() + minute * 60_000);
   for (const [minute, id] of ["old", "new", "newest"].entries()) {

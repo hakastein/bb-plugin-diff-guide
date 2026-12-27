@@ -45,16 +45,30 @@ it("puts the note of a route above its longest code, its title above the rest an
   ]);
 });
 
-it("puts the note at the key code, however short it is", () => {
+it("puts the note at the key code, inside a longer edit too", () => {
   const routes = routesOf(file, {
-    a: { pieces: [lines(2, 2), lines(10, 19)], described: lines(2, 2) },
-    b: { pieces: [lines(40, 63)] },
+    a: { pieces: [lines(10, 19)], described: lines(15, 16) },
+    b: { pieces: [lines(2, 2), lines(40, 63)], described: lines(2, 2) },
   });
 
   expect(placeNotes(file, routes)).toEqual([
-    { side: "additions", lineNumber: 1, metadata: [note("a")] },
-    { side: "additions", lineNumber: 39, metadata: [note("b")] },
+    { side: "additions", lineNumber: 1, metadata: [note("b")] },
+    { side: "additions", lineNumber: 14, metadata: [note("a")] },
+    { side: "additions", lineNumber: 39, metadata: [note("b", null)] },
   ]);
+});
+
+it("leaves an edit of two lines without a title", () => {
+  const short = changedFile("a.ts", {
+    added: [
+      { from: 2, to: 3 },
+      { from: 40, to: 44 },
+      { from: 60, to: 64 },
+    ],
+  });
+  const routes = routesOf(short, { a: { pieces: [lines(2, 44)] }, b: { pieces: [lines(60, 64)] } });
+
+  expect(placeNotes(short, routes).map(({ lineNumber }) => lineNumber)).toEqual([39, 59]);
 });
 
 it("puts routes that share a line in one place", () => {
@@ -67,15 +81,6 @@ it("puts the note of the only route at its longest code and leaves the rest with
   const routes = routesOf(file, { a: { pieces: [wholeFile("a.ts")] } });
 
   expect(placeNotes(file, routes)).toEqual([{ side: "additions", lineNumber: 9, metadata: [note("a")] }]);
-});
-
-it("names the code of the open route without its text, and not at all in a file of its own", () => {
-  const shared = routesOf(file, { a: { pieces: [lines(2, 19)] }, b: { pieces: [lines(40, 63)] } });
-  expect(placeNotes(file, shared, shared[0]).map(({ metadata }) => metadata)).toEqual([[note("a", null)], [note("b")]]);
-
-  const [own, ...others] = routesOf(file, { a: { pieces: [wholeFile("a.ts")] } });
-  expect(others).toEqual([]);
-  expect(placeNotes(file, [own!], own)).toEqual([]);
 });
 
 it("stands above removed lines: on the old side when nothing replaces them", () => {
@@ -91,6 +96,22 @@ it("stands above removed lines: on the old side when nothing replaces them", () 
   expect(placeNotes(edited, routes)).toEqual([
     { side: "additions", lineNumber: 4, metadata: [note("a")] },
     { side: "deletions", lineNumber: 29, metadata: [note("b")] },
+  ]);
+});
+
+it("stands between removed lines of two routes", () => {
+  const edited = changedFile("a.ts", {
+    added: [{ from: 102, to: 104 }],
+    removed: [{ from: 100, to: 120, after: 99 }],
+  });
+  const routes = routesOf(edited, {
+    a: { pieces: [oldLines("a.ts", 100, 118)] },
+    b: { pieces: [oldLines("a.ts", 119, 120), lines(102, 104)] },
+  });
+
+  expect(placeNotes(edited, routes)).toEqual([
+    { side: "deletions", lineNumber: 99, metadata: [note("a")] },
+    { side: "deletions", lineNumber: 118, metadata: [note("b")] },
   ]);
 });
 

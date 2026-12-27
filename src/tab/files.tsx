@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { countDelta } from "../domain/route-files";
 import { FilePath, LineDelta } from "./components/file-info";
-import { FileNotes } from "./components/file-notes";
+import { NotesWithoutCode } from "./components/notes-without-code";
 import { Notice } from "./components/notice";
 import { ReadCheckbox } from "./components/progress";
 import { Split } from "./components/split";
@@ -71,7 +71,11 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
         <ViewButtons {...session} {...style} />
         <ReadCheckbox checked={isFileRead(read, item)} onChange={(checked) => setRead(item.parts, checked)} />
       </div>
-      <FileNotes routes={plan.routes} file={file} className="shrink-0 border-b border-border-seam px-4 py-2" />
+      <NotesWithoutCode
+        routes={plan.routes}
+        path={file.path}
+        className="shrink-0 border-b border-border-seam px-4 py-2"
+      />
       <LoadedDiff session={session} file={file}>
         {(diff) => <DiffView key={file.path} session={session} file={file} diff={diff} diffStyle={style.diffStyle} />}
       </LoadedDiff>

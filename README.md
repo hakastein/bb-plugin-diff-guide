@@ -57,7 +57,7 @@ A guide without blocks is one page: the overview and the routes. A route always 
 
 The files of a route are grouped into code, tests and documentation. The path decides: `tests/`, `spec/`, `*.test.ts` and `*Test.php` are tests, `docs/` and `*.md` are documentation.
 
-What the routes say about a file stands in the diff itself, above the code it is about: the key code of the route in this file or else its longest edit. Other edits of the same route carry only its title, and edits shorter than three lines carry none. The text of the open route stands at the top of the file.
+In an open file the text of every route stands in the diff, above the code it is about: the key code of the route in this file or else its longest edit. In a file shared by several routes, other edits of a route carry its title; edits shorter than three lines carry none.
 
 A guide with blocks starts with the overview and the cards of the blocks. A click on a card opens the page of that block: its summary and only its routes. The title of the guide at the top of the page leads back to the place you left.
 

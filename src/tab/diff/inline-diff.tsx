@@ -4,7 +4,6 @@ import { FileDiff, useVirtualizer } from "@pierre/diffs/react";
 import type { ChangedFile } from "../../domain/diff";
 import { parseChangedLine, type ChangedLine } from "../../domain/piece";
 import type { DiffStyle } from "../state/use-diff-style";
-import type { ReadingRoute } from "../state/reading-plan";
 import type { ReadingSession } from "../state/use-reading-session";
 import { AddToChat } from "./add-to-chat";
 import { renderCodeNotes } from "./code-notes";
@@ -19,7 +18,6 @@ export interface LineAnchor {
 
 interface InlineDiffProps {
   session: ReadingSession;
-  route: ReadingRoute;
   file: ChangedFile;
   diff: FileDiffMetadata;
   diffStyle: DiffStyle;
@@ -29,7 +27,7 @@ interface InlineDiffProps {
 
 const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 8 };
 
-export function InlineDiff({ session, route, file, diff, diffStyle, focus, anchor }: InlineDiffProps) {
+export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: InlineDiffProps) {
   const pane = useRef<HTMLDivElement>(null);
   const selected = useCodeSelection(pane);
   const { restore } = selected;
@@ -50,7 +48,7 @@ export function InlineDiff({ session, route, file, diff, diffStyle, focus, ancho
     [restore, page],
   );
   const { routes } = session.plan;
-  const notes = useMemo(() => placeNotes(file, routes, route), [file, routes, route]);
+  const notes = useMemo(() => placeNotes(file, routes), [file, routes]);
   const options = useDiffOptions({ session, focus, diffStyle, onRender });
   return (
     <div ref={pane} className="overflow-clip rounded-md bg-background">

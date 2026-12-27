@@ -112,6 +112,10 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
   };
 }
 
+export function listOwners(routes: readonly ReadingRoute[], path: string): { route: ReadingRoute; item: RouteFile }[] {
+  return routes.flatMap((route) => route.files.flatMap((item) => (item.file.path === path ? [{ route, item }] : [])));
+}
+
 function attachNotes(items: readonly OwnedFile[], notes: readonly FileNote[]): RouteFile[] {
   return items.map((item) => {
     const described = notes.find((note) => note.path === item.file.path);
