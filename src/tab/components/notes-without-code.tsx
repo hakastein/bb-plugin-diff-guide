@@ -1,6 +1,5 @@
-import { cn } from "@/lib/utils";
 import { listOwners, type ReadingRoute } from "../state/reading-plan";
-import { CodeText } from "./code-text";
+import { NoteList } from "./note-list";
 
 interface NotesWithoutCodeProps {
   routes: readonly ReadingRoute[];
@@ -9,20 +8,13 @@ interface NotesWithoutCodeProps {
 }
 
 export function NotesWithoutCode({ routes, path, className }: NotesWithoutCodeProps) {
-  const notes = listOwners(routes, path).filter(({ item }) => item.lines.length === 0 && item.note !== null);
-  if (notes.length === 0) return null;
-  return (
-    <ul className={cn("space-y-1 text-[13px] leading-5", className)}>
-      {notes.map(({ route, item }) => (
-        <li key={route.id}>
-          <span className="text-subtle-foreground">
-            <CodeText text={route.title} />:
-          </span>{" "}
-          <span className="text-foreground">
-            <CodeText text={item.note ?? ""} />
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
+  const owners = listOwners(routes, path);
+  const notes = owners
+    .filter(({ item }) => item.lines.length === 0 && item.note !== null)
+    .map(({ route, item }) => ({
+      route: route.id,
+      title: owners.length > 1 ? route.title : null,
+      text: item.note,
+    }));
+  return notes.length > 0 ? <NoteList notes={notes} className={className} /> : null;
 }

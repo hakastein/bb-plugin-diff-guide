@@ -10,7 +10,7 @@ interface ProgressBarProps {
 
 export function ProgressBar({ read, total, className }: ProgressBarProps) {
   return (
-    <span className={cn("block h-1 overflow-hidden rounded-full bg-accent", className)}>
+    <span className={cn("block h-1 overflow-hidden rounded-full bg-foreground/15", className)}>
       <span
         className="block h-full rounded-full bg-timeline-accent transition-[width]"
         style={{ width: `${total === 0 ? 0 : (read / total) * 100}%` }}
@@ -35,15 +35,13 @@ interface ReadCheckboxProps {
 
 export function ReadCheckbox({ checked, onChange, className }: ReadCheckboxProps) {
   return (
-    <label
-      className={cn(
-        "flex shrink-0 cursor-pointer items-center gap-1.5 px-2 text-[13px] leading-5 text-subtle-foreground select-none hover:text-foreground",
-        checked && "text-foreground",
-        className,
-      )}
-    >
-      <Checkbox checked={checked} onCheckedChange={(value) => onChange(value === true)} />
-      <span>Прочитано</span>
+    <label title="Прочитано" className={cn("flex shrink-0 cursor-pointer items-center px-1.5", className)}>
+      <Checkbox
+        aria-label="Прочитано"
+        className="size-3.5"
+        checked={checked}
+        onCheckedChange={(value) => onChange(value === true)}
+      />
     </label>
   );
 }

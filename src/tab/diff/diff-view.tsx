@@ -6,13 +6,13 @@ import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import { AddToChat } from "./add-to-chat";
 import { renderCodeNotes } from "./code-notes";
-import { placeNotes, type CodeNote } from "./place-notes";
+import { listNotedLines, placeNotes, type CodeNote } from "./place-notes";
 import { useCodeSelection } from "./use-code-selection";
-import { CODE_FONT, LINE_HEIGHT, useDiffOptions } from "./use-diff-options";
+import { CODE_FONT, METRICS, useDiffOptions } from "./use-diff-options";
 
 const LAYOUT = {
-  layout: { paddingTop: 8, paddingBottom: 96, gap: 0 },
-  itemMetrics: { lineHeight: LINE_HEIGHT },
+  layout: { paddingTop: 0, paddingBottom: 96, gap: 0 },
+  itemMetrics: METRICS,
 } as const;
 
 interface DiffViewProps {
@@ -31,7 +31,8 @@ export function DiffView({ session, file, diff, diffStyle }: DiffViewProps) {
     () => [{ id: file.path, type: "diff" as const, fileDiff: diff, annotations: placeNotes(file, routes) }],
     [file, diff, routes],
   );
-  const shared = useDiffOptions({ session, focus: null, diffStyle, onRender: selected.restore });
+  const noted = useMemo(() => listNotedLines(file, routes), [file, routes]);
+  const shared = useDiffOptions({ session, focus: null, noted, diffStyle, onRender: selected.restore });
   const options = useMemo(() => ({ ...LAYOUT, ...shared }), [shared]);
   return (
     <>

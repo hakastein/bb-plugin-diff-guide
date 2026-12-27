@@ -3,6 +3,7 @@ import { formatLineCount } from "../labels";
 
 export interface PaintOptions {
   focus: ReadonlySet<ChangedLine> | null;
+  noted: ReadonlySet<ChangedLine>;
   isWrapped: boolean;
 }
 
@@ -21,17 +22,22 @@ export function paintRows(root: ShadowRoot, options: PaintOptions): void {
   for (const separator of root.querySelectorAll("[data-unmodified-lines]")) translateSeparator(separator);
 }
 
-function paintCode(code: Element, { focus, isWrapped }: PaintOptions): void {
+function paintCode(code: Element, { focus, noted, isWrapped }: PaintOptions): void {
   setFlag(code, "data-focused", focus !== null);
   const gutter = code.querySelector("[data-gutter]")?.children ?? [];
   const rows = code.querySelector("[data-content]")?.children ?? [];
   for (const [index, row] of [...rows].entries()) {
     const line = readRowLine(row);
+    if (row.hasAttribute("data-line-annotation")) {
+      const hasNote = row.querySelector("slot") !== null;
+      for (const element of [row, gutter[index]]) if (element) setFlag(element, "data-noted", hasNote);
+    }
     if (line === null || !(row instanceof HTMLElement)) continue;
     const isFocused = focus !== null && (line.changed === null || focus.has(line.changed));
     for (const element of [row, gutter[index]]) {
       if (element === undefined) continue;
       setFlag(element, "data-focus", isFocused);
+      setFlag(element, "data-noted", line.changed !== null && noted.has(line.changed));
     }
     setFlag(row, "data-rewritten", isRewritten(row));
     setHangingIndent(row, isWrapped);

@@ -53,7 +53,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name. The color of a file's name says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
 
-A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups: code, tests and documentation. A click on the route opens the files: what was done in each one, with its key code below. A click on a file or its code opens all changes of that file in place; the page stays where it is, and a second click closes the file.
+A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups: code, tests and documentation. A click anywhere on a closed route opens its files: what was done in each one, with its key code below. A click on the title or the text of an open route closes it. Files work the same way: a click on a file or its code opens all changes of that file in place, the page stays where it is, and a click on the header closes the file.
 
 The files of a route are grouped into code, tests and documentation. The path decides: `tests/`, `spec/`, `*.test.ts` and `*Test.php` are tests, `docs/` and `*.md` are documentation.
 

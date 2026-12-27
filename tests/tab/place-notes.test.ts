@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ChangedFile } from "../../src/domain/diff";
 import type { PlacedPiece } from "../../src/domain/piece";
-import { placeNotes } from "../../src/tab/diff/place-notes";
+import { listNotedLines, placeNotes } from "../../src/tab/diff/place-notes";
 import { buildReadingPlan } from "../../src/tab/state/reading-plan";
 import { changedFile, createGuide, newLines, oldLines, wholeFile } from "../builders";
 
@@ -22,6 +22,7 @@ function routesOf(file: ChangedFile, drafts: Record<string, Draft>) {
 
 const lines = (from: number, to: number) => newLines("a.ts", from, to);
 const note = (route: string, text: string | null = `About ${route}`) => ({ route, title: route, text });
+const onlyNote = { route: "a", title: null, text: "About a" };
 
 const file = changedFile("a.ts", {
   added: [
@@ -80,7 +81,7 @@ it("puts routes that share a line in one place", () => {
 it("puts the note of the only route at its longest code and leaves the rest without a title", () => {
   const routes = routesOf(file, { a: { pieces: [wholeFile("a.ts")] } });
 
-  expect(placeNotes(file, routes)).toEqual([{ side: "additions", lineNumber: 9, metadata: [note("a")] }]);
+  expect(placeNotes(file, routes)).toEqual([{ side: "additions", lineNumber: 9, metadata: [onlyNote] }]);
 });
 
 it("stands above removed lines: on the old side when nothing replaces them", () => {
@@ -119,6 +120,15 @@ it("stands at the top of a deleted file", () => {
   const deleted = changedFile("a.ts", { kind: "deleted", newLines: 0, removed: [{ from: 1, to: 100, after: 0 }] });
 
   expect(placeNotes(deleted, routesOf(deleted, { a: { pieces: [wholeFile("a.ts")] } }))).toEqual([
-    { side: "deletions", lineNumber: 0, metadata: [note("a")] },
+    { side: "deletions", lineNumber: 0, metadata: [onlyNote] },
   ]);
+});
+
+it("marks the key lines of the notes", () => {
+  const routes = routesOf(file, {
+    a: { pieces: [lines(10, 19)], described: lines(15, 16) },
+    b: { pieces: [lines(40, 44)] },
+  });
+
+  expect([...listNotedLines(file, routes)]).toEqual(["+15", "+16"]);
 });

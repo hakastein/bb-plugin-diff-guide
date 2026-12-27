@@ -42,9 +42,7 @@ export function nameFiles(paths: readonly string[]): ReadonlyMap<string, string>
   );
 }
 
-export function describeOrigin({ kind, path, oldPath }: ChangedFile): string | null {
-  if (kind === "added") return "новый файл";
-  if (kind === "deleted") return "файл удалён";
+export function describeMove({ path, oldPath }: ChangedFile): string | null {
   if (oldPath === null) return null;
   return `перемещён из ${getFolder(oldPath) === getFolder(path) ? getFileName(oldPath) : oldPath}`;
 }

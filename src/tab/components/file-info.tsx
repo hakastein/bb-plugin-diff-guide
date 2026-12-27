@@ -1,22 +1,29 @@
-import { cn } from "@/lib/utils";
 import type { ChangedFile } from "../../domain/diff";
-import { FILE_COLORS, getFileName } from "../labels";
+import { FILE_COLORS, getFileName, getFolder } from "../labels";
 
 type NamedFile = Pick<ChangedFile, "path" | "kind">;
 
-export function FilePath({
-  file: { path, kind },
-  name = path,
-  className,
-}: {
+interface FileNameProps {
   file: NamedFile;
-  name?: string;
-  className?: string;
-}) {
+  name: string;
+}
+
+export function FileName({ file: { path, kind }, name }: FileNameProps) {
   return (
-    <span title={path} className={cn("min-w-0 font-mono break-all", className)}>
+    <span title={path} className="min-w-0 font-mono text-[12px] leading-5 wrap-anywhere">
       <span className="text-subtle-foreground">{name.slice(0, name.lastIndexOf("/") + 1)}</span>
       <span style={{ color: FILE_COLORS[kind] }}>{getFileName(path)}</span>
+    </span>
+  );
+}
+
+export function FileTitle({ file: { path, kind } }: { file: NamedFile }) {
+  return (
+    <span className="min-w-0 text-[13px] leading-5 wrap-anywhere">
+      <span className="mr-2 font-medium" style={{ color: FILE_COLORS[kind] }}>
+        {getFileName(path)}
+      </span>
+      <span className="text-[12px] text-subtle-foreground">{getFolder(path)}</span>
     </span>
   );
 }

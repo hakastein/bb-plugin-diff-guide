@@ -7,7 +7,8 @@ import { SHOWN_CONTEXT } from "./parse-file-patch";
 
 export interface CodeNote {
   route: string;
-  title: string;
+  /** Null when the whole file belongs to one route. */
+  title: string | null;
   /** Null for a title alone: the route has no note here, or it stands at other code of the route. */
   text: string | null;
 }
@@ -42,12 +43,24 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[]): 
     const isNamedAbove = above?.metadata.some((note) => note.route === route.id) ?? false;
     const needsTitle = owners.length > 1 && run.length >= TITLED_LINES && !isNamedAbove;
     if (text === null && !needsTitle) continue;
-    const note = { route: route.id, title: route.title, text };
+    const note = { route: route.id, title: owners.length > 1 ? route.title : null, text };
     const place = findLineAbove(rows, run);
     if (above?.side === place.side && above.lineNumber === place.lineNumber) above.metadata.push(note);
     else placed.push({ ...place, metadata: [note] });
   }
   return placed;
+}
+
+export function listNotedLines(file: ChangedFile, routes: readonly ReadingRoute[]): ReadonlySet<ChangedLine> {
+  return new Set(
+    listOwners(routes, file.path).flatMap(({ item: { note, keyCode } }) =>
+      note === null ? [] : listKeyLines(file, keyCode),
+    ),
+  );
+}
+
+function listKeyLines(file: ChangedFile, keyCode: RouteFile["keyCode"]): ChangedLine[] {
+  return keyCode ? listChangedLines(file, { file: file.path, lines: keyCode.lines }) : [];
 }
 
 function findRuns(rows: readonly Row[], { lines }: RouteFile): Run[] {
@@ -75,7 +88,7 @@ function splitByNote(
   { keyCode }: RouteFile,
   runs: Run[],
 ): { main?: Run | undefined; others: Run[] } {
-  const keyLines = new Set(keyCode ? listChangedLines(file, { file: file.path, lines: keyCode.lines }) : []);
+  const keyLines = new Set(listKeyLines(file, keyCode));
   for (const run of runs) {
     const at = run.findIndex(({ line }) => keyLines.has(line));
     const [key, ...after] = at < 0 ? [] : run.slice(at);

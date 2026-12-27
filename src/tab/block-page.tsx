@@ -25,7 +25,7 @@ export function BlockPage({ block, session }: BlockPageProps) {
       >
         <button
           onClick={() => openBlock(null)}
-          className="min-w-0 truncate text-subtle-foreground hover:text-foreground"
+          className="min-w-0 cursor-pointer truncate text-subtle-foreground hover:text-foreground"
         >
           {plan.guide.title}
         </button>

@@ -4,19 +4,23 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta, selectFileLines } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
-import { FilePath, LineDelta } from "./components/file-info";
+import { FileTitle, LineDelta } from "./components/file-info";
 import { NotesWithoutCode } from "./components/notes-without-code";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
+import { toggleArea } from "./components/toggle-area";
 import { ViewButtons } from "./components/view-buttons";
 import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { readRowLine } from "./diff/paint-rows";
 import { findFocus } from "./diff/route-focus";
-import { describeOrigin } from "./labels";
+import { describeMove } from "./labels";
 import type { RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
+
+const SURFACE =
+  "bg-(--file-surface) [--file-surface:var(--background)] has-[[data-toggle=file]:hover]:[--file-surface:color-mix(in_oklab,var(--secondary)_45%,var(--background))]";
 
 interface RouteFileItemProps {
   item: RouteFile;
@@ -33,13 +37,14 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const shown = opened ? whole : item;
   const delta = countDelta([shown]);
-  const origin = describeOrigin(item.file);
+  const move = describeMove(file);
   const isRead = read.isRead(item);
 
   const close = () => {
     flushSync(() => setOpened(null));
     box.current.scrollIntoView({ block: "nearest" });
   };
+  const toggle = () => (opened ? close() : setOpened({ anchor: null }));
   const toggleRead = (checked: boolean) => {
     setRead([item], checked);
     if (checked && opened !== null) close();
@@ -55,43 +60,48 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   };
   return (
     <li>
-      <div ref={box} className="scroll-mt-(--route-header) rounded-md border border-border bg-background">
+      <div ref={box} className={cn("group/file scroll-mt-(--route-header) overflow-clip rounded-md", SURFACE)}>
         <div
+          {...toggleArea("file", toggle)}
           className={cn(
-            "flex items-center gap-1 rounded-md bg-sidebar pr-1",
-            (note || opened) && "rounded-b-none border-b border-border",
+            "flex cursor-pointer items-center bg-(--file-surface) pr-2",
             opened && "sticky top-(--route-header) z-10",
           )}
         >
           <button
             aria-expanded={opened !== null}
-            onClick={() => (opened ? close() : setOpened({ anchor: null }))}
-            className="flex min-w-0 flex-1 items-start gap-1.5 rounded-md px-2 py-1.5 text-left hover:bg-accent"
+            onClick={toggle}
+            className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-md px-2 py-[5px] text-left focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
           >
             <Icon
               name="ChevronRight"
-              className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", opened && "rotate-90")}
+              className={cn(
+                "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=file]:hover]/file:text-foreground",
+                opened && "rotate-90",
+              )}
             />
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-              <FilePath file={file} className="text-[13px] leading-5" />
-              <LineDelta {...delta} />
-              {origin ? (
-                <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
+              <FileTitle file={file} />
+              {move ? (
+                <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{move}</span>
               ) : null}
               {read.isEdited(item) ? <EditedLabel /> : null}
             </span>
+            <LineDelta {...delta} />
           </button>
           {opened ? <ViewButtons {...session} {...style} /> : null}
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
         {note && !opened ? (
-          <p className="max-w-[760px] px-2 py-1.5 text-[13px] leading-5 text-foreground">
-            <CodeText text={note} />
-          </p>
+          <div {...toggleArea("file", toggle)} className="cursor-pointer py-2 pr-4 pl-[30px]">
+            <p className="max-w-[760px] text-[13px] leading-5 text-foreground">
+              <CodeText text={note} />
+            </p>
+          </div>
         ) : null}
         {opened ? (
           <>
-            <NotesWithoutCode routes={plan.routes} path={file.path} className="max-w-[760px] px-2 py-1.5" />
+            <NotesWithoutCode routes={plan.routes} path={file.path} className="px-2 py-2" />
             <LoadedDiff session={session} file={file}>
               {(diff) => (
                 <InlineDiff
@@ -106,7 +116,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
             </LoadedDiff>
           </>
         ) : keyCode ? (
-          <div onClick={openFromCode} className="cursor-pointer border-t border-border">
+          <div data-toggle="file" onClick={openFromCode} className="cursor-pointer">
             <KeyCode session={session} piece={keyCode} />
           </div>
         ) : null}

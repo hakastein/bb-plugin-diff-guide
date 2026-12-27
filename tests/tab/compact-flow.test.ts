@@ -1,0 +1,9 @@
+import { expect, it } from "vitest";
+import { compactFlow } from "../../src/tab/state/compact-flow";
+
+it.each([
+  ['a{"Has {id}?"} -->|yes| b["x{y}"]', 'a{{"Has {id}?"}} -->|yes| b["x{y}"]'],
+  ["a{ready} --> b{{done}}", "a{{ready}} --> b{{done}}"],
+])("draws the conditions of %s as hexagons", (nodes, compact) => {
+  expect(compactFlow(`flowchart TD\n${nodes}`)).toContain(`\nflowchart TD\n${compact}`);
+});

@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { countDelta } from "../domain/route-files";
-import { FilePath, LineDelta } from "./components/file-info";
+import { FileTitle, LineDelta } from "./components/file-info";
 import { NotesWithoutCode } from "./components/notes-without-code";
 import { Notice } from "./components/notice";
 import { ReadCheckbox } from "./components/progress";
@@ -64,9 +64,11 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
   const delta = countDelta([item]);
   return (
     <div ref={pane} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-12 shrink-0 items-center gap-3 border-b border-border-seam px-4 py-1.5">
+      <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-border-seam bg-surface-recessed-solid pr-2 pl-3 py-0.5">
         {listButton}
-        <FilePath file={file} className="flex-1 text-[13px] leading-5" />
+        <span className="min-w-0 flex-1">
+          <FileTitle file={file} />
+        </span>
         <LineDelta {...delta} />
         <ViewButtons {...session} {...style} />
         <ReadCheckbox checked={isFileRead(read, item)} onChange={(checked) => setRead(item.parts, checked)} />

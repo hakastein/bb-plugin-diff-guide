@@ -7,9 +7,9 @@ import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import { AddToChat } from "./add-to-chat";
 import { renderCodeNotes } from "./code-notes";
-import { placeNotes, type CodeNote } from "./place-notes";
+import { listNotedLines, placeNotes, type CodeNote } from "./place-notes";
 import { useCodeSelection } from "./use-code-selection";
-import { CODE_FONT, LINE_HEIGHT, useDiffOptions } from "./use-diff-options";
+import { CODE_FONT, METRICS, useDiffOptions } from "./use-diff-options";
 
 export interface LineAnchor {
   line: ChangedLine;
@@ -24,8 +24,6 @@ interface InlineDiffProps {
   focus: ReadonlySet<ChangedLine> | null;
   anchor: LineAnchor | null;
 }
-
-const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 8 };
 
 export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: InlineDiffProps) {
   const pane = useRef<HTMLDivElement>(null);
@@ -49,9 +47,10 @@ export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: In
   );
   const { routes } = session.plan;
   const notes = useMemo(() => placeNotes(file, routes), [file, routes]);
-  const options = useDiffOptions({ session, focus, diffStyle, onRender });
+  const noted = useMemo(() => listNotedLines(file, routes), [file, routes]);
+  const options = useDiffOptions({ session, focus, noted, diffStyle, onRender });
   return (
-    <div ref={pane} className="overflow-clip rounded-md bg-background">
+    <div ref={pane} className="overflow-clip bg-background">
       <FileDiff<CodeNote[]>
         fileDiff={diff}
         options={options}

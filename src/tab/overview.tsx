@@ -63,7 +63,7 @@ function BlockCard({ block, number, session }: BlockCardProps) {
   return (
     <button
       onClick={() => openBlock(block.id)}
-      className="flex w-full items-start gap-2 rounded-lg bg-sidebar px-3 py-3 text-left hover:bg-accent"
+      className="flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]"
     >
       <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
       <span className="min-w-0 flex-1">
