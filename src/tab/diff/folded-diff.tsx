@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
+import type { ChangedLine } from "../../domain/piece";
 import type { RowAnchor } from "../diff-viewer/use-window";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
-import { listChangedRows, listOpenedRows, toDiffItems } from "./diff-items";
+import { listChangedRows, listOpenedRows, listRouteRows, toDiffItems } from "./diff-items";
 import { DiffPane } from "./diff-pane";
 import type { FileDiff } from "./file-diff";
 
@@ -10,14 +11,19 @@ interface FoldedDiffProps {
   session: ReadingSession;
   diff: FileDiff;
   layout: DiffStyle;
+  /** The changed lines of the open route; without them the changes of all routes are shown. */
+  routeLines?: readonly ChangedLine[];
   anchor?: RowAnchor | null;
 }
 
-/** The changes of a file; a click opens the lines folded between them. */
-export function FoldedDiff({ session, diff, layout, anchor }: FoldedDiffProps) {
+/** The changes of a file or of one route in it; a click opens the lines folded around them. */
+export function FoldedDiff({ session, diff, layout, routeLines, anchor }: FoldedDiffProps) {
   const { rows } = diff;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
-  const shown = useMemo(() => listChangedRows(rows), [rows]);
+  const shown = useMemo(
+    () => (routeLines ? listRouteRows(rows, routeLines) : listChangedRows(rows)),
+    [rows, routeLines],
+  );
   const items = useMemo(() => toDiffItems(rows, shown.union(opened)), [rows, shown, opened]);
   return (
     <DiffPane
@@ -26,7 +32,7 @@ export function FoldedDiff({ session, diff, layout, anchor }: FoldedDiffProps) {
       layout={layout}
       isWrapped={session.isWrapped}
       anchor={anchor}
-      onOpenFold={(fold, part) => setOpened((known) => known.union(new Set(listOpenedRows(fold, part))))}
+      onOpenFold={(fold, part) => setOpened((known) => known.union(new Set(listOpenedRows(rows, fold, part))))}
     />
   );
 }

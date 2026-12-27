@@ -55,9 +55,11 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name.
 
-A guide without blocks is one page: the overview, the diagram and the routes. A route shows its title and files; a click on it, or on its node in the diagram, opens its text and flowchart, then what was done in each file, with the file and its key code below. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file.
+A guide without blocks is one page: the overview, the diagram and the routes. A route shows its title and files; a click on it, or on its node in the diagram, opens its text and flowchart, then what was done in each file, with the file and its key code below. A click on a file or its code opens the diff of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file.
 
 A guide with blocks starts with the overview, the diagram of the blocks and their cards. A click on a card or on a node of the diagram opens the page of that block: its summary, its diagram and only its routes. The title of the guide at the top of the page leads back to the place you left.
+
+When only a part of the changes in a file belongs to the open route, the tab folds the rest, the same way it folds long unchanged code. A separator such as **27 строк других маршрутов** stands in their place and says how many added and removed lines of other routes it hides. A click on the separator opens these lines, and closing the file folds them again. **Файлы** shows the changes of all routes.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 

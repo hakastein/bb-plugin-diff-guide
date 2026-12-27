@@ -1,10 +1,9 @@
 import { Icon } from "@/components/ui/icon";
 import { OPEN_STEP, type Fold, type FoldPart } from "../diff/diff-items";
-import { formatLineCount } from "../labels";
+import { describeFold, formatLineCount } from "../labels";
 
 interface FoldRowProps {
   fold: Fold;
-  label: string;
   isFirst: boolean;
   isLast: boolean;
   onOpen(part: FoldPart): void;
@@ -12,8 +11,8 @@ interface FoldRowProps {
 
 const BUTTON = "flex h-8 items-center bg-(--fold-background) hover:text-foreground";
 
-export function FoldRow({ fold, label, isFirst, isLast, onOpen }: FoldRowProps) {
-  const isLong = fold.last - fold.first >= OPEN_STEP;
+export function FoldRow({ fold, isFirst, isLast, onOpen }: FoldRowProps) {
+  const isLong = fold.changedLines === 0 && fold.last - fold.first >= OPEN_STEP;
   const labelPart = !isLong ? "all" : isFirst ? "end" : isLast ? "start" : "both";
   const step = formatLineCount(OPEN_STEP);
   return (
@@ -28,9 +27,10 @@ export function FoldRow({ fold, label, isFirst, isLast, onOpen }: FoldRowProps) 
         type="button"
         title={isLong ? "Shift+клик — показать все строки" : undefined}
         onClick={(event) => onOpen(event.shiftKey ? "all" : labelPart)}
-        className={`${BUTTON} min-w-0 flex-1 px-3 text-left hover:underline`}
+        className={`${BUTTON} min-w-0 flex-1 gap-2 px-2 text-left hover:underline`}
       >
-        <span className="truncate">{label}</span>
+        {isLong ? null : <Icon name="ArrowUpDown" className="size-3.5 shrink-0" />}
+        <span className="truncate">{describeFold(fold)}</span>
       </button>
     </div>
   );

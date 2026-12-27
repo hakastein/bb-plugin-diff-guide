@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { nameFiles } from "../../src/tab/labels";
+import { describeFold, nameFiles } from "../../src/tab/labels";
 
 it("names files with as many folders as it takes to tell them apart", () => {
   const paths = [
@@ -18,4 +18,13 @@ it("names files with as many folders as it takes to tell them apart", () => {
     "lib/a/index.ts",
     "server.ts",
   ]);
+});
+
+it.each([
+  [{ first: 4, last: 30, changedLines: 1 }, "1 строка других маршрутов"],
+  [{ first: 4, last: 30, changedLines: 2 }, "2 строки других маршрутов"],
+  [{ first: 4, last: 30, changedLines: 5 }, "5 строк других маршрутов"],
+  [{ first: 4, last: 30, changedLines: 0 }, "27 строк без изменений"],
+])("says how many lines a fold hides: %o", (fold, label) => {
+  expect(describeFold(fold)).toBe(label);
 });

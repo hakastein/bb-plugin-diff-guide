@@ -91,7 +91,13 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
             <LoadedDiff session={session} file={file}>
               {(diff) => (
                 <div className="overflow-clip rounded-md bg-background py-2">
-                  <FoldedDiff session={session} diff={diff} layout={style.diffStyle} anchor={opened.anchor} />
+                  <FoldedDiff
+                    session={session}
+                    diff={diff}
+                    layout={style.diffStyle}
+                    routeLines={item.lines}
+                    anchor={opened.anchor}
+                  />
                 </div>
               )}
             </LoadedDiff>

@@ -1,5 +1,6 @@
 import { experimental_PluginRpcCallError as RpcCallError } from "@get-bb/plugin-sdk/app";
 import type { ChangedFile } from "../domain/diff";
+import type { Fold } from "./diff/diff-items";
 import type { GuideChanges } from "./state/guide-changes";
 
 export function pluralize(count: number, one: string, few: string, many: string): string {
@@ -11,6 +12,12 @@ export const formatFileCount = (count: number) => pluralize(count, "файл", "
 export const formatFileOf = (read: number, total: number) =>
   `${read} из ${pluralize(total, "файла", "файлов", "файлов")}`;
 export const formatLineCount = (count: number) => pluralize(count, "строка", "строки", "строк");
+
+export function describeFold({ first, last, changedLines }: Fold): string {
+  return changedLines > 0
+    ? `${formatLineCount(changedLines)} других маршрутов`
+    : `${formatLineCount(last - first + 1)} без изменений`;
+}
 
 export function getFileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);

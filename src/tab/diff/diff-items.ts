@@ -1,10 +1,11 @@
 import { listLines, type LineRange } from "../../domain/line-range";
-import { touches, type Side } from "../../domain/piece";
-import type { Row } from "./diff-rows";
+import { touches, type ChangedLine, type Side } from "../../domain/piece";
+import { getChangedLine, type Row } from "./diff-rows";
 
 export interface Fold {
   first: number;
   last: number;
+  changedLines: number;
 }
 
 /** What a diff shows from top to bottom: a run of its rows or a fold. Rows are named by their place in the diff. */
@@ -17,7 +18,16 @@ const SHOWN_CONTEXT = 3;
 export const OPEN_STEP = 100;
 
 export function listChangedRows(rows: readonly Row[]): ReadonlySet<number> {
-  return addContext(rows, ({ sign }) => sign !== " ");
+  return addContext(rows, (index) => isChanged(rows, index));
+}
+
+export function listRouteRows(rows: readonly Row[], lines: readonly ChangedLine[]): ReadonlySet<number> {
+  const own = new Set(lines);
+  if (own.size === 0) return listChangedRows(rows);
+  return addContext(rows, (index) => {
+    const line = getChangedLine(rows[index]!);
+    return line !== null && own.has(line);
+  });
 }
 
 /** Nothing but the given lines, with the removed lines that new ones bring along. */
@@ -32,19 +42,24 @@ export function listPieceItems(rows: readonly Row[], lines: LineRange & { side: 
   );
 }
 
-export function listOpenedRows({ first, last }: Fold, part: FoldPart): number[] {
+export function listOpenedRows(rows: readonly Row[], { first, last, changedLines }: Fold, part: FoldPart): number[] {
+  if (changedLines > 0) {
+    const opened = addContext(rows, (index) => index >= first && index <= last && isChanged(rows, index));
+    return [...opened].filter((index) => index >= first && index <= last);
+  }
   if (part === "all") return listLines({ from: first, to: last });
   const start = part === "end" ? [] : listLines({ from: first, to: Math.min(last, first + OPEN_STEP - 1) });
   const end = part === "start" ? [] : listLines({ from: Math.max(first, last - OPEN_STEP + 1), to: last });
   return [...start, ...end];
 }
 
-/** Folds everything but `shown`. A separator is as high as a row, so a single row is never folded. */
+/** Folds everything but `shown`. A separator is as high as a row, so a single unchanged row is never folded. */
 export function toDiffItems(rows: readonly Row[], shown: ReadonlySet<number>): DiffItem[] {
   const items: DiffItem[] = [];
   for (const { isShown, from, to } of listRuns(rows, (index) => shown.has(index))) {
     const last = items.at(-1);
-    if (!isShown && to > from) items.push({ fold: { first: from, last: to } });
+    const changedLines = isShown ? 0 : listLines({ from, to }).filter((index) => isChanged(rows, index)).length;
+    if (!isShown && (to > from || changedLines > 0)) items.push({ fold: { first: from, last: to, changedLines } });
     else if (last && "rows" in last) last.rows.to = to;
     else items.push({ rows: { from, to } });
   }
@@ -62,14 +77,18 @@ function listRuns(rows: readonly Row[], isShownAt: (index: number) => boolean): 
   return runs;
 }
 
-function addContext(rows: readonly Row[], isPicked: (row: Row) => boolean): Set<number> {
+function isChanged(rows: readonly Row[], index: number): boolean {
+  return rows[index]?.sign !== " ";
+}
+
+function addContext(rows: readonly Row[], isPicked: (index: number) => boolean): Set<number> {
   const shown = new Set<number>();
-  for (const [index, row] of rows.entries()) {
-    if (!isPicked(row)) continue;
+  for (const index of rows.keys()) {
+    if (!isPicked(index)) continue;
     const from = Math.max(0, index - SHOWN_CONTEXT);
     const to = Math.min(rows.length - 1, index + SHOWN_CONTEXT);
     for (const near of listLines({ from, to })) {
-      if (near === index || rows[near]?.sign === " ") shown.add(near);
+      if (near === index || !isChanged(rows, near)) shown.add(near);
     }
   }
   return shown;

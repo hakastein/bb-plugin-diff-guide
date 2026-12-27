@@ -8,7 +8,6 @@ import { readRow } from "../diff/diff-rows";
 import type { FileDiff } from "../diff/file-diff";
 import type { LineColors } from "../highlight/line-colors";
 import { useCodePalette } from "../highlight/use-code-palette";
-import { formatLineCount } from "../labels";
 import type { DiffStyle } from "../state/use-diff-style";
 import "./diff-viewer.css";
 import { FoldRow } from "./fold-row";
@@ -99,7 +98,6 @@ function Viewer({ scroller, ...props }: DiffViewerProps & { scroller: HTMLElemen
       <Decoration key={segment.key}>
         <FoldRow
           fold={fold}
-          label={`${formatLineCount(fold.last - fold.first + 1)} без изменений`}
           isFirst={fold.first === 0}
           isLast={fold.last === rows.length - 1}
           onOpen={(opened) => props.onOpenFold?.(fold, opened)}
