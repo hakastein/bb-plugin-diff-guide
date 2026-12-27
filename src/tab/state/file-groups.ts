@@ -30,26 +30,39 @@ export function groupFiles<T extends { file: { path: string } }>(items: readonly
 }
 
 export interface Folder<T> {
-  /** Ends with a slash; empty for the root of the repository. */
-  path: string;
+  /** Ends with a slash; holds several folders when nothing but the last one is in them. Empty for the root. */
+  name: string;
   items: T[];
+  folders: Folder<T>[];
 }
 
-const JOINED_DEPTH = 2;
-
-export function groupByFolder<T extends { file: { path: string } }>(items: readonly T[]): Folder<T>[] {
-  const own = new Set(items.map(({ file }) => getFolder(file.path)));
-  const findHome = ({ file }: T) => {
-    const parts = getFolder(file.path).split("/").slice(0, -1);
-    for (let depth = Math.max(1, parts.length - JOINED_DEPTH); depth < parts.length; depth++) {
-      const folder = `${parts.slice(0, depth).join("/")}/`;
-      if (own.has(folder)) return folder;
-    }
-    return getFolder(file.path);
-  };
-  return [...Map.groupBy(items, findHome)].map(([path, own]) => ({ path, items: own }));
+export function buildFolders<T extends { file: { path: string } }>(items: readonly T[]): Folder<T>[] {
+  const root = buildFolder(
+    "",
+    items.map((item) => ({ item, folders: item.file.path.split("/").slice(0, -1) })),
+  );
+  if (root.name !== "") return [root];
+  return root.items.length > 0 ? [{ ...root, folders: [] }, ...root.folders] : root.folders;
 }
 
-function getFolder(path: string): string {
-  return path.slice(0, path.lastIndexOf("/") + 1);
+interface Entry<T> {
+  item: T;
+  folders: string[];
+}
+
+function buildFolder<T>(name: string, entries: readonly Entry<T>[]): Folder<T> {
+  const items = entries.filter(({ folders }) => folders.length === 0).map(({ item }) => item);
+  const nested = Map.groupBy(
+    entries.filter(({ folders }) => folders.length > 0),
+    ({ folders }) => folders[0],
+  );
+  const folders = [...nested].map(([child, own]) =>
+    buildFolder(
+      `${child}/`,
+      own.map(({ item, folders: [, ...rest] }) => ({ item, folders: rest })),
+    ),
+  );
+  const [only] = folders;
+  if (items.length === 0 && folders.length === 1 && only) return { ...only, name: name + only.name };
+  return { name, items, folders };
 }

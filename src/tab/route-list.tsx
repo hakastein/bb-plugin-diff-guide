@@ -6,11 +6,11 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
-import { FileRow, LineDelta } from "./components/file-info";
+import { FolderLines, LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
 import { FILE_GROUP_TITLES, formatFileOf } from "./labels";
 import { RouteFileItem } from "./route-file";
-import { groupFiles, type FileGroupId } from "./state/file-groups";
+import { buildFolders, groupFiles, type FileGroupId } from "./state/file-groups";
 import type { ReadingRoute } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
@@ -141,7 +141,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           {groups.map(({ id, items }) => (
             <span key={id} className="block">
               <GroupTitle id={id} count={items.length} />
-              <FileRow items={items} />
+              <FolderLines folders={buildFolders(items)} />
             </span>
           ))}
         </button>
@@ -150,10 +150,14 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   );
 }
 
+const GROUP_ICONS: Record<FileGroupId, string> = { code: "Code", tests: "Beaker", docs: "FileText" };
+
 function GroupTitle({ id, count }: { id: FileGroupId; count: number }) {
   return (
-    <span className="block text-[13px] leading-5 font-medium text-foreground">
-      {FILE_GROUP_TITLES[id]} <span className="font-normal text-subtle-foreground">({count})</span>
+    <span className="flex items-center gap-1.5 text-[11px] leading-4 font-medium text-subtle-foreground">
+      <Icon name={GROUP_ICONS[id]} aria-hidden className="size-3 shrink-0" />
+      {FILE_GROUP_TITLES[id]}
+      <span className="font-normal tabular-nums">{count}</span>
     </span>
   );
 }

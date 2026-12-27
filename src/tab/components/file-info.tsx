@@ -1,8 +1,7 @@
-import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import type { ChangedFile } from "../../domain/diff";
 import { FILE_COLORS, getFileName } from "../labels";
-import { groupByFolder } from "../state/file-groups";
+import type { Folder } from "../state/file-groups";
 
 type NamedFile = Pick<ChangedFile, "path" | "kind">;
 
@@ -19,23 +18,24 @@ export function FilePath({ file, className }: { file: NamedFile; className?: str
   );
 }
 
-export function FileRow({ items }: { items: readonly { file: NamedFile }[] }) {
-  return (
-    <span className="flex flex-wrap gap-x-5 font-mono text-[12px] leading-5">
-      {groupByFolder(items).map((folder) => (
-        <span key={folder.path} className="min-w-0 pl-6 -indent-6 break-words text-subtle-foreground">
-          {folder.path}
-          {folder.items.map(({ file }, index) => (
-            <Fragment key={file.path}>
-              {index > 0 ? ", " : folder.items.length > 1 ? " " : null}
-              {file.path.slice(folder.path.length, file.path.lastIndexOf("/") + 1)}
-              <FileName file={file} />
-            </Fragment>
-          ))}
+export function FolderLines({ folders }: { folders: readonly Folder<{ file: NamedFile }>[] }) {
+  return folders.map(({ name, items, folders: nested }) => (
+    <span key={name} className="block font-mono text-[12px] leading-5">
+      <span className="block pl-6 -indent-6 break-words text-subtle-foreground">
+        {name}
+        {items.map(({ file }) => (
+          <span key={file.path} className="mr-1 ml-2 inline-block max-w-full indent-0 break-all">
+            <FileName file={file} />
+          </span>
+        ))}
+      </span>
+      {nested.length > 0 ? (
+        <span className="ml-1 block border-l border-border pl-3">
+          <FolderLines folders={nested} />
         </span>
-      ))}
+      ) : null}
     </span>
-  );
+  ));
 }
 
 /** Numbers of added and removed lines. */
