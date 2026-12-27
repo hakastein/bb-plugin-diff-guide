@@ -6,11 +6,11 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
-import { FolderLines, LineDelta } from "./components/file-info";
+import { FilePath, LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { FILE_GROUP_TITLES, formatFileOf } from "./labels";
+import { FILE_GROUP_TITLES, formatFileOf, nameFiles } from "./labels";
 import { RouteFileItem } from "./route-file";
-import { buildFolders, groupFiles, type FileGroupId } from "./state/file-groups";
+import { groupFiles, type FileGroupId } from "./state/file-groups";
 import type { ReadingRoute } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
@@ -62,6 +62,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = route.files.some((item) => read.isEdited(item));
   const groups = useMemo(() => groupFiles(route.files), [route.files]);
+  const names = useMemo(() => nameFiles(route.files.map(({ file }) => file.path)), [route.files]);
   const card = useRef<HTMLElement>(null!);
   const header = useRef<HTMLDivElement>(null!);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -141,7 +142,11 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           {groups.map(({ id, items }) => (
             <span key={id} className="block">
               <GroupTitle id={id} count={items.length} />
-              <FolderLines folders={buildFolders(items)} />
+              <span className="mt-0.5 flex flex-wrap gap-x-3">
+                {items.map(({ file }) => (
+                  <FilePath key={file.path} file={file} name={names.get(file.path)} className="text-[12px] leading-5" />
+                ))}
+              </span>
             </span>
           ))}
         </button>
