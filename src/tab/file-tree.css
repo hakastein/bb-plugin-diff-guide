@@ -3,8 +3,8 @@
 [data-item-git-status] > [data-item-section="content"] {
   color: inherit;
 }
-[data-item-contains-git-change="true"] > [data-item-section="git"] {
-  visibility: hidden;
+[data-item-section="git"] {
+  display: none;
 }
 [data-read]:not([data-item-selected="true"]) > [data-item-section="content"] {
   color: var(--trees-fg-muted);
@@ -13,6 +13,9 @@
   flex: 1 0 auto;
   font-weight: var(--trees-font-weight-regular);
   font-variant-numeric: tabular-nums;
+}
+[data-item-section="decoration"] > span {
+  gap: 6px;
 }
 [data-item-focused="true"]:not(:focus-visible, [data-item-search-match="true"])::before {
   outline: none;
