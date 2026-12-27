@@ -7,8 +7,8 @@ import type { DiffStyle } from "../state/use-diff-style";
 /** The rows in the old and the new cell of a screen line; an unchanged row is in both. */
 export type ScreenLine = Record<Side, number | null>;
 
-/** A part of the diff that is drawn or left out as a whole. The key names its rows, so its height outlives a fold opened elsewhere. */
-export type Segment = { key: string } & ({ lines: readonly ScreenLine[] } | { fold: Fold });
+/** A part of the diff that is drawn or left out as a whole. `key` names its rows so its height outlives a fold opened elsewhere; `startKey` keeps the layout and first row when a fold extends the segment's end. */
+export type Segment = { key: string } & ({ startKey: string; lines: readonly ScreenLine[] } | { fold: Fold });
 
 interface ScreenLayout {
   segments: Segment[];
@@ -69,7 +69,10 @@ function cutLines(lines: readonly ScreenLine[], style: DiffStyle): Segment[] {
   let run: ScreenLine[] = [];
   const flush = () => {
     const [first, last] = [run[0], run.at(-1)];
-    if (first && last) segments.push({ key: `${style} ${place(first)}-${last.new ?? last.old}`, lines: run });
+    if (first && last) {
+      const startKey = `${style} ${place(first)}`;
+      segments.push({ key: `${startKey}-${last.new ?? last.old}`, startKey, lines: run });
+    }
     run = [];
   };
   for (const line of lines) {
