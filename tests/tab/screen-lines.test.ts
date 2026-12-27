@@ -58,9 +58,25 @@ const listEntries = (entries: readonly Entry[]) =>
   });
 
 it.each([
-  ["split", [[0, 0], { row: 4, cells: { old: [], new: [note("a")] } }, [1, 4], [2, null], [3, null], [5, 5], [null, 6]]],
-  ["unified", [[0, 0], [1, null], [2, null], [3, null], { row: 4, cells: { old: [], new: [note("a")] } }, [null, 4], [5, 5], [null, 6]]],
-] as const)("puts a note above the line that shows its row (%s)", (style, expected) => { // prettier-ignore
+  [
+    "split",
+    [[0, 0], { row: 4, cells: { old: [], new: [note("a")] } }, [1, 4], [2, null], [3, null], [5, 5], [null, 6]],
+  ],
+  [
+    "unified",
+    [
+      [0, 0],
+      [1, null],
+      [2, null],
+      [3, null],
+      { row: 4, cells: { old: [], new: [note("a")] } },
+      [null, 4],
+      [5, 5],
+      [null, 6],
+    ],
+  ],
+] as const)("puts a note above the line that shows its row (%s)", (style, expected) => {
+  // prettier-ignore
   expect(listEntries(layOutLines(rows, whole, style, [placedAt(4, note("a"))]).entries)).toEqual(expected);
 });
 
@@ -99,14 +115,18 @@ it("puts the notes of folded lines above the separator, one per route, and at th
   ]);
   expect(listBelowOwn(opened)).toEqual([
     "fold 4-5",
-    [6, 6], [7, 7], [8, 8], // prettier-ignore
+    [6, 6],
+    [7, 7],
+    [8, 8], // prettier-ignore
     { row: 9, cells: { old: [], new: [note("b", null)] } },
     [null, 9],
     { row: 10, cells: { old: [], new: [note("b"), note("c", null)] } },
     [null, 10],
     { row: 11, cells: { old: [], new: [note("b", null)] } },
     [null, 11],
-    [12, 12], [13, 13], [14, 14], // prettier-ignore
+    [12, 12],
+    [13, 13],
+    [14, 14], // prettier-ignore
   ]);
 });
 
