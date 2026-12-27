@@ -2,12 +2,13 @@ import { listLines, type LineRange } from "../../domain/line-range";
 import type { Side } from "../../domain/piece";
 import type { DiffItem, Fold } from "../diff/diff-items";
 import type { Row } from "../diff/diff-rows";
-import type { CodeNote, PlacedNotes } from "../diff/place-notes";
+import { joinNotes, type CodeNote, type PlacedNotes } from "../diff/place-notes";
 import type { DiffStyle } from "../state/use-diff-style";
 
 /** The rows in the old and the new cell of a screen line; an unchanged row is in both. */
 export type ScreenLine = Record<Side, number | null>;
 
+/** Notes above the line that shows `row`, by the column they stand in, or above the fold that begins with it. */
 export type NoteRow = { row: number } & ({ cells: Record<Side, CodeNote[]> } | { overFold: CodeNote[] });
 
 /** One screen row: a pair of cells, a single cell, a fold, or notes. `key` names its rows, so it stays the same when a fold opens elsewhere. */
@@ -25,8 +26,14 @@ export function layOutLines(
   placed: readonly PlacedNotes[] = [],
 ): ScreenLayout {
   const partners = new Map<number, number>();
+  const placedAt = Map.groupBy(placed, ({ row }) => row);
   const entries = items.flatMap((item): Entry[] => {
-    if ("fold" in item) return [{ key: `fold ${item.fold.first} ${item.fold.last}`, fold: item.fold }];
+    if ("fold" in item) {
+      const { fold } = item;
+      const hidden = placed.filter(({ row }) => row >= fold.first && row <= fold.last);
+      const entry = { key: `fold ${fold.first} ${fold.last}`, fold };
+      return hidden.length > 0 ? [toNoteEntry({ row: fold.first, overFold: mergeNotes(hidden) }), entry] : [entry];
+    }
     const pairs = pairRows(rows, item.rows);
     for (const { old, new: added } of pairs) {
       if (old === null || added === null || old === added) continue;
@@ -39,9 +46,24 @@ export function layOutLines(
             const { sign } = rows[index]!;
             return { old: sign === "+" ? null : index, new: sign === "-" ? null : index };
           });
-    return lines.map((line) => ({ key: `${line.old} ${line.new}`, line }));
+    return lines.flatMap((line) => {
+      const entry = { key: `${line.old} ${line.new}`, line };
+      const cells = line.old === line.new ? [line.old] : [line.old, line.new];
+      const above = cells.flatMap((row) => (row === null ? [] : (placedAt.get(row) ?? [])));
+      if (above.length === 0) return [entry];
+      const pick = (side: Side) => mergeNotes(above.filter((at) => at.side === side));
+      return [toNoteEntry({ row: above[0]!.row, cells: { old: pick("old"), new: pick("new") } }), entry];
+    });
   });
   return { entries, partners };
+}
+
+function toNoteEntry(notes: NoteRow): Entry {
+  return { key: `notes ${notes.row}`, notes };
+}
+
+function mergeNotes(placed: readonly PlacedNotes[]): CodeNote[] {
+  return joinNotes(placed.flatMap(({ notes }) => notes));
 }
 
 function pairRows(rows: readonly Row[], { from, to }: LineRange): ScreenLine[] {

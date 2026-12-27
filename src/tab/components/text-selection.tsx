@@ -46,5 +46,5 @@ function readSelection(pane: HTMLElement): { text: string; anchor: SelectionAnch
 
 function isInCode(node: Node | null): boolean {
   const element = node instanceof Element ? node : node?.parentElement;
-  return element?.closest(".diff-viewer") != null;
+  return element?.closest(".diff-viewer, .diff-note")?.matches(".diff-viewer") ?? false;
 }

@@ -11,29 +11,23 @@ import {
 import { flushSync } from "react-dom";
 import type { ChangedFile } from "../../domain/diff";
 import type { Side } from "../../domain/piece";
+import { NoteList } from "../components/note-list";
 import { useScrollAnchor } from "../components/page-scroller";
-import type { ScrollAnchor, ViewerRows } from "../components/scroll-anchor";
+import type { ScrollAnchor } from "../components/scroll-anchor";
 import type { Column } from "../diff/code-span";
 import type { DiffItem, Fold, FoldPart } from "../diff/diff-items";
 import { getSide, readRow } from "../diff/diff-rows";
 import type { FileDiff } from "../diff/file-diff";
+import { joinNotes, type CodeNote, type FileNotes } from "../diff/place-notes";
 import type { LineColors } from "../highlight/line-colors";
 import { useCodePalette } from "../highlight/use-code-palette";
 import type { DiffStyle } from "../state/use-diff-style";
 import { CodeLine, UNTERMINATED_MARK, type Wrapping } from "./code-line";
 import "./diff-viewer.css";
 import { FoldRow } from "./fold-row";
-import {
-  FOLD_HEIGHT,
-  findEntryAt,
-  findRow,
-  layOut,
-  limitHang,
-  measureColumns,
-  wrapLine,
-  type Layout,
-} from "./line-layout";
-import { layOutLines, type ScreenLine } from "./screen-lines";
+import { FOLD_HEIGHT, findRow, layOut, limitHang, measureColumns, wrapLine } from "./line-layout";
+import { findSpot, findSpotTop, type SpotLayout } from "./reading-spot";
+import { layOutLines, type Entry, type ScreenLine } from "./screen-lines";
 import { useCodeSelection, type CodeSelection } from "./use-code-selection";
 import { isUnterminated, useLineTokens } from "./use-line-tokens";
 import { useSideScroll } from "./use-side-scroll";
@@ -49,6 +43,7 @@ interface DiffViewerProps {
   diff: FileDiff;
   items: readonly DiffItem[];
   colors: LineColors;
+  notes?: Pick<FileNotes, "placed" | "keyRows">;
   layout: DiffStyle;
   isWrapped: boolean;
   size?: "normal" | "small";
@@ -73,6 +68,8 @@ const RULER = "0".repeat(100);
 const GUTTER_PADDING = 3;
 /** Columns of a code cell around its text: the padding of `.diff-code`. */
 const CODE_PADDING = 2;
+const NO_NOTES: Pick<FileNotes, "placed" | "keyRows"> = { placed: [], keyRows: new Set() };
+const SIDES: readonly Side[] = ["old", "new"];
 const UNWRAPPED: Wrapping = { breaks: [], hang: 0 };
 
 /** Draws a diff inside a `PageScroller`. Only the entries near the screen are in the page. */
@@ -82,8 +79,8 @@ export function DiffViewer(props: DiffViewerProps) {
 }
 
 function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: ScrollAnchor }) {
-  const { diff, items, colors, layout, isWrapped, size = "normal", anchor = null } = props;
-  const { file, rows, text } = diff;
+  const { diff, items, colors, layout, isWrapped, size = "normal", anchor = null, notes = NO_NOTES } = props;
+  const { file, rows } = diff;
   const { scroller } = scrollAnchor;
   const root = useRef<HTMLDivElement>(null!);
   const ruler = useRef<HTMLSpanElement>(null!);
@@ -97,21 +94,28 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
   // Wrapped lines wait for the width of the viewer; unwrapped ones are laid out at once.
   const isReady = !isWrapped || metrics !== null;
   const wrapColumns = isWrapped && metrics ? fitText(metrics, columns.length, digits) : null;
-  const { entries, partners } = useMemo(() => layOutLines(rows, items, layout), [rows, items, layout]);
+  const { entries, partners } = useMemo(
+    () => layOutLines(rows, items, layout, notes.placed),
+    [rows, items, layout, notes],
+  );
+  const noteHeights = useNoteHeights(root, entries, columns, metrics?.width);
   const wrapping = useMemo(() => createWrapping(diff, wrapColumns), [diff, wrapColumns]);
-  const placed = useMemo(
-    () =>
-      layOut(isReady ? entries : [], (row) => {
-        const lines = 1 + wrapping(row, getSide(rows[row]!)).breaks.length;
-        return lines * font.line;
-      }),
-    [isReady, entries, wrapping, rows, font.line],
+  const placed = useMemo((): SpotLayout => {
+    const breaksOf = (row: number) => wrapping(row, getSide(rows[row]!)).breaks;
+    const heightOf = (row: number) => (1 + breaksOf(row).length) * font.line;
+    return { ...layOut(isReady ? entries : [], heightOf, noteHeights), lineHeight: font.line, breaksOf };
+  }, [isReady, entries, wrapping, rows, font.line, noteHeights]);
+  const noteIndexes = useMemo(
+    () => placed.entries.flatMap((entry, index) => ("notes" in entry ? [index] : [])),
+    [placed.entries],
   );
   useAnchoredRows(scrollAnchor, root, placed, isReady ? anchor : null);
 
   const range = useVisibleRange(root, scrollAnchor, placed);
   const shown = new Set(pinned.current.map((row) => findRow(placed, row)).filter((index) => index >= 0));
   for (let index = range.from; index < Math.min(range.to, placed.entries.length); index++) shown.add(index);
+  // Notes are measured in the page, so all of them stay there.
+  for (const index of noteIndexes) shown.add(index);
   const drawn = [...shown].sort((a, b) => a - b);
   const lines = drawn.flatMap((index): ScreenLine[] => {
     const entry = placed.entries[index]!;
@@ -122,8 +126,8 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
   useCodeSelection({ root, scroller, diff, items, columns, pinned, scrollBy, onSelect: props.onSelect });
 
   const widths = useMemo(
-    () => (isWrapped ? null : { old: measureWidth(text.old), new: measureWidth(text.new) }),
-    [isWrapped, text],
+    () => (isWrapped ? null : { old: measureWidth(diff, "old"), new: measureWidth(diff, "new") }),
+    [isWrapped, diff],
   );
   const press = ({ target }: MouseEvent) => {
     if (props.onPress === undefined || document.getSelection()?.isCollapsed === false) return;
@@ -151,15 +155,29 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
     const row = rows[index]!;
     const side: Side = column === "unified" ? getSide(row) : column;
     const kind = row.sign === "+" ? "insert" : row.sign === "-" ? "delete" : "normal";
+    const isKey = notes.keyRows.has(index) && (row.sign !== " " || column !== "old");
     return (
       <Fragment key={column}>
-        <div className={`diff-gutter diff-gutter-${kind}`}>{row[side]}</div>
+        <div className={`diff-gutter diff-gutter-${kind}`} data-noted={isKey || undefined}>
+          {row[side]}
+        </div>
         <div className={`diff-code diff-code-${kind}`}>
           <CodeLine token={findToken(index, side)} wrapping={wrapping(index, side)} />
         </div>
       </Fragment>
     );
   };
+  const drawNotes = (key: string, shownNotes: readonly CodeNote[]) =>
+    shownNotes.length === 0 ? (
+      <div key={key} className="diff-note-gap" />
+    ) : (
+      <Fragment key={key}>
+        <div className="diff-gutter diff-note" data-noted />
+        <div className="diff-note">
+          <NoteList notes={shownNotes} className="px-3 py-1.5" />
+        </div>
+      </Fragment>
+    );
   const body = drawn.map((index) => {
     const entry = placed.entries[index]!;
     const top = placed.tops[index];
@@ -171,7 +189,25 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
         </div>
       );
     }
-    if ("notes" in entry) return null;
+    if ("notes" in entry) {
+      const { notes: above } = entry;
+      const isOverFold = "overFold" in above;
+      return (
+        <div
+          key={entry.key}
+          className="diff-line diff-notes"
+          data-key={entry.key}
+          data-over-fold={isOverFold || undefined}
+          style={{ top }}
+        >
+          {isOverFold
+            ? drawNotes("fold", above.overFold)
+            : columns.length === 1
+              ? drawNotes("both", joinNotes([...above.cells.old, ...above.cells.new]))
+              : SIDES.map((side) => drawNotes(side, above.cells[side]))}
+        </div>
+      );
+    }
     const { fold } = entry;
     return (
       <div key={entry.key} className="diff-line diff-decoration" style={{ top, height: FOLD_HEIGHT }}>
@@ -179,7 +215,10 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
           fold={fold}
           isFirst={fold.first === 0}
           isLast={fold.last === rows.length - 1}
-          onOpen={(opened) => props.onOpenFold?.(fold, opened)}
+          onOpen={(opened) => {
+            scrollAnchor.holdAbove(root.current, { row: fold.first, start: 0 });
+            props.onOpenFold?.(fold, opened);
+          }}
         />
       </div>
     );
@@ -255,43 +294,57 @@ function createWrapping(diff: FileDiff, columns: number | null): (index: number,
   };
 }
 
+/** The heights of the drawn notes in px by the keys of their entries. A hidden viewer keeps the last. */
+function useNoteHeights(
+  root: RefObject<HTMLElement>,
+  entries: readonly Entry[],
+  columns: readonly Column[],
+  width: number | undefined,
+): ReadonlyMap<string, number> {
+  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map());
+  useLayoutEffect(() => {
+    const notes = [...root.current.querySelectorAll<HTMLElement>(".diff-notes")];
+    const read = () => {
+      const measured = notes
+        .map((note) => [note.dataset.key!, note.getBoundingClientRect().height] as const)
+        .filter(([, height]) => height > 0);
+      setHeights((known) =>
+        measured.every(([key, height]) => known.get(key) === height) ? known : new Map([...known, ...measured]),
+      );
+    };
+    // The observer reports after the browser has sent `scroll`, when the anchor would record a place by the old heights.
+    read();
+    const observer = new ResizeObserver(() => flushSync(read));
+    for (const note of notes) observer.observe(note);
+    return () => observer.disconnect();
+  }, [root, entries, columns, width]);
+  return heights;
+}
+
 /** Keeps the scroll anchor on the rows of `placed`, and puts `anchor` at its height when it is given. */
 function useAnchoredRows(
   scrollAnchor: ScrollAnchor,
   root: RefObject<HTMLElement>,
-  placed: Layout,
+  placed: SpotLayout,
   anchor: RowAnchor | null,
 ): void {
   const latest = useRef(placed);
-  useLayoutEffect(() => scrollAnchor.register(root.current, readRows(latest)), [scrollAnchor, root]);
+  useLayoutEffect(
+    () =>
+      scrollAnchor.register(root.current, {
+        spotAt: (y, limit) => findSpot(latest.current, y, limit),
+        topOf: (spot) => findSpotTop(latest.current, spot),
+      }),
+    [scrollAnchor, root],
+  );
   // Updates `latest` before restoring, and restores before the jump, so both read the new layout.
   useLayoutEffect(() => {
     latest.current = placed;
     scrollAnchor.restore();
   }, [scrollAnchor, placed]);
   useLayoutEffect(() => {
-    if (anchor !== null) scrollAnchor.jump(root.current, anchor.row, anchor.offset);
+    if (anchor !== null) scrollAnchor.jump(root.current, { row: anchor.row, start: 0 }, anchor.offset);
   }, [scrollAnchor, root, anchor]);
-}
-
-/** The rows of the latest layout, for the scroll anchor. */
-function readRows(latest: RefObject<Layout>): ViewerRows {
-  return {
-    rowAt(y) {
-      const layout = latest.current;
-      let index = findEntryAt(layout, y);
-      if (index < 0) return null;
-      if (layout.tops[index]! < y && index + 1 < layout.entries.length) index++;
-      const entry = layout.entries[index]!;
-      if ("notes" in entry) return { row: entry.notes.row, top: layout.tops[index]! };
-      const row = "fold" in entry ? entry.fold.first : (entry.line.old ?? entry.line.new)!;
-      return { row, top: layout.tops[index]! };
-    },
-    topOf(row) {
-      const index = findRow(latest.current, row);
-      return index < 0 ? null : latest.current.tops[index]!;
-    },
-  };
 }
 
 /** A new or a deleted file has one column in either layout. */
@@ -302,6 +355,8 @@ function listColumns(layout: DiffStyle, { kind }: ChangedFile): Column[] {
 }
 
 /** The width of the longest line in characters of the code font, with the padding of the code cell. */
-function measureWidth(lines: readonly string[]): number {
-  return lines.reduce((widest, line) => Math.max(widest, measureColumns(line) + CODE_PADDING), 0);
+function measureWidth({ text, unterminated }: FileDiff, side: Side): number {
+  const lines = text[side];
+  const last = unterminated.has(side) ? measureColumns((lines.at(-1) ?? "") + UNTERMINATED_MARK) : 0;
+  return lines.reduce((widest, line) => Math.max(widest, measureColumns(line)), last) + CODE_PADDING;
 }

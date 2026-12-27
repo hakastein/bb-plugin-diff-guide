@@ -6,18 +6,20 @@ import type { ReadingSession } from "../state/use-reading-session";
 import { listChangedRows, listOpenedRows, listRouteRows, toDiffItems } from "./diff-items";
 import { DiffPane } from "./diff-pane";
 import type { FileDiff } from "./file-diff";
+import type { FileNotes } from "./place-notes";
 
 interface FoldedDiffProps {
   session: ReadingSession;
   diff: FileDiff;
   layout: DiffStyle;
+  notes?: FileNotes;
   /** The changed lines of the open route; without them the changes of all routes are shown. */
   routeLines?: readonly ChangedLine[];
   anchor?: RowAnchor | null;
 }
 
 /** The changes of a file or of one route in it; a click opens the lines folded around them. */
-export function FoldedDiff({ session, diff, layout, routeLines, anchor }: FoldedDiffProps) {
+export function FoldedDiff({ session, diff, layout, notes, routeLines, anchor }: FoldedDiffProps) {
   const { rows } = diff;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const shown = useMemo(
@@ -30,6 +32,7 @@ export function FoldedDiff({ session, diff, layout, routeLines, anchor }: Folded
       diff={diff}
       items={items}
       layout={layout}
+      notes={notes}
       isWrapped={session.isWrapped}
       anchor={anchor}
       onOpenFold={(fold, part) => setOpened((known) => known.union(new Set(listOpenedRows(rows, fold, part))))}

@@ -7,12 +7,14 @@ import { useLineColors } from "../highlight/use-line-colors";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { DiffItem, Fold, FoldPart } from "./diff-items";
 import type { FileDiff } from "./file-diff";
+import type { FileNotes } from "./place-notes";
 import { quoteLines } from "./quote-lines";
 
 interface DiffPaneProps {
   diff: FileDiff;
   items: readonly DiffItem[];
   layout: DiffStyle;
+  notes?: FileNotes;
   isWrapped: boolean;
   size?: "normal" | "small";
   anchor?: RowAnchor | null;

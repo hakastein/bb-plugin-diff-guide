@@ -105,6 +105,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
                     session={session}
                     diff={diff}
                     layout={style.diffStyle}
+                    notes={notes}
                     routeLines={item.lines}
                     anchor={opened.anchor}
                   />

@@ -83,7 +83,7 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
         {(diff) => (
           <PageScroller key={file.path}>
             <div className="pb-24">
-              <FoldedDiff session={session} diff={diff} layout={style.diffStyle} />
+              <FoldedDiff session={session} diff={diff} layout={style.diffStyle} notes={notes} />
             </div>
           </PageScroller>
         )}

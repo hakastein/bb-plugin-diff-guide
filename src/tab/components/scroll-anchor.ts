@@ -6,19 +6,20 @@ export interface ReadingSpot {
 
 /** What a viewer tells the anchor about its rows, in px from its top. */
 export interface ViewerRows {
-  /** The first row that begins at or below `y`, or the one that covers `y` when none begins below it. */
-  rowAt(y: number): { row: number; top: number } | null;
-  /** Where the entry that shows `row` begins; null when the viewer does not have it. */
-  topOf(row: number): number | null;
+  /** The first spot that begins from `y` down to `limit`, or one inside the entry that covers both. */
+  spotAt(y: number, limit: number): { spot: ReadingSpot; top: number } | null;
+  /** Null when the viewer does not have the row of `spot`. */
+  topOf(spot: ReadingSpot): number | null;
 }
 
 /** What the reader sees first, `y` px below the scroller's top. */
-type Place = { y: number } & ({ viewer: Element; row: number } | { element: Element });
+type Place = { y: number } & ({ viewer: Element; spot: ReadingSpot } | { element: Element });
 
 interface Walk {
   top: number;
   /** The bottom of the headers stuck over the top of the scroller. */
   edge: number;
+  bottom: number;
   covering: Place | null;
 }
 
@@ -62,27 +63,29 @@ export class ScrollAnchor {
   readonly restore = (): void => {
     const place = this.#place;
     if (place === null || this.scroller.clientWidth === 0) return;
-    const edge = this.scroller.getBoundingClientRect().top;
-    if ("element" in place) {
-      if (place.element.isConnected) this.#move(place.element.getBoundingClientRect().top - edge - place.y);
-      return;
-    }
-    const top = this.#viewers.get(place.viewer)?.topOf(place.row);
-    if (top != null) this.#move(place.viewer.getBoundingClientRect().top + top - edge - place.y);
+    const y = this.#measure(place);
+    if (y !== null) this.#move(y - place.y);
   };
 
-  /** Puts `row` of `viewer` `y` px below the scroller's top and keeps it there. */
-  jump(viewer: HTMLElement, row: number, y: number): void {
-    this.#place = { viewer, row, y };
+  jump(viewer: HTMLElement, spot: ReadingSpot, y: number): void {
+    this.#place = { viewer, spot, y };
     this.restore();
+  }
+
+  /** Keeps `spot` from now on if what is kept stands below it, so that new lines at `spot` do not go up off the screen. */
+  holdAbove(viewer: HTMLElement, spot: ReadingSpot): void {
+    if (this.#place === null) return;
+    const y = this.#measure({ viewer, spot, y: 0 });
+    const kept = this.#measure(this.#place);
+    if (y !== null && (kept === null || kept > y)) this.#place = { viewer, spot, y };
   }
 
   // Recording only on scroll keeps the place while viewers lay their rows out one by one: with some of them laid out
   // anew and some not, what stands at the edge is not what the reader sees after all of them.
   readonly #record = (): void => {
-    const { top, width } = this.scroller.getBoundingClientRect();
+    const { top, bottom, width } = this.scroller.getBoundingClientRect();
     if (width === 0) return;
-    const walk: Walk = { top, edge: top, covering: null };
+    const walk: Walk = { top, edge: top, bottom, covering: null };
     this.#place = this.scroller.scrollTop > 0 ? (this.#findPlace(this.scroller, walk) ?? walk.covering) : null;
   };
 
@@ -100,13 +103,14 @@ export class ScrollAnchor {
         continue;
       }
       const place = { element: child, y: box.top - walk.top };
+      if (box.top >= walk.bottom) return null;
       if (box.top >= walk.edge) return place;
-      const found = this.#viewers.get(child)?.rowAt(walk.edge - box.top);
+      const found = this.#viewers.get(child)?.spotAt(walk.edge - box.top, walk.bottom - box.top);
       if (found) {
         const top = box.top + found.top;
-        const row = { viewer: child, row: found.row, y: top - walk.top };
-        if (top >= walk.edge) return row;
-        walk.covering = row;
+        const spot = { viewer: child, spot: found.spot, y: top - walk.top };
+        if (top >= walk.edge) return spot;
+        walk.covering = spot;
         continue;
       }
       walk.covering = place;
@@ -114,6 +118,13 @@ export class ScrollAnchor {
       if (inner !== null) return inner;
     }
     return null;
+  }
+
+  #measure(place: Place): number | null {
+    const edge = this.scroller.getBoundingClientRect().top;
+    if ("element" in place) return place.element.isConnected ? place.element.getBoundingClientRect().top - edge : null;
+    const top = this.#viewers.get(place.viewer)?.topOf(place.spot);
+    return top == null ? null : place.viewer.getBoundingClientRect().top + top - edge;
   }
 
   #move(distance: number): void {

@@ -67,6 +67,22 @@
   grid-column: 1 / -1;
 }
 
+.diff-note {
+  background: color-mix(in oklab, var(--timeline-accent) 12%, var(--background));
+}
+
+.diff-notes[data-over-fold] .diff-note:last-child {
+  grid-column: 2 / -1;
+}
+
+.diff-note-gap {
+  grid-column: span 2;
+}
+
+.diff-viewer .diff-gutter[data-noted] {
+  box-shadow: inset 3px 0 var(--timeline-accent);
+}
+
 .diff-viewer .diff-gutter {
   padding-right: 1ch;
   color: color-mix(in lab, var(--code-color) 65%, var(--background));
@@ -140,7 +156,8 @@
 }
 
 .diff-viewer[data-selecting="old"] .diff-code-line[data-side="new"],
-.diff-viewer[data-selecting="new"] .diff-code-line[data-side="old"] {
+.diff-viewer[data-selecting="new"] .diff-code-line[data-side="old"],
+.diff-viewer[data-selecting] .diff-note {
   user-select: none;
 }
 

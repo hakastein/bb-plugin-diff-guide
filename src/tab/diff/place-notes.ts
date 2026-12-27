@@ -113,3 +113,12 @@ function findNoteSide(rows: readonly Row[], index: number, isOld: boolean): Side
   const isReplaced = before === "+" || rows.find(({ sign }, next) => next > index && sign !== "-")?.sign === "+";
   return isReplaced ? "new" : "old";
 }
+
+export function joinNotes(notes: readonly CodeNote[]): CodeNote[] {
+  const byRoute = new Map<string, CodeNote>();
+  for (const note of notes) {
+    const known = byRoute.get(note.route);
+    if (known === undefined || (known.text === null && note.text !== null)) byRoute.set(note.route, note);
+  }
+  return [...byRoute.values()];
+}

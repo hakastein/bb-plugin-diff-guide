@@ -65,8 +65,13 @@ export function useCodeSelection(input: CodeSelectionInput): void {
     (event) => {
       if (event.button !== 0 || isInSelectionMenu(event)) return;
       onSelect(null);
-      const isInside = event.target instanceof Node && root.current.contains(event.target);
-      const pressed = isInside ? findColumnAt(root.current, columns, event.clientX) : null;
+      const target = event.target instanceof Element && root.current.contains(event.target) ? event.target : null;
+      const isInNote = target !== null && target.closest(".diff-note") !== null;
+      if (isInNote) {
+        column.current = null;
+        delete root.current.dataset.selecting;
+      }
+      const pressed = target && !isInNote ? findColumnAt(root.current, columns, event.clientX) : null;
       if (pressed && !event.shiftKey) {
         column.current = pressed;
         root.current.dataset.selecting = pressed;

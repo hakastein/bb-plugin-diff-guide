@@ -75,7 +75,10 @@ export function limitHang(text: string, columns: number): number {
   return Math.min(measureHang(text), Math.floor(columns / 2));
 }
 
-/** `heightOf` is the height of a cell in px by its row; a pair is as high as its higher cell, a fold is `FOLD_HEIGHT`. */
+/**
+ * `heightOf` is the height of a cell in px by its row; a pair is as high as its higher cell, a fold is `FOLD_HEIGHT`.
+ * Notes are prose in a proportional font, so their heights are measured: `noteHeights` has them by the key of the entry.
+ */
 export function layOut(
   entries: readonly Entry[],
   heightOf: (row: number) => number,
@@ -87,6 +90,8 @@ export function layOut(
     if ("line" in entry) {
       const { old, new: added } = entry.line;
       height = Math.max(old === null ? 0 : heightOf(old), added === null || added === old ? 0 : heightOf(added));
+    } else if ("notes" in entry) {
+      height = noteHeights.get(entry.key) ?? 0;
     }
     tops[index + 1] = tops[index]! + height;
   }
