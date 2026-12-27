@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
-import { getFileName, getFolder } from "../labels";
 
 export function FilePath({ path, className }: { path: string; className?: string }) {
+  const nameStart = path.lastIndexOf("/") + 1;
   return (
-    <span title={path} className={cn("flex min-w-0 items-baseline gap-2 font-mono text-[13px] leading-5", className)}>
-      <span className="min-w-0 truncate text-foreground @2xl:shrink-0">{getFileName(path)}</span>
-      <span className="hidden min-w-0 truncate text-subtle-foreground @2xl:inline">{getFolder(path)}</span>
+    <span className={cn("min-w-0 font-mono break-all", className)}>
+      <span className="text-subtle-foreground">{path.slice(0, nameStart)}</span>
+      <span className="text-foreground">{path.slice(nameStart)}</span>
     </span>
   );
 }

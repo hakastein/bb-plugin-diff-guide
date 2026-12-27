@@ -64,14 +64,14 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
   const delta = countDelta([item]);
   return (
     <div ref={pane} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border-seam px-4">
+      <div className="flex min-h-12 shrink-0 items-center gap-3 border-b border-border-seam px-4 py-1.5">
         {listButton}
-        <FilePath path={file.path} className="flex-1" />
+        <FilePath path={file.path} className="flex-1 text-[13px] leading-5" />
         <LineDelta {...delta} />
         <ViewButtons {...session} {...style} />
         <ReadCheckbox checked={isFileRead(read, item)} onChange={(checked) => setRead(item.parts, checked)} />
       </div>
-      <FileNotes routes={plan.routes} path={file.path} className="shrink-0 border-b border-border-seam px-4 py-2" />
+      <FileNotes routes={plan.routes} file={file} className="shrink-0 border-b border-border-seam px-4 py-2" />
       <LoadedDiff session={session} file={file}>
         {(diff) => <DiffView key={file.path} session={session} file={file} diff={diff} diffStyle={style.diffStyle} />}
       </LoadedDiff>

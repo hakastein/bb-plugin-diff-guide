@@ -1,7 +1,6 @@
-import { Diagram, type DiagramState } from "./diagram";
 import { parseId, parseSummary, parseTitle } from "./texts";
 
-export interface BlockState extends DiagramState {
+export interface BlockState {
   id: string;
   title: string;
   summary: string | null;
@@ -13,21 +12,13 @@ export interface BlockTexts {
 }
 
 export class Block {
-  readonly diagram: Diagram;
-  private state: Omit<BlockState, keyof DiagramState>;
-
-  constructor({ nodes, edges, ...state }: BlockState) {
-    this.state = state;
-    this.diagram = new Diagram({ nodes, edges });
-  }
+  constructor(private state: BlockState) {}
 
   static create(id: string, { title, summary = "" }: BlockTexts): Block {
     return new Block({
       id: parseId(id),
       title: parseTitle(title),
       summary: parseSummary(summary),
-      nodes: [],
-      edges: [],
     });
   }
 
@@ -52,6 +43,6 @@ export class Block {
   }
 
   toState(): BlockState {
-    return { ...this.state, ...this.diagram.toState() };
+    return this.state;
   }
 }

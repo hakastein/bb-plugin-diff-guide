@@ -1,5 +1,6 @@
 import { experimental_PluginRpcCallError as RpcCallError } from "@get-bb/plugin-sdk/app";
 import type { ChangedFile } from "../domain/diff";
+import type { FileGroupId } from "./state/file-groups";
 import type { GuideChanges } from "./state/guide-changes";
 
 export function pluralize(count: number, one: string, few: string, many: string): string {
@@ -12,24 +13,14 @@ export const formatFileOf = (read: number, total: number) =>
   `${read} из ${pluralize(total, "файла", "файлов", "файлов")}`;
 export const formatLineCount = (count: number) => pluralize(count, "строка", "строки", "строк");
 
+export const FILE_GROUP_TITLES: Record<FileGroupId, string> = { code: "Код", tests: "Тесты", docs: "Документация" };
+
 export function getFileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
 export function getFolder(path: string): string {
   return path.slice(0, Math.max(0, path.lastIndexOf("/")));
-}
-
-/** The shortest name of every file that no other of these files has: the file name, with folders when it repeats. */
-export function nameFiles(paths: readonly string[]): ReadonlyMap<string, string> {
-  return new Map(
-    paths.map((path) => {
-      const parts = path.split("/");
-      const names = parts.map((_, index) => parts.slice(-index - 1).join("/"));
-      const isOwn = (name: string) => paths.every((other) => other === path || !`/${other}`.endsWith(`/${name}`));
-      return [path, names.find(isOwn) ?? path];
-    }),
-  );
 }
 
 export function describeOrigin({ kind, path, oldPath }: ChangedFile): string | null {

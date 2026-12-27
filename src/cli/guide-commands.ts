@@ -70,7 +70,7 @@ export const guideCommands = ({ editor, publisher, reader, selector, locator }: 
     description:
       "The guide needs an overview, a reason and steps in every route, a note on every file of a route " +
       "and every changed line in at least one step. When blocks exist, every block needs a summary and routes, " +
-      "every route must belong to a block, and diagram nodes must match their level.",
+      "and every route must belong to a block.",
     options: guideOption,
     async run({ options }, context) {
       const id = selector.select(options.guide, context);

@@ -1,5 +1,4 @@
 import { Block, type BlockState } from "./block";
-import { Diagram, type DiagramState } from "./diagram";
 import type { ChangedFile, FileMove } from "./diff";
 import { GuideError } from "./guide-error";
 import { insertBefore } from "./ordered-list";
@@ -30,7 +29,7 @@ export interface GuideDetails extends DiffSource {
   publishedAt: string | null;
 }
 
-export interface GuideState extends GuideDetails, DiagramState {
+export interface GuideState extends GuideDetails {
   blocks: BlockState[];
   routes: RouteState[];
 }
@@ -57,16 +56,14 @@ export interface BlockDraft {
 
 /** An overview and routes that lead a reader through a diff. */
 export class Guide {
-  readonly diagram: Diagram;
   private details: GuideDetails;
   private blockList: Block[];
   private routeList: Route[];
 
-  constructor({ blocks, routes, nodes, edges, ...details }: GuideState) {
+  constructor({ blocks, routes, ...details }: GuideState) {
     this.details = details;
     this.blockList = blocks.map((block) => new Block(block));
     this.routeList = routes.map((route) => new Route(route));
-    this.diagram = new Diagram({ nodes, edges });
   }
 
   static create(
@@ -89,8 +86,6 @@ export class Guide {
       moves: [],
       blocks: [],
       routes: [],
-      nodes: [],
-      edges: [],
     });
   }
 
@@ -210,18 +205,12 @@ export class Guide {
     }
   }
 
-  /** Deletes a block with its diagram; its routes stay in the guide. */
   removeBlock(id: string): void {
     const block = this.block(id);
     this.blockList = this.blockList.filter((other) => other !== block);
     for (const route of this.routeList) {
       if (route.block === id) route.setBlock(null);
     }
-  }
-
-  /** The diagram of a block, or of the whole guide without one. */
-  diagramOf(block?: string): Diagram {
-    return block === undefined ? this.diagram : this.block(block).diagram;
   }
 
   /** Moves the steps to the files as they are now; returns those whose code was edited. */
@@ -243,7 +232,7 @@ export class Guide {
   toState(): GuideState {
     const blocks = this.blockList.map((block) => block.toState());
     const routes = this.routeList.map((route) => route.toState());
-    return { ...this.details, blocks, routes, ...this.diagram.toState() };
+    return { ...this.details, blocks, routes };
   }
 
   private resolveRouteBefore(before: string | undefined, block: string | null): Route | undefined {

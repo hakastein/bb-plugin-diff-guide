@@ -1,17 +1,20 @@
 import { cn } from "@/lib/utils";
+import { hasChangedLines, type ChangedFile } from "../../domain/diff";
 import type { ReadingRoute } from "../state/reading-plan";
 import { CodeText } from "./code-text";
 
 interface FileNotesProps {
   routes: readonly ReadingRoute[];
-  path: string;
+  file: ChangedFile;
   className?: string;
 }
 
-export function FileNotes({ routes, path, className }: FileNotesProps) {
+/** Notes about a file without changed lines: its diff has no code to put them at. */
+export function FileNotes({ routes, file, className }: FileNotesProps) {
+  if (hasChangedLines(file)) return null;
   const notes = routes.flatMap((route) =>
-    route.files.flatMap(({ file, note }) =>
-      file.path === path && note ? [{ id: route.id, title: route.title, note }] : [],
+    route.files.flatMap(({ file: { path }, note }) =>
+      path === file.path && note ? [{ id: route.id, title: route.title, note }] : [],
     ),
   );
   if (notes.length === 0) return null;

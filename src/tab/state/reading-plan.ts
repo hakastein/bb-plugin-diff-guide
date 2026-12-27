@@ -1,6 +1,5 @@
 import { prepareFileTreeInput } from "@pierre/trees/input";
 import type { OpenGuide } from "../../application/guide-reader";
-import type { DiagramState } from "../../domain/diagram";
 import type { ChangedFile } from "../../domain/diff";
 import { Guide, type GuideState } from "../../domain/guide";
 import type { LineRange } from "../../domain/line-range";
@@ -13,7 +12,6 @@ import {
   type FileLines,
   type RouteFile as OwnedFile,
 } from "../../domain/route-files";
-import { nameFiles } from "../labels";
 
 export interface KeyCodePiece {
   file: ChangedFile;
@@ -40,7 +38,6 @@ export interface ReadingBlock {
   id: string;
   title: string;
   summary: string | null;
-  diagram: DiagramState;
   routes: ReadingRoute[];
   files: RouteFile[];
 }
@@ -54,8 +51,6 @@ export interface ReadingPlan {
   guide: GuideState;
   /** Changed files from the top of the folder tree to its bottom. */
   files: PlannedFile[];
-  /** Short names of the changed files by path. */
-  fileNames: ReadonlyMap<string, string>;
   /** All of them; the code that no route contains is last. */
   routes: ReadingRoute[];
   /** Empty in a flat guide. */
@@ -89,13 +84,12 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
   const routes = [...placedRoutes, ...unplaced];
   const blockByRoute = new Map(guide.routes.map(({ id, block }) => [id, block]));
   const blocks = guide.blocks
-    .map(({ id, title, summary, nodes, edges }): ReadingBlock => {
+    .map(({ id, title, summary }): ReadingBlock => {
       const blockRoutes = placedRoutes.filter((route) => blockByRoute.get(route.id) === id);
       return {
         id,
         title,
         summary,
-        diagram: { nodes, edges },
         routes: blockRoutes,
         files: blockRoutes.flatMap((route) => route.files),
       };
@@ -112,7 +106,6 @@ export function buildReadingPlan({ guide, files }: Pick<OpenGuide, "guide" | "fi
         ? [{ ...selectFileLines(file, [{ file: path, lines: null }]), parts: partsByPath.get(path) ?? [] }]
         : [];
     }),
-    fileNames: nameFiles([...byPath.keys()]),
     routes,
     blocks,
     ungrouped,

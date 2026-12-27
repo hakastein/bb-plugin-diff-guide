@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useResizeObserver } from "usehooks-ts";
 import { Markdown } from "@get-bb/plugin-sdk/app";
@@ -6,10 +6,11 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
-import { LineDelta } from "./components/file-info";
+import { FilePath, LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { formatFileOf } from "./labels";
+import { FILE_GROUP_TITLES, formatFileOf } from "./labels";
 import { RouteFileItem } from "./route-file";
+import { groupFiles } from "./state/file-groups";
 import type { ReadingRoute } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
@@ -18,16 +19,12 @@ const COMPACT_FLOW = `%%{init: ${JSON.stringify({
   themeVariables: { fontSize: "13px" },
 })}}%%`;
 
-export function useOpenRoutes(routes: readonly ReadingRoute[], page: RefObject<HTMLElement | null>) {
+export function useOpenRoutes(routes: readonly ReadingRoute[]) {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
     () => new Set(routes.length === 1 ? routes.map(({ id }) => id) : []),
   );
   const toggle = ({ id }: ReadingRoute) => setOpenIds((ids) => ids.symmetricDifference(new Set([id])));
-  const openFromDiagram = (id: string) => {
-    flushSync(() => setOpenIds((ids) => ids.union(new Set([id]))));
-    page.current?.querySelector(`[data-route="${id}"]`)?.scrollIntoView({ block: "start" });
-  };
-  return { openIds, toggle, openFromDiagram };
+  return { openIds, toggle };
 }
 
 interface RouteListProps {
@@ -66,11 +63,12 @@ interface RouteCardProps {
 }
 
 function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps) {
-  const { plan, read } = session;
+  const { read } = session;
   const progress = read.count(route.files);
   const delta = countDelta(route.files);
   const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = route.files.some((item) => read.isEdited(item));
+  const groups = useMemo(() => groupFiles(route.files), [route.files]);
   const card = useRef<HTMLElement>(null!);
   const header = useRef<HTMLDivElement>(null!);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -84,7 +82,6 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
     <section
       ref={card}
       aria-label={route.title}
-      data-route={route.id}
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
       className="rounded-lg bg-sidebar"
     >
@@ -99,15 +96,8 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
             className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", isOpen && "rotate-90")}
           />
           <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] leading-5 font-medium text-foreground">
-              <CodeText text={route.title} />
-            </span>
-            {isOpen ? null : (
-              <span className="mt-0.5 block font-mono text-[12px] leading-5 text-subtle-foreground">
-                {route.files.map(({ file }) => plan.fileNames.get(file.path)).join(", ")}
-              </span>
-            )}
+          <span className="min-w-0 flex-1 text-[14px] leading-5 font-medium text-foreground">
+            <CodeText text={route.title} />
           </span>
           {!isOpen && isEdited ? <EditedLabel /> : null}
           <LineDelta {...delta} />
@@ -123,7 +113,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           )}
         </button>
       </div>
-      {isOpen ? (
+      {route.reason || route.flow ? (
         <div className="pr-3 pb-3 pl-[58px]">
           {route.reason ? (
             <p className="max-w-[720px] text-[14px] leading-5 text-foreground">
@@ -131,15 +121,40 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
             </p>
           ) : null}
           {route.flow ? (
-            <Markdown content={`\`\`\`mermaid\n${COMPACT_FLOW}\n${route.flow}\n\`\`\``} className="my-3" />
+            <Markdown content={`\`\`\`mermaid\n${COMPACT_FLOW}\n${route.flow}\n\`\`\``} className="mt-3" />
           ) : null}
-          <ul aria-label="Файлы" className="mt-4 space-y-4">
-            {route.files.map((file) => (
-              <RouteFileItem key={file.file.path} route={route} item={file} session={session} />
-            ))}
-          </ul>
         </div>
       ) : null}
+      {isOpen ? (
+        <div className="space-y-5 border-t border-border py-3 pr-3 pl-[58px]">
+          {groups.map(({ id, items }) => (
+            <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
+              <h3 className="mb-2 text-[12px] leading-4 font-medium text-subtle-foreground">{FILE_GROUP_TITLES[id]}</h3>
+              <ul className="space-y-2">
+                {items.map((file) => (
+                  <RouteFileItem key={file.file.path} route={route} item={file} session={session} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <button
+          onClick={toggle}
+          className="block w-full space-y-2 rounded-b-lg border-t border-border py-2 pr-3 pl-[58px] text-left text-[12px] leading-5 text-subtle-foreground hover:bg-accent"
+        >
+          {groups.map(({ id, items }) => (
+            <span key={id} className="flex flex-col gap-x-3 @3xl:flex-row">
+              <span className="shrink-0 @3xl:w-[92px]">{FILE_GROUP_TITLES[id]}</span>
+              <span className="min-w-0 flex-1">
+                {items.map(({ file }) => (
+                  <FilePath key={file.path} path={file.path} className="block" />
+                ))}
+              </span>
+            </span>
+          ))}
+        </button>
+      )}
     </section>
   );
 }

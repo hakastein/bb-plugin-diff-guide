@@ -5,6 +5,8 @@ import type { ChangedFile } from "../../domain/diff";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import { AddToChat } from "./add-to-chat";
+import { renderCodeNotes } from "./code-notes";
+import { placeNotes, type CodeNote } from "./place-notes";
 import { useCodeSelection } from "./use-code-selection";
 import { CODE_FONT, LINE_HEIGHT, useDiffOptions } from "./use-diff-options";
 
@@ -24,17 +26,22 @@ interface DiffViewProps {
 export function DiffView({ session, file, diff, diffStyle }: DiffViewProps) {
   const pane = useRef<HTMLDivElement>(null);
   const selected = useCodeSelection(pane);
-  const items = useMemo(() => [{ id: file.path, type: "diff" as const, fileDiff: diff }], [file.path, diff]);
+  const { routes } = session.plan;
+  const items = useMemo(
+    () => [{ id: file.path, type: "diff" as const, fileDiff: diff, annotations: placeNotes(file, routes) }],
+    [file, diff, routes],
+  );
   const shared = useDiffOptions({ session, focus: null, diffStyle, onRender: selected.restore });
   const options = useMemo(() => ({ ...LAYOUT, ...shared }), [shared]);
   return (
     <>
-      <CodeView
+      <CodeView<CodeNote[]>
         containerRef={pane}
         items={items}
         className="min-h-0 flex-1 overflow-y-auto"
         style={CODE_FONT}
         options={options}
+        renderAnnotation={(...[annotation]) => ("side" in annotation ? renderCodeNotes(annotation) : null)}
       />
       <AddToChat file={file} diff={diff} selected={selected} pane={pane} />
     </>

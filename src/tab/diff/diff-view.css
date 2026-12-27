@@ -16,6 +16,12 @@
   user-select: none;
 }
 
+/* The row of a note has no code in the other column. */
+[data-line-annotation],
+[data-gutter-buffer="annotation"] {
+  --diffs-annotation-bg: var(--diffs-bg);
+}
+
 /* A line rewritten as a whole needs no marks inside it. */
 [data-line][data-rewritten] [data-diff-span] {
   background: none;

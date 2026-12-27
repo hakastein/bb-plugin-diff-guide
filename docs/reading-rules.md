@@ -36,7 +36,7 @@ One sentence is the norm for a route and for a file. It is written the way a pro
 
 ### 4. The reader knows what to expect in a file before opening it
 
-The card of a route says for each file what was done in it, then why when the code does not show it. A file that was moved and rewritten is compared with the old one. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
+The card of a route starts with the meaning of the whole piece of work, then says for each file what was done in it, and why when the code does not show it. A file that was moved and rewritten is compared with the old one. The few lines that carry the change are shown on the card as code from the diff. A choice between outcomes is drawn as a flowchart.
 
 - Asked: reviewers form expectations and later compare them with the code: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), section IV, "Context Building".
 - Ours: 12 lines of code on a card, so that the cards can still be looked through.
@@ -106,6 +106,8 @@ A step shows one edit whole and aims at one screen, about 50 lines. A route open
 
 ### 12. Tests follow the code they check, in the same route
 
+The page shows the files of a route as code, tests and documentation, in this order.
+
 - Asked: related parts belong together (rule 7).
 - Opinion: a self-contained change includes its tests: [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
 - Asked: most developers prefer to read production code first: [Spadini et al. 2019](https://doi.org/10.1109/ICSE.2019.00110), section V.
@@ -120,15 +122,7 @@ Import edits, renames, lock files and generated code. The card of a route folds 
 - Asked: reviewers count generated files, boilerplate and renames as easy: [Gonçalves et al. 2025](https://arxiv.org/pdf/2503.21455), table III.
 - Opinion: data files and generated code can be scanned, code written by a person is read line by line: [Google, What to look for](https://google.github.io/eng-practices/review/reviewer/looking-for.html), "Every Line".
 
-### 14. A diagram appears when the parts of the change call each other across files
-
-It shows a handful of parts and what passes between them.
-
-- Asked: an outline of calls served readers as a table of contents and an overview. Seven developers: [CG-Diff 2026](https://arxiv.org/pdf/2609.32057), section V-B.
-- Opinion: a whole call graph is overwhelming and hard to navigate, smaller pieces work: the same paper, section I.
-- Ours: three to eight nodes.
-
-### 15. The guide explains the change, the person does the review
+### 14. The guide explains the change, the person does the review
 
 The texts say what was done and why. The opinion of the code is the reader's.
 

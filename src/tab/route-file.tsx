@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta, selectFileLines } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
-import { LineDelta } from "./components/file-info";
+import { FilePath, LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
 import { ViewButtons } from "./components/view-buttons";
@@ -56,22 +56,16 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
   };
   return (
     <li>
-      {note ? (
-        <p className="mb-1.5 max-w-[720px] text-[14px] leading-5 text-foreground">
-          <CodeText text={note} />
-        </p>
-      ) : null}
-      <div ref={box} className="scroll-mt-(--route-header) rounded-md border border-border">
+      <div ref={box} className="scroll-mt-(--route-header) rounded-md border border-border bg-background">
         <div
           className={cn(
-            "flex items-center gap-1 rounded-md bg-sidebar pr-1",
+            "flex items-center gap-1 rounded-md bg-background pr-1",
             opened && "sticky top-(--route-header) z-10 rounded-b-none border-b border-border",
           )}
         >
           <button
             aria-expanded={opened !== null}
             onClick={() => (opened ? close() : setOpened({ anchor: null }))}
-            title={file.path}
             className="flex min-w-0 flex-1 items-start gap-1.5 rounded-md px-2 py-1.5 text-left hover:bg-accent"
           >
             <Icon
@@ -79,9 +73,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
               className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", opened && "rotate-90")}
             />
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-              <span className="max-w-full truncate font-mono text-[13px] leading-5 text-foreground">
-                {plan.fileNames.get(file.path)}
-              </span>
+              <FilePath path={file.path} className="text-[13px] leading-5" />
               <LineDelta {...delta} />
               {origin ? (
                 <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{origin}</span>
@@ -92,25 +84,38 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
           {opened ? <ViewButtons {...session} {...style} /> : null}
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
+        {note ? (
+          <p
+            className={cn(
+              "max-w-[760px] pr-3 pb-2 pl-[28px] text-[13px] leading-5 text-muted-foreground",
+              opened && "pt-2",
+            )}
+          >
+            <CodeText text={note} />
+          </p>
+        ) : null}
         {opened ? (
           <>
             <FileNotes
               routes={plan.routes.filter((other) => other !== route)}
-              path={file.path}
-              className="max-w-[720px] px-3 py-2"
+              file={file}
+              className="max-w-[760px] pr-3 pb-2 pl-[28px]"
             />
-            <LoadedDiff session={session} file={file}>
-              {(diff) => (
-                <InlineDiff
-                  session={session}
-                  file={file}
-                  diff={diff}
-                  diffStyle={style.diffStyle}
-                  focus={focus}
-                  anchor={opened.anchor}
-                />
-              )}
-            </LoadedDiff>
+            <div className="border-t border-border">
+              <LoadedDiff session={session} file={file}>
+                {(diff) => (
+                  <InlineDiff
+                    session={session}
+                    route={route}
+                    file={file}
+                    diff={diff}
+                    diffStyle={style.diffStyle}
+                    focus={focus}
+                    anchor={opened.anchor}
+                  />
+                )}
+              </LoadedDiff>
+            </div>
           </>
         ) : keyCode ? (
           <div onClick={openFromCode} className="cursor-pointer border-t border-border">

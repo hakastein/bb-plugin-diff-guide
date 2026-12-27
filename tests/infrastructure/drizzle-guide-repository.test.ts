@@ -26,9 +26,6 @@ function fullGuide(id = "g1") {
   guide.route("b").describeFile(newLines("z.ts", 5, 6), "With key code");
   guide.route("b").describeFile(wholeFile("a.ts"), "Without");
   guide.addMove({ from: "old.ts", to: "z.ts" });
-  for (const node of ["y", "x"]) guide.diagram.addNode(node, node.toUpperCase());
-  guide.diagram.connect("y", "x", "calls");
-  guide.diagram.connect("x", "y");
   return guide;
 }
 
@@ -39,12 +36,6 @@ function guideWithBlocks() {
     guide.addRoute({ id: route, title: route, block });
   }
   guide.addRoute({ id: "loose", title: "loose" });
-  guide.diagramOf().addNode("a", "Of the guide");
-  guide.diagramOf("z").addNode("a", "Of z");
-  const diagram = guide.diagramOf("y");
-  for (const node of ["b", "a"]) diagram.addNode(node, node);
-  diagram.connect("b", "a", "calls");
-  diagram.connect("a", "b");
   return guide;
 }
 
@@ -61,19 +52,16 @@ it("saves a changed guide over the stored one", () => {
   const guide = guides.find("g1")!;
   guide.route("b").removeStep(1);
   guide.updateRoute("a", { before: "b" });
-  guide.diagram.removeNode("y");
   guide.publish(NOW);
   guides.save(guide);
 
   expect(guides.find("g1")?.toState()).toEqual(guide.toState());
 });
 
-it("returns blocks with their routes and diagrams", () => {
+it("returns blocks with their routes", () => {
   guides.save(guideWithBlocks());
 
   expect(guides.find("g1")?.toState()).toMatchObject({
-    nodes: [{ id: "a", title: "Of the guide" }],
-    edges: [],
     routes: [
       { id: "b", block: "y" },
       { id: "a", block: "y" },
@@ -81,20 +69,8 @@ it("returns blocks with their routes and diagrams", () => {
       { id: "loose", block: null },
     ],
     blocks: [
-      { id: "z", title: "z", summary: "About z", nodes: [{ id: "a", title: "Of z" }], edges: [] },
-      {
-        id: "y",
-        title: "y",
-        summary: "About y",
-        nodes: [
-          { id: "b", title: "b" },
-          { id: "a", title: "a" },
-        ],
-        edges: [
-          { from: "b", to: "a", title: "calls" },
-          { from: "a", to: "b", title: null },
-        ],
-      },
+      { id: "z", title: "z", summary: "About z" },
+      { id: "y", title: "y", summary: "About y" },
     ],
   });
 });
@@ -108,7 +84,7 @@ it("saves changed blocks over the stored ones", () => {
   guides.save(guide);
 
   expect(guides.find("g1")?.toState()).toMatchObject({
-    blocks: [{ id: "z", title: "Renamed", summary: null, nodes: [{ id: "a" }] }],
+    blocks: [{ id: "z", title: "Renamed", summary: null }],
     routes: [{ block: null }, { block: "z" }, { block: "z" }, { block: null }],
   });
 });
@@ -118,7 +94,6 @@ it("deletes a guide with everything in it", () => {
   for (const guide of [fullGuide(), other]) {
     guide.addBlock({ id: "block", title: "Block" });
     guide.updateRoute("a", { block: "block" });
-    guide.diagramOf("block").addNode("a", "A");
     guides.save(guide);
   }
   guides.delete("g1");
@@ -180,11 +155,6 @@ it("opens a guide that was stored before there were blocks", () => {
       },
       { id: "s", block: null, title: "Second", reason: null, flow: null, files: [], steps: [] },
     ],
-    nodes: [
-      { id: "r", title: "Route" },
-      { id: "queue", title: "Queue" },
-    ],
-    edges: [{ from: "r", to: "queue", title: "job" }],
   });
 });
 
