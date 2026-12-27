@@ -1,5 +1,6 @@
 import { experimental_PluginRpcCallError as RpcCallError } from "@get-bb/plugin-sdk/app";
 import type { ChangedFile } from "../domain/diff";
+import type { FileGroupId } from "./state/file-groups";
 import type { GuideChanges } from "./state/guide-changes";
 
 export function pluralize(count: number, one: string, few: string, many: string): string {
@@ -11,6 +12,15 @@ export const formatFileCount = (count: number) => pluralize(count, "файл", "
 export const formatFileOf = (read: number, total: number) =>
   `${read} из ${pluralize(total, "файла", "файлов", "файлов")}`;
 export const formatLineCount = (count: number) => pluralize(count, "строка", "строки", "строк");
+
+export const FILE_GROUP_TITLES: Record<FileGroupId, string> = { code: "Код", tests: "Тесты", docs: "Документация" };
+
+export const FILE_COLORS: Record<ChangedFile["kind"], string> = {
+  added: "var(--diff-added)",
+  deleted: "var(--diff-removed)",
+  modified: "var(--file-accent)",
+  renamed: "var(--file-accent)",
+};
 
 export function getFileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
@@ -32,9 +42,7 @@ export function nameFiles(paths: readonly string[]): ReadonlyMap<string, string>
   );
 }
 
-export function describeOrigin({ kind, path, oldPath }: ChangedFile): string | null {
-  if (kind === "added") return "новый файл";
-  if (kind === "deleted") return "файл удалён";
+export function describeMove({ path, oldPath }: ChangedFile): string | null {
   if (oldPath === null) return null;
   return `перемещён из ${getFolder(oldPath) === getFolder(path) ? getFileName(oldPath) : oldPath}`;
 }

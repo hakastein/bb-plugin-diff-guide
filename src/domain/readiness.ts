@@ -17,26 +17,16 @@ export function findProblems(guide: Guide, diff: WorktreeDiff): string[] {
 
 function findBlockProblems(guide: Guide): string[] {
   if (guide.blocks.length === 0) return [];
-  const blockIds = new Set(guide.blocks.map(({ id }) => id));
   const routesByBlock = Map.groupBy(guide.routes, ({ block }) => block ?? "");
   const problems: string[] = [];
 
   for (const block of guide.blocks) {
     if (block.summary === null) problems.push(`block ${block.id} has no summary`);
-    const routes = routesByBlock.get(block.id) ?? [];
-    if (routes.length === 0) problems.push(`block ${block.id} has no routes`);
-    const routeIds = new Set(routes.map(({ id }) => id));
-    for (const node of block.diagram.toState().nodes) {
-      if (!routeIds.has(node.id)) problems.push(`block ${block.id}: diagram node ${node.id} is not one of its routes`);
-    }
+    if (!routesByBlock.has(block.id)) problems.push(`block ${block.id} has no routes`);
   }
 
   for (const route of guide.routes) {
     if (route.block === null) problems.push(`route ${route.id} is not in a block`);
-  }
-
-  for (const node of guide.diagram.toState().nodes) {
-    if (!blockIds.has(node.id)) problems.push(`diagram node ${node.id} is not a block`);
   }
 
   return problems;

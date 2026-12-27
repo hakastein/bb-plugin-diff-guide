@@ -15,12 +15,11 @@ const LINE_HEIGHT = 20;
 const CODE_FONT = {
   "--diffs-font-size": "13px",
   "--diffs-line-height": `${LINE_HEIGHT}px`,
-  "--diffs-gap-block": "4px",
   "--diffs-overflow-override": "hidden",
   "--diffs-scrollbar-gutter-override": "0px",
 } as CSSProperties;
 
-const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 4 };
+const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 0 };
 
 /** A few lines of the diff, as they are now. */
 export function KeyCode({ session, piece }: { session: ReadingSession; piece: KeyCodePiece }) {
@@ -47,7 +46,7 @@ export function KeyCode({ session, piece }: { session: ReadingSession; piece: Ke
   return (
     <div
       ref={pane}
-      className="overflow-hidden rounded-md bg-background"
+      className="overflow-hidden bg-background"
       style={{ minHeight: countShownLines(file, { file: file.path, lines }) * LINE_HEIGHT }}
     >
       {diff ? <FileDiff fileDiff={diff} options={options} metrics={METRICS} style={CODE_FONT} /> : null}

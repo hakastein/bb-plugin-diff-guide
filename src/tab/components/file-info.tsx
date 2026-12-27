@@ -1,11 +1,29 @@
-import { cn } from "@/lib/utils";
-import { getFileName, getFolder } from "../labels";
+import type { ChangedFile } from "../../domain/diff";
+import { FILE_COLORS, getFileName, getFolder } from "../labels";
 
-export function FilePath({ path, className }: { path: string; className?: string }) {
+type NamedFile = Pick<ChangedFile, "path" | "kind">;
+
+interface FileNameProps {
+  file: NamedFile;
+  name: string;
+}
+
+export function FileName({ file: { path, kind }, name }: FileNameProps) {
   return (
-    <span title={path} className={cn("flex min-w-0 items-baseline gap-2 font-mono text-[13px] leading-5", className)}>
-      <span className="min-w-0 truncate text-foreground @2xl:shrink-0">{getFileName(path)}</span>
-      <span className="hidden min-w-0 truncate text-subtle-foreground @2xl:inline">{getFolder(path)}</span>
+    <span title={path} className="min-w-0 font-mono text-[12px] leading-5 wrap-anywhere">
+      <span className="text-subtle-foreground">{name.slice(0, name.lastIndexOf("/") + 1)}</span>
+      <span style={{ color: FILE_COLORS[kind] }}>{getFileName(name)}</span>
+    </span>
+  );
+}
+
+export function FileTitle({ file: { path, kind } }: { file: NamedFile }) {
+  return (
+    <span className="min-w-0 text-[13px] leading-5 wrap-anywhere">
+      <span className="mr-2 font-medium" style={{ color: FILE_COLORS[kind] }}>
+        {getFileName(path)}
+      </span>
+      <span className="text-[12px] text-subtle-foreground">{getFolder(path)}</span>
     </span>
   );
 }

@@ -71,6 +71,13 @@
       "when": 1798300858960,
       "tag": "0009_guide_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798399324035,
+      "tag": "0010_drop_diagrams",
+      "breakpoints": true
     }
   ]
 }

@@ -35,11 +35,11 @@ function ViewButton({ label, icon, isOn, onClick }: ViewButtonProps) {
       aria-pressed={isOn}
       onClick={onClick}
       className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-md hover:bg-accent",
+        "grid size-6 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-accent",
         isOn ? "text-foreground" : "text-subtle-foreground",
       )}
     >
-      <Icon name={icon} className="size-4" />
+      <Icon name={icon} className="size-3.5" />
     </button>
   );
 }

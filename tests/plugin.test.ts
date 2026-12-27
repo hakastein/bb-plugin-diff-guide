@@ -62,9 +62,6 @@ it("writes a guide with commands and reads it in the tab", async () => {
     unplaced_lines: 0,
   });
   expect(await print("file", "describe", "read", "a.ts:11", "One more line")).toEqual({ route: "read", file: "a.ts" });
-  expect(await print("node", "create", "read", "Reading")).toEqual({ node: "read" });
-  expect(await print("node", "create", "queue", "Queue")).toEqual({ node: "queue" });
-  expect(await print("edge", "create", "read", "queue", "job")).toEqual({ edge: "read queue" });
   const shown = await print("show");
   expect(shown).toMatchObject({
     routes: [
@@ -78,8 +75,6 @@ it("writes a guide with commands and reads it in the tab", async () => {
         total_files: 1,
       },
     ],
-    nodes: { read: "Reading", queue: "Queue" },
-    edges: [{ from: "read", to: "queue", title: "job" }],
   });
   expect(shown).not.toHaveProperty("blocks");
   expect(shown.routes[0]).not.toHaveProperty("block");
@@ -133,16 +128,6 @@ it("groups routes into blocks and reads them in the tab", async () => {
     ["tab", "b.ts"],
   ] as const)
     await run("file", "describe", route, file, "Note");
-  for (const [id, title] of [
-    ["core", "Core"],
-    ["ui", "Screen"],
-  ] as const)
-    await run("node", "create", id, title);
-  await run("edge", "create", "core", "ui");
-  for (const id of ["rules", "tab"]) await run("node", "create", id, "Draft", "--block", "ui");
-  await run("edge", "create", "rules", "tab", "calls", "--block", "ui");
-  await run("edge", "create", "tab", "rules", "--block", "ui");
-  await run("edge", "delete", "rules", "tab", "--block", "ui");
   expect(await print("show")).toMatchObject({
     blocks: [
       { block: "core", title: "Core", summary: "Rules", read_files: 0, total_files: 1 },
@@ -150,8 +135,6 @@ it("groups routes into blocks and reads them in the tab", async () => {
         block: "ui",
         title: "Screen",
         summary: "What the reader sees",
-        nodes: { rules: "Draft", tab: "Draft" },
-        edges: [{ from: "tab", to: "rules" }],
         read_files: 0,
         total_files: 2,
       },
@@ -160,12 +143,8 @@ it("groups routes into blocks and reads them in the tab", async () => {
       { route: "rules", block: "core", read_files: 0, total_files: 1 },
       { route: "tab", block: "ui", read_files: 0, total_files: 2 },
     ],
-    nodes: { core: "Core", ui: "Screen" },
-    edges: [{ from: "core", to: "ui" }],
   });
 
-  await run("node", "delete", "rules", "--block", "ui");
-  await run("node", "update", "tab", "Tab", "--block", "ui");
   expect(await print("publish")).toMatchObject({
     blocks: [
       { block: "core", routes: 1, lines: 10, read_files: 0, total_files: 1 },
@@ -176,7 +155,7 @@ it("groups routes into blocks and reads them in the tab", async () => {
   const listGuides = async () => (await call("listGuides", { threadId: "thr_1" })) as GuideSummary[];
   const [{ id } = { id: "" }] = await listGuides();
   const { guide, files } = (await call("openGuide", { id })) as OpenGuide;
-  expect(guide.blocks).toMatchObject([{ id: "core" }, { id: "ui", nodes: [{ id: "tab", title: "Tab" }], edges: [] }]);
+  expect(guide.blocks).toMatchObject([{ id: "core" }, { id: "ui" }]);
   const versionOf = (path: string) => files.find((file) => file.path === path)?.version;
   const linesOf = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `+${from + i}`);
   const shared = [

@@ -2,7 +2,7 @@
 
 A bb plugin that walks a programmer through the code of a branch. An agent writes the guide: the task split into pieces of work, and what was done in each file and why. The person does the review. The plugin checks that the guide covers every changed line.
 
-A guide is an overview and routes made of steps. A route is one piece of work with the code changed for it. The card of a route says what was done in each file and why, and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The routes of a large change can be grouped into blocks. A block is one part of the change, with a summary, a diagram of its own and a page that shows only its routes. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
+A guide is an overview and routes made of steps. A route is one piece of work with the code changed for it. The card of a route says what was done in each file and why, and can show the key lines of the diff and a flowchart. Steps say which pieces of the diff belong to the route. The routes of a large change can be grouped into blocks. A block is one part of the change, with a summary and a page that shows only its routes. The diff covers everything since the worktree forked from its base: commits, uncommitted edits and untracked files.
 
 The specification is in [issue #1](https://github.com/hakastein/bb-plugin-diff-guide/issues/1). [Issue #20](https://github.com/hakastein/bb-plugin-diff-guide/issues/20) specifies blocks and read marks.
 
@@ -41,23 +41,25 @@ Blocks help when a guide has too many routes to take in at once. A guide without
 ```bash
 bb diff-guide block create letter "Sending the letter" --summary "Writes the letter with the link and sends it from the queue."
 bb diff-guide route update request --block letter             # moves a route into the block; `route create` takes --block too
-bb diff-guide node create letter "Sending the letter"         # the diagram of the guide connects blocks
-bb diff-guide node create request "Endpoint" --block letter   # the diagram of a block connects its routes
 bb diff-guide block update letter --title "The letter"        # changes the title, the summary or, with --before, the order
-bb diff-guide block delete letter                             # deletes the block and its diagram, keeps its routes
+bb diff-guide block delete letter                             # deletes the block, keeps its routes
 ```
 
-`publish` checks the blocks if the guide has any. Every block needs a summary and at least one route, and every route has to be in a block. A node of the guide's diagram has to carry the id of a block, and a node of a block's diagram the id of one of its routes.
+`publish` checks the blocks if the guide has any. Every block needs a summary and at least one route, and every route has to be in a block.
 
 Commands work on the latest guide of the current thread; `--guide <id>` picks another. Only `bb diff-guide delete <id>` always needs the id, which `list` prints, because a deleted guide cannot be restored. Commands print YAML. `bb diff-guide --help` lists them all.
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name. The color of a file's name and icon says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name. The color of a file's name says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
 
-A guide without blocks is one page: the overview, the diagram and the routes. A route shows its title and files; a click on it, or on its node in the diagram, opens its text and flowchart, then what was done in each file, with the file and its key code below. A click on a file or its code opens all changes of that file in place, under what the routes say about it; the page stays where it is, and a second click closes the file.
+A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups, each with its number of changed lines: code, tests and documentation. A click anywhere on a closed route opens its files, each with its whole path: what was done in it, with its key code below. A click on the title or the text of an open route closes it. Files work the same way: a click on a file or its code opens all changes of that file in place, the page stays where it is, and a click on the header closes the file.
 
-A guide with blocks starts with the overview, the diagram of the blocks and their cards. A click on a card or on a node of the diagram opens the page of that block: its summary, its diagram and only its routes. The title of the guide at the top of the page leads back to the place you left.
+The files of a route are grouped into code, tests and documentation. The path decides: `tests/`, `spec/`, `*.test.ts` and `*Test.php` are tests, `docs/` and `*.md` are documentation.
+
+In an open file the text of every route stands in the diff, above the code it is about: the key code of the route in this file, marked with a stripe on the left, or else its longest edit. In a file shared by several routes, other edits of a route carry its title; edits shorter than three lines carry none.
+
+A guide with blocks starts with the overview and the cards of the blocks. A click on a card opens the page of that block: its summary and only its routes. The title of the guide at the top of the page leads back to the place you left.
 
 When a route opens a file that has other changes too, the changed lines outside the route are dimmed. The lines of the route and the unchanged code stay bright. **Файлы** dims nothing.
 
@@ -96,6 +98,6 @@ bb plugin dev
 | `src/infrastructure`              | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree |
 | `src/cli`                         | The `bb diff-guide` commands                                                                    |
 | `src/rpc`                         | What the tab asks of the server                                                                 |
-| `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` and `diagram` draw                 |
+| `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` draws the code                     |
 | `skills`                          | How an agent writes a guide                                                                     |
 | `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                          |

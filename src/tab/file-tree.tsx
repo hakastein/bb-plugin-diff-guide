@@ -4,6 +4,7 @@ import { FileTree as Tree, useFileTree } from "@pierre/trees/react";
 import { experimental_useCodeTheme as useCodeTheme } from "@get-bb/plugin-sdk/app";
 import type { ReadMarks } from "../domain/read-marks";
 import { countDelta } from "../domain/route-files";
+import { FILE_COLORS } from "./labels";
 import treeStyles from "./file-tree.css" with { type: "text" };
 import type { PlannedFile } from "./state/reading-plan";
 import { isFileRead } from "./state/use-reading-session";
@@ -37,10 +38,10 @@ const COLORS = {
   "--trees-border-color-override": "var(--border)",
   "--trees-search-bg-override": "var(--background)",
   "--trees-search-font-weight-override": "400",
-  "--trees-status-added-override": "var(--diff-added)",
-  "--trees-status-deleted-override": "var(--diff-removed)",
-  "--trees-status-modified-override": "var(--file-accent)",
-  "--trees-status-renamed-override": "var(--file-accent)",
+  "--trees-status-added-override": FILE_COLORS.added,
+  "--trees-status-deleted-override": FILE_COLORS.deleted,
+  "--trees-status-modified-override": FILE_COLORS.modified,
+  "--trees-status-renamed-override": FILE_COLORS.renamed,
   "--trees-font-family-override": "var(--font-sans)",
   "--trees-font-size-override": "14px",
   "--trees-padding-inline-override": "8px",
