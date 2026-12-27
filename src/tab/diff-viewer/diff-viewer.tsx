@@ -23,7 +23,16 @@ import type { DiffStyle } from "../state/use-diff-style";
 import { CodeLine, UNTERMINATED_MARK, type Wrapping } from "./code-line";
 import "./diff-viewer.css";
 import { FoldRow } from "./fold-row";
-import { FOLD_HEIGHT, findEntryAt, findRow, layOut, limitHang, wrapLine, type Layout } from "./line-layout";
+import {
+  FOLD_HEIGHT,
+  findEntryAt,
+  findRow,
+  layOut,
+  limitHang,
+  measureColumns,
+  wrapLine,
+  type Layout,
+} from "./line-layout";
 import { layOutLines, type ScreenLine } from "./screen-lines";
 import { useCodeSelection, type CodeSelection } from "./use-code-selection";
 import { isUnterminated, useLineTokens } from "./use-line-tokens";
@@ -85,28 +94,20 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
 
   const columns = useMemo(() => listColumns(layout, file), [layout, file]);
   const digits = Math.max(String(Math.max(file.oldLines, file.newLines)).length, 2);
-  const textColumns = !isWrapped ? Infinity : metrics && fitText(metrics, columns.length, digits);
+  // Wrapped lines wait for the width of the viewer; unwrapped ones are laid out at once.
+  const isReady = !isWrapped || metrics !== null;
+  const wrapColumns = isWrapped && metrics ? fitText(metrics, columns.length, digits) : null;
   const { entries, partners } = useMemo(() => layOutLines(rows, items, layout), [rows, items, layout]);
-  const wrapping = useMemo(() => createWrapping(diff, textColumns ?? Infinity), [diff, textColumns]);
+  const wrapping = useMemo(() => createWrapping(diff, wrapColumns), [diff, wrapColumns]);
   const placed = useMemo(
     () =>
-      layOut(textColumns === null ? [] : entries, (row) => {
+      layOut(isReady ? entries : [], (row) => {
         const lines = 1 + wrapping(row, getSide(rows[row]!)).breaks.length;
         return lines * font.line;
       }),
-    [textColumns, entries, wrapping, rows, font.line],
+    [isReady, entries, wrapping, rows, font.line],
   );
-  const isReady = textColumns !== null;
-
-  const latest = useRef(placed);
-  useLayoutEffect(() => scrollAnchor.register(root.current, readRows(latest)), [scrollAnchor]);
-  useLayoutEffect(() => {
-    latest.current = placed;
-    scrollAnchor.restore();
-  }, [scrollAnchor, placed]);
-  useLayoutEffect(() => {
-    if (isReady && anchor !== null) scrollAnchor.jump(root.current, anchor.row, anchor.offset);
-  }, [scrollAnchor, isReady, anchor]);
+  useAnchoredRows(scrollAnchor, root, placed, isReady ? anchor : null);
 
   const range = useVisibleRange(root, scrollAnchor, placed);
   const shown = new Set(pinned.current.map((row) => findRow(placed, row)).filter((index) => index >= 0));
@@ -236,11 +237,11 @@ function fitText({ width, character }: Metrics, columns: number, digits: number)
   return Math.max(1, Math.floor(perColumn));
 }
 
-/** Wraps the cells of `diff` at `columns` characters, each once. */
-function createWrapping(diff: FileDiff, columns: number): (index: number, side: Side) => Wrapping {
+/** Wraps the cells of `diff` at `columns` characters, each once; null leaves them unwrapped. */
+function createWrapping(diff: FileDiff, columns: number | null): (index: number, side: Side) => Wrapping {
   const known = new Map<string, Wrapping>();
   return (index, side) => {
-    if (columns === Infinity) return UNWRAPPED;
+    if (columns === null) return UNWRAPPED;
     const key = `${side} ${index}`;
     let found = known.get(key);
     if (found === undefined) {
@@ -251,6 +252,25 @@ function createWrapping(diff: FileDiff, columns: number): (index: number, side: 
     }
     return found;
   };
+}
+
+/** Keeps the scroll anchor on the rows of `placed`, and puts `anchor` at its height when it is given. */
+function useAnchoredRows(
+  scrollAnchor: ScrollAnchor,
+  root: RefObject<HTMLElement>,
+  placed: Layout,
+  anchor: RowAnchor | null,
+): void {
+  const latest = useRef(placed);
+  useLayoutEffect(() => scrollAnchor.register(root.current, readRows(latest)), [scrollAnchor, root]);
+  // Updates `latest` before restoring, and restores before the jump, so both read the new layout.
+  useLayoutEffect(() => {
+    latest.current = placed;
+    scrollAnchor.restore();
+  }, [scrollAnchor, placed]);
+  useLayoutEffect(() => {
+    if (anchor !== null) scrollAnchor.jump(root.current, anchor.row, anchor.offset);
+  }, [scrollAnchor, root, anchor]);
 }
 
 /** The rows of the latest layout, for the scroll anchor. */
@@ -279,13 +299,7 @@ function listColumns(layout: DiffStyle, { kind }: ChangedFile): Column[] {
   return kind === "deleted" ? ["old"] : ["old", "new"];
 }
 
-const WIDE =
-  /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/gu;
-
-/** The width of the longest line in characters of the code font. */
+/** The width of the longest line in characters of the code font, with the padding of the code cell. */
 function measureWidth(lines: readonly string[]): number {
-  return lines.reduce(
-    (widest, line) => Math.max(widest, line.replaceAll("\t", "    ").replace(WIDE, "  ").length + 2),
-    0,
-  );
+  return lines.reduce((widest, line) => Math.max(widest, measureColumns(line) + CODE_PADDING), 0);
 }

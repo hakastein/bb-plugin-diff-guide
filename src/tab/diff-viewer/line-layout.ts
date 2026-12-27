@@ -18,6 +18,21 @@ const TAB_SIZE = 4;
 const HANG_DEPTH = 2;
 const WIDE =
   /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/u;
+/** The first character `WIDE` matches: below it, which is nearly all code, the slow match is skipped. */
+const FIRST_WIDE = "\u00a9";
+
+/** The columns `char` takes when it starts at `column`: a tab reaches the next multiple of 4, CJK and pictographs take 2. */
+function measureChar(char: string, column: number): number {
+  if (char === "\t") return TAB_SIZE - (column % TAB_SIZE);
+  return char >= FIRST_WIDE && WIDE.test(char) ? 2 : 1;
+}
+
+/** The columns `text` takes on one unwrapped screen line. */
+export function measureColumns(text: string): number {
+  let column = 0;
+  for (const char of text) column += measureChar(char, column);
+  return column;
+}
 
 /** Offsets at which a line goes on in the next screen line: after a space or a tab, or inside a word longer than the column. */
 export function wrapLine(text: string, columns: number): number[] {
@@ -28,14 +43,16 @@ export function wrapLine(text: string, columns: number): number[] {
   let [indent, column, start, offset] = [0, 0, 0, 0];
   let space = { offset: -1, column: 0 };
   for (const char of text) {
-    const width = char === "\t" ? TAB_SIZE - (column % TAB_SIZE) : WIDE.test(char) ? 2 : 1;
+    let width = measureChar(char, column);
     if (indent + column + width > columns && offset > start && char !== " ") {
       const isAtSpace = space.offset > start;
       start = isAtSpace ? space.offset : offset;
       breaks.push(start);
       [indent, column] = [hang, isAtSpace ? column - space.column : 0];
+      // A tab that opens the next screen line reaches a tab stop counted from there.
+      width = measureChar(char, column);
     }
-    column += char === "\t" ? TAB_SIZE - (column % TAB_SIZE) : width;
+    column += width;
     offset += char.length;
     if (char === " " || char === "\t") space = { offset, column };
   }
