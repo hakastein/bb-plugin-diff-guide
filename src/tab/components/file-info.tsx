@@ -12,7 +12,7 @@ export function FileName({ file: { path, kind }, name }: FileNameProps) {
   return (
     <span title={path} className="min-w-0 font-mono text-[12px] leading-5 wrap-anywhere">
       <span className="text-subtle-foreground">{name.slice(0, name.lastIndexOf("/") + 1)}</span>
-      <span style={{ color: FILE_COLORS[kind] }}>{getFileName(path)}</span>
+      <span style={{ color: FILE_COLORS[kind] }}>{getFileName(name)}</span>
     </span>
   );
 }

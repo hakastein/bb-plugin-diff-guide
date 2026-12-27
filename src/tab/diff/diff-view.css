@@ -20,7 +20,7 @@
   padding-block: 0;
 }
 
-/* A note and the key lines it is about share one stripe; the row of a note is empty in the other column. */
+/* The viewer tints the row of a note in both columns; only the cell with the note keeps a tint. */
 [data-line-annotation],
 [data-gutter-buffer="annotation"] {
   --diffs-annotation-bg: var(--diffs-bg);

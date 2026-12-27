@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { countDelta, selectFileLines } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { FileTitle, LineDelta } from "./components/file-info";
-import { NotesWithoutCode } from "./components/notes-without-code";
+import { NoteList } from "./components/note-list";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
 import { toggleArea } from "./components/toggle-area";
 import { ViewButtons } from "./components/view-buttons";
@@ -13,6 +13,7 @@ import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { readRowLine } from "./diff/paint-rows";
+import { placeNotes } from "./diff/place-notes";
 import { findFocus } from "./diff/route-focus";
 import { describeMove } from "./labels";
 import type { RouteFile } from "./state/reading-plan";
@@ -34,6 +35,8 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   const style = useDiffStyle(box);
   const [opened, setOpened] = useState<{ anchor: LineAnchor | null } | null>(null);
   const focus = useMemo(() => findFocus(item), [item]);
+  const isOpened = opened !== null;
+  const notes = useMemo(() => (isOpened ? placeNotes(file, plan.routes) : null), [isOpened, file, plan.routes]);
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const shown = opened ? whole : item;
   const delta = countDelta([shown]);
@@ -99,9 +102,13 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
             </p>
           </div>
         ) : null}
-        {opened ? (
+        {opened && notes ? (
           <>
-            <NotesWithoutCode routes={plan.routes} path={file.path} className="px-2 py-2" />
+            {notes.unplaced.length > 0 ? (
+              <div {...toggleArea("file", toggle)} className="cursor-pointer px-2 py-2">
+                <NoteList notes={notes.unplaced} />
+              </div>
+            ) : null}
             <LoadedDiff session={session} file={file}>
               {(diff) => (
                 <InlineDiff
@@ -111,6 +118,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
                   diffStyle={style.diffStyle}
                   focus={focus}
                   anchor={opened.anchor}
+                  notes={notes}
                 />
               )}
             </LoadedDiff>

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { VirtualizedFileDiff, type FileDiffMetadata } from "@pierre/diffs";
 import { FileDiff, useVirtualizer } from "@pierre/diffs/react";
 import type { ChangedFile } from "../../domain/diff";
@@ -7,7 +7,7 @@ import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import { AddToChat } from "./add-to-chat";
 import { renderCodeNotes } from "./code-notes";
-import { listNotedLines, placeNotes, type CodeNote } from "./place-notes";
+import type { CodeNote, FileNotes } from "./place-notes";
 import { useCodeSelection } from "./use-code-selection";
 import { CODE_FONT, METRICS, useDiffOptions } from "./use-diff-options";
 
@@ -23,9 +23,10 @@ interface InlineDiffProps {
   diffStyle: DiffStyle;
   focus: ReadonlySet<ChangedLine> | null;
   anchor: LineAnchor | null;
+  notes: FileNotes;
 }
 
-export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: InlineDiffProps) {
+export function InlineDiff({ session, file, diff, diffStyle, focus, anchor, notes }: InlineDiffProps) {
   const pane = useRef<HTMLDivElement>(null);
   const selected = useCodeSelection(pane);
   const { restore } = selected;
@@ -45,10 +46,7 @@ export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: In
     },
     [restore, page],
   );
-  const { routes } = session.plan;
-  const notes = useMemo(() => placeNotes(file, routes), [file, routes]);
-  const noted = useMemo(() => listNotedLines(file, routes), [file, routes]);
-  const options = useDiffOptions({ session, focus, noted, diffStyle, onRender });
+  const options = useDiffOptions({ session, focus, keyRows: notes.keyRows, diffStyle, onRender });
   return (
     <div ref={pane} className="overflow-clip bg-background">
       <FileDiff<CodeNote[]>
@@ -56,7 +54,7 @@ export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: In
         options={options}
         metrics={METRICS}
         style={CODE_FONT}
-        lineAnnotations={notes}
+        lineAnnotations={notes.placed}
         renderAnnotation={renderCodeNotes}
       />
       <AddToChat file={file} diff={diff} selected={selected} pane={pane} />

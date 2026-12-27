@@ -5,6 +5,7 @@ import type { ChangedLine } from "../../domain/piece";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import diffStyles from "./diff-view.css" with { type: "text" };
+import type { RowId } from "./diff-rows";
 import { paintRows } from "./paint-rows";
 
 const LINE_HEIGHT = 22;
@@ -25,14 +26,14 @@ const FIXED_OPTIONS = {
 interface DiffOptionsInput {
   session: Pick<ReadingSession, "isWrapped">;
   focus: ReadonlySet<ChangedLine> | null;
-  noted: ReadonlySet<ChangedLine>;
+  keyRows: ReadonlySet<RowId>;
   diffStyle: DiffStyle;
   onRender(root: ShadowRoot, view: object): void;
 }
 
 type DiffOptions = NonNullable<FileDiffProps<undefined, undefined>["options"]>;
 
-export function useDiffOptions({ session: { isWrapped }, focus, noted, diffStyle, onRender }: DiffOptionsInput) {
+export function useDiffOptions({ session: { isWrapped }, focus, keyRows, diffStyle, onRender }: DiffOptionsInput) {
   const { mode } = useCodeTheme();
   return useMemo(
     () =>
@@ -43,10 +44,10 @@ export function useDiffOptions({ session: { isWrapped }, focus, noted, diffStyle
         overflow: isWrapped ? "wrap" : "scroll",
         onPostRender({ shadowRoot }: HTMLElement, view: object) {
           if (shadowRoot === null) return;
-          paintRows(shadowRoot, { focus, noted, isWrapped });
+          paintRows(shadowRoot, { focus, keyRows, isWrapped });
           onRender(shadowRoot, view);
         },
       }) as const satisfies DiffOptions,
-    [mode, focus, noted, isWrapped, diffStyle, onRender],
+    [mode, focus, keyRows, isWrapped, diffStyle, onRender],
   );
 }

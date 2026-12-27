@@ -1,7 +1,7 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { countDelta } from "../domain/route-files";
 import { FileTitle, LineDelta } from "./components/file-info";
-import { NotesWithoutCode } from "./components/notes-without-code";
+import { NoteList } from "./components/note-list";
 import { Notice } from "./components/notice";
 import { ReadCheckbox } from "./components/progress";
 import { Split } from "./components/split";
@@ -9,6 +9,7 @@ import { UnreadList } from "./components/unread-list";
 import { ViewButtons } from "./components/view-buttons";
 import { DiffView } from "./diff/diff-view";
 import { LoadedDiff } from "./diff/loaded-diff";
+import { placeNotes } from "./diff/place-notes";
 import { FileTree } from "./file-tree";
 import { formatFileCount, getFileName } from "./labels";
 import type { PlannedFile } from "./state/reading-plan";
@@ -62,6 +63,7 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
   const pane = useRef<HTMLDivElement>(null!);
   const style = useDiffStyle(pane);
   const delta = countDelta([item]);
+  const notes = useMemo(() => placeNotes(file, plan.routes), [file, plan.routes]);
   return (
     <div ref={pane} className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-border-seam bg-surface-recessed-solid pr-2 pl-3 py-0.5">
@@ -73,13 +75,20 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
         <ViewButtons {...session} {...style} />
         <ReadCheckbox checked={isFileRead(read, item)} onChange={(checked) => setRead(item.parts, checked)} />
       </div>
-      <NotesWithoutCode
-        routes={plan.routes}
-        path={file.path}
-        className="shrink-0 border-b border-border-seam px-4 py-2"
-      />
+      {notes.unplaced.length > 0 ? (
+        <NoteList notes={notes.unplaced} className="shrink-0 border-b border-border-seam px-4 py-2" />
+      ) : null}
       <LoadedDiff session={session} file={file}>
-        {(diff) => <DiffView key={file.path} session={session} file={file} diff={diff} diffStyle={style.diffStyle} />}
+        {(diff) => (
+          <DiffView
+            key={file.path}
+            session={session}
+            file={file}
+            diff={diff}
+            diffStyle={style.diffStyle}
+            notes={notes}
+          />
+        )}
       </LoadedDiff>
     </div>
   );

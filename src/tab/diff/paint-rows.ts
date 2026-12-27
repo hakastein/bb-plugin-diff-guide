@@ -1,9 +1,10 @@
 import type { ChangedLine } from "../../domain/piece";
 import { formatLineCount } from "../labels";
+import type { RowId } from "./diff-rows";
 
 export interface PaintOptions {
   focus: ReadonlySet<ChangedLine> | null;
-  noted: ReadonlySet<ChangedLine>;
+  keyRows: ReadonlySet<RowId>;
   isWrapped: boolean;
 }
 
@@ -22,7 +23,7 @@ export function paintRows(root: ShadowRoot, options: PaintOptions): void {
   for (const separator of root.querySelectorAll("[data-unmodified-lines]")) translateSeparator(separator);
 }
 
-function paintCode(code: Element, { focus, noted, isWrapped }: PaintOptions): void {
+function paintCode(code: Element, { focus, keyRows, isWrapped }: PaintOptions): void {
   setFlag(code, "data-focused", focus !== null);
   const gutter = code.querySelector("[data-gutter]")?.children ?? [];
   const rows = code.querySelector("[data-content]")?.children ?? [];
@@ -33,11 +34,15 @@ function paintCode(code: Element, { focus, noted, isWrapped }: PaintOptions): vo
       for (const element of [row, gutter[index]]) if (element) setFlag(element, "data-noted", hasNote);
     }
     if (line === null || !(row instanceof HTMLElement)) continue;
+    const isKey =
+      line.changed === null
+        ? !code.hasAttribute("data-deletions") && keyRows.has(` ${line.number}`)
+        : keyRows.has(line.changed);
     const isFocused = focus !== null && (line.changed === null || focus.has(line.changed));
     for (const element of [row, gutter[index]]) {
       if (element === undefined) continue;
       setFlag(element, "data-focus", isFocused);
-      setFlag(element, "data-noted", line.changed !== null && noted.has(line.changed));
+      setFlag(element, "data-noted", isKey);
     }
     setFlag(row, "data-rewritten", isRewritten(row));
     setHangingIndent(row, isWrapped);
