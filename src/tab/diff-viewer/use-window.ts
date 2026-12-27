@@ -1,5 +1,5 @@
-import { useLayoutEffect, type RefObject } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import { findSegment, type Segment } from "./screen-lines";
 
 interface WindowInput {
@@ -21,13 +21,22 @@ export const FOLD_HEIGHT = 48;
 export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pinned }: WindowInput) {
   const isWindowed = segments.length > MAX_WHOLE;
   const measureTop = () => root.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  const unwindowedHeights = useRef(new Map<string, number>());
+  const prefixHeights = useRef(new Map<string, number>());
+  const latestSegments = useRef(segments);
+  const prevFirstMounted = useRef(0);
 
-  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
+  const virtualizer = useVirtualizer<HTMLElement, HTMLElement, string>({
     enabled: isWindowed,
     count: segments.length,
     getScrollElement: () => scroller,
     initialRect: { width: 0, height: scroller.clientHeight },
-    estimateSize: (index) => estimateHeight(segments[index]!, lineHeight),
+    initialOffset: () => (root.current ? Math.max(0, -measureTop()) : 0),
+    initialMeasurementsCache: isWindowed
+      ? buildInitialMeasurements(segments, unwindowedHeights.current, lineHeight)
+      : [],
+    // Keep at least the last measured height for the same segment start so opening a fold into a wrapped segment does not underestimate and evict it.
+    estimateSize: (index) => estimateSegmentHeight(segments[index]!, lineHeight, prefixHeights.current),
     getItemKey: (index) => segments[index]!.key,
     overscan: 1,
     // The offset is that of this diff: the page scrolls more than one.
@@ -54,7 +63,29 @@ export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pin
     },
   });
 
-  useLayoutEffect(() => virtualizer.measure(), [virtualizer, isWrapped]);
+  useLayoutEffect(() => {
+    // In a flow-laid-out table, only segments emerging from the top gap or cached segments completely above the viewport shift visible rows.
+    virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) => {
+      const scrollOffset = instance.scrollOffset ?? 0;
+      if (item.index < prevFirstMounted.current) return item.start < scrollOffset;
+      if (!instance.itemSizeCache.has(item.key)) return false;
+      return item.end <= scrollOffset;
+    };
+  }, [virtualizer]);
+
+  useLayoutEffect(() => {
+    prefixHeights.current.clear();
+    virtualizer.measure();
+  }, [virtualizer, isWrapped]);
+
+  useLayoutEffect(() => {
+    if (isWindowed) return;
+    const observer = new ResizeObserver(() => {
+      recordSegmentHeights(root.current, latestSegments.current, unwindowedHeights.current, prefixHeights.current);
+    });
+    observer.observe(root.current);
+    return () => observer.disconnect();
+  }, [isWindowed]);
 
   const shown: Shown[] = [];
   if (isWindowed) {
@@ -72,16 +103,29 @@ export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pin
   }
 
   useLayoutEffect(() => {
-    if (!isWindowed) return;
+    latestSegments.current = segments;
+    if (!isWindowed) {
+      prevFirstMounted.current = 0;
+      recordSegmentHeights(root.current, segments, unwindowedHeights.current, prefixHeights.current);
+      return;
+    }
+    unwindowedHeights.current.clear();
     virtualizer.measureElement(null);
     // The viewer library takes no refs: its bodies come in the order of `shown`.
     const bodies = root.current.querySelector("table")?.tBodies ?? [];
+    const isVisible = root.current.clientWidth > 0;
     for (const [place, body] of [...bodies].entries()) {
       const part = shown[place];
       if (part === undefined || !("index" in part)) continue;
       body.dataset.index = String(part.index);
       virtualizer.measureElement(body);
+      if (!isVisible) continue;
+      const segment = segments[part.index];
+      const prefix = segment !== undefined ? segmentPrefix(segment.key) : null;
+      if (prefix !== null) prefixHeights.current.set(prefix, Math.round(body.getBoundingClientRect().height));
     }
+    const firstMounted = shown.find((part): part is { index: number } => "index" in part)?.index;
+    if (firstMounted !== undefined) prevFirstMounted.current = firstMounted;
   });
 
   const locateRow = (row: number): number | null => {
@@ -95,6 +139,58 @@ export function useWindow({ root, scroller, segments, lineHeight, isWrapped, pin
   };
 
   return { shown, isWindowed, locateRow };
+}
+
+function recordSegmentHeights(
+  root: HTMLElement,
+  segments: readonly Segment[],
+  heights: Map<string, number>,
+  prefixHeights: Map<string, number>,
+): void {
+  // Skip hidden tabs so display: none never overwrites measured heights with 0.
+  if (root.clientWidth === 0) return;
+  heights.clear();
+  const bodies = root.querySelector("table")?.tBodies ?? [];
+  for (const [index, body] of [...bodies].entries()) {
+    const segment = segments[index];
+    if (segment === undefined) continue;
+    const height = Math.round(body.getBoundingClientRect().height);
+    heights.set(segment.key, height);
+    const prefix = segmentPrefix(segment.key);
+    if (prefix !== null) prefixHeights.set(prefix, height);
+  }
+}
+
+function estimateSegmentHeight(
+  segment: Segment,
+  lineHeight: number,
+  prefixHeights: ReadonlyMap<string, number>,
+): number {
+  const base = estimateHeight(segment, lineHeight);
+  const prefix = segmentPrefix(segment.key);
+  return prefix !== null ? Math.max(base, prefixHeights.get(prefix) ?? 0) : base;
+}
+
+function segmentPrefix(key: string): string | null {
+  const dash = key.indexOf("-");
+  return dash === -1 ? null : key.slice(0, dash);
+}
+
+function buildInitialMeasurements(
+  segments: readonly Segment[],
+  heights: ReadonlyMap<string, number>,
+  lineHeight: number,
+): VirtualItem<string>[] {
+  if (heights.size === 0) return [];
+  const items: VirtualItem<string>[] = [];
+  let start = 0;
+  for (const [index, segment] of segments.entries()) {
+    const measured = heights.get(segment.key);
+    const size = measured ?? estimateHeight(segment, lineHeight);
+    if (measured !== undefined) items.push({ index, key: segment.key, start, size, end: start + size, lane: 0 });
+    start += size;
+  }
+  return items;
 }
 
 function sumEstimates(segments: readonly Segment[], before: number, lineHeight: number): number {
