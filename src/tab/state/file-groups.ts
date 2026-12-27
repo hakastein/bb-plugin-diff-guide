@@ -28,3 +28,28 @@ export function groupFiles<T extends { file: { path: string } }>(items: readonly
     return own ? [{ id, items: own }] : [];
   });
 }
+
+export interface Folder<T> {
+  /** Ends with a slash; empty for the root of the repository. */
+  path: string;
+  items: T[];
+}
+
+const JOINED_DEPTH = 2;
+
+export function groupByFolder<T extends { file: { path: string } }>(items: readonly T[]): Folder<T>[] {
+  const own = new Set(items.map(({ file }) => getFolder(file.path)));
+  const findHome = ({ file }: T) => {
+    const parts = getFolder(file.path).split("/").slice(0, -1);
+    for (let depth = Math.max(1, parts.length - JOINED_DEPTH); depth < parts.length; depth++) {
+      const folder = `${parts.slice(0, depth).join("/")}/`;
+      if (own.has(folder)) return folder;
+    }
+    return getFolder(file.path);
+  };
+  return [...Map.groupBy(items, findHome)].map(([path, own]) => ({ path, items: own }));
+}
+
+function getFolder(path: string): string {
+  return path.slice(0, path.lastIndexOf("/") + 1);
+}

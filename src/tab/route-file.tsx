@@ -85,13 +85,13 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
         {note && !opened ? (
-          <p className="max-w-[760px] py-2.5 pr-3 pl-[28px] text-[13px] leading-5 text-foreground">
+          <p className="max-w-[760px] px-2 py-1.5 text-[13px] leading-5 text-foreground">
             <CodeText text={note} />
           </p>
         ) : null}
         {opened ? (
           <>
-            <NotesWithoutCode routes={plan.routes} path={file.path} className="max-w-[760px] py-2 pr-3 pl-[28px]" />
+            <NotesWithoutCode routes={plan.routes} path={file.path} className="max-w-[760px] px-2 py-1.5" />
             <LoadedDiff session={session} file={file}>
               {(diff) => (
                 <InlineDiff

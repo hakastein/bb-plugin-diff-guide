@@ -1,18 +1,39 @@
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import type { ChangedFile } from "../../domain/diff";
-import { FILE_COLORS } from "../labels";
+import { FILE_COLORS, getFileName } from "../labels";
+import { groupByFolder } from "../state/file-groups";
 
-interface FilePathProps {
-  file: Pick<ChangedFile, "path" | "kind">;
-  className?: string;
+type NamedFile = Pick<ChangedFile, "path" | "kind">;
+
+function FileName({ file: { path, kind } }: { file: NamedFile }) {
+  return <span style={{ color: FILE_COLORS[kind] }}>{getFileName(path)}</span>;
 }
 
-export function FilePath({ file: { path, kind }, className }: FilePathProps) {
-  const nameStart = path.lastIndexOf("/") + 1;
+export function FilePath({ file, className }: { file: NamedFile; className?: string }) {
   return (
     <span className={cn("min-w-0 font-mono break-all", className)}>
-      <span className="text-subtle-foreground">{path.slice(0, nameStart)}</span>
-      <span style={{ color: FILE_COLORS[kind] }}>{path.slice(nameStart)}</span>
+      <span className="text-subtle-foreground">{file.path.slice(0, file.path.lastIndexOf("/") + 1)}</span>
+      <FileName file={file} />
+    </span>
+  );
+}
+
+export function FileRow({ items }: { items: readonly { file: NamedFile }[] }) {
+  return (
+    <span className="flex flex-wrap gap-x-5 font-mono text-[12px] leading-5">
+      {groupByFolder(items).map((folder) => (
+        <span key={folder.path} className="min-w-0 pl-6 -indent-6 break-words text-subtle-foreground">
+          {folder.path}
+          {folder.items.map(({ file }, index) => (
+            <Fragment key={file.path}>
+              {index > 0 ? ", " : folder.items.length > 1 ? " " : null}
+              {file.path.slice(folder.path.length, file.path.lastIndexOf("/") + 1)}
+              <FileName file={file} />
+            </Fragment>
+          ))}
+        </span>
+      ))}
     </span>
   );
 }

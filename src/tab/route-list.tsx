@@ -6,11 +6,11 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
-import { FilePath, LineDelta } from "./components/file-info";
+import { FileRow, LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
 import { FILE_GROUP_TITLES, formatFileOf } from "./labels";
 import { RouteFileItem } from "./route-file";
-import { groupFiles } from "./state/file-groups";
+import { groupFiles, type FileGroupId } from "./state/file-groups";
 import type { ReadingRoute } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
@@ -62,8 +62,6 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = route.files.some((item) => read.isEdited(item));
   const groups = useMemo(() => groupFiles(route.files), [route.files]);
-  const code = groups.find(({ id }) => id === "code");
-  const rest = groups.filter((group) => group !== code);
   const card = useRef<HTMLElement>(null!);
   const header = useRef<HTMLDivElement>(null!);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -109,7 +107,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
         </button>
       </div>
       {route.reason || route.flow ? (
-        <div className="pr-3 pb-3 pl-[58px]">
+        <div className="px-3 pb-2.5">
           {route.reason ? (
             <p className="max-w-[720px] text-[14px] leading-5 text-foreground">
               <CodeText text={route.reason} />
@@ -121,13 +119,13 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
         </div>
       ) : null}
       {isOpen ? (
-        <div className="space-y-7 rounded-b-lg border-t border-border bg-background p-4">
+        <div className="space-y-5 rounded-b-lg border-t border-border bg-background p-2">
           {groups.map(({ id, items }) => (
             <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
-              <h3 className="mb-2.5 text-[13px] leading-5 font-medium text-foreground">
-                {FILE_GROUP_TITLES[id]} <span className="text-subtle-foreground">({items.length})</span>
+              <h3 className="mb-1.5">
+                <GroupTitle id={id} count={items.length} />
               </h3>
-              <ul className="space-y-3">
+              <ul className="space-y-2">
                 {items.map((file) => (
                   <RouteFileItem key={file.file.path} item={file} session={session} />
                 ))}
@@ -138,26 +136,24 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
       ) : (
         <button
           onClick={toggle}
-          className="block w-full space-y-1.5 rounded-b-lg border-t border-border bg-background py-2.5 pr-3 pl-[58px] text-left text-[12px] leading-5 text-subtle-foreground hover:bg-accent"
+          className="block w-full space-y-2 rounded-b-lg border-t border-border bg-background px-3 py-2 text-left hover:bg-accent"
         >
-          {code ? (
-            <span className="flex flex-wrap gap-x-4">
-              {code.items.map(({ file }) => (
-                <FilePath key={file.path} file={file} />
-              ))}
+          {groups.map(({ id, items }) => (
+            <span key={id} className="block">
+              <GroupTitle id={id} count={items.length} />
+              <FileRow items={items} />
             </span>
-          ) : null}
-          {rest.length > 0 ? (
-            <span className="flex flex-wrap gap-x-4">
-              {rest.map(({ id, items }) => (
-                <span key={id}>
-                  {FILE_GROUP_TITLES[id]} ({items.length})
-                </span>
-              ))}
-            </span>
-          ) : null}
+          ))}
         </button>
       )}
     </section>
+  );
+}
+
+function GroupTitle({ id, count }: { id: FileGroupId; count: number }) {
+  return (
+    <span className="block text-[13px] leading-5 font-medium text-foreground">
+      {FILE_GROUP_TITLES[id]} <span className="font-normal text-subtle-foreground">({count})</span>
+    </span>
   );
 }
