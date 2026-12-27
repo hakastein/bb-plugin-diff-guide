@@ -25,7 +25,7 @@ import type { DiffStyle } from "../state/use-diff-style";
 import { CodeLine, UNTERMINATED_MARK, type Wrapping } from "./code-line";
 import "./diff-viewer.css";
 import { FoldRow } from "./fold-row";
-import { FOLD_HEIGHT, findRow, layOut, limitHang, measureColumns, wrapLine } from "./line-layout";
+import { FOLD_HEIGHT, findRow, layOut, limitHang, measureColumns, wrapLine, type WidthOf } from "./line-layout";
 import { findSpot, findSpotTop, type SpotLayout } from "./reading-spot";
 import { layOutLines, type Entry, type ScreenLine } from "./screen-lines";
 import { useCodeSelection, type CodeSelection } from "./use-code-selection";
@@ -56,10 +56,11 @@ interface DiffViewerProps {
   onPress?(anchor: RowAnchor | null): void;
 }
 
-/** The width of the code font and of the viewer, in px. */
 interface Metrics {
   width: number;
+  /** The width of `0` in the code font in px. */
   character: number;
+  widthOf: WidthOf;
 }
 
 const FONTS = { normal: { size: 14, line: 22 }, small: { size: 13, line: 20 } };
@@ -71,7 +72,8 @@ const CODE_PADDING = 2;
 const NO_NOTES: Pick<FileNotes, "placed" | "keyRows"> = { placed: [], keyRows: new Set() };
 const SIDES: readonly Side[] = ["old", "new"];
 const UNWRAPPED: Wrapping = { breaks: [], hang: 0 };
-const widthOf = () => 1;
+/** Stands in for the widths of the code font until the viewer is shown. */
+const ONE_COLUMN: WidthOf = () => 1;
 
 /** Draws a diff inside a `PageScroller`. Only the entries near the screen and all the notes are in the page. */
 export function DiffViewer(props: DiffViewerProps) {
@@ -89,6 +91,7 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
   const palette = useCodePalette();
   const font = FONTS[size];
   const metrics = useMetrics(root, ruler);
+  const widthOf = metrics?.widthOf ?? ONE_COLUMN;
 
   const columns = useMemo(() => listColumns(layout, file), [layout, file]);
   const digits = Math.max(String(Math.max(file.oldLines, file.newLines)).length, 2);
@@ -100,7 +103,7 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
     [rows, items, layout, notes],
   );
   const noteHeights = useNoteHeights(root, entries, columns, metrics?.width);
-  const wrapping = useMemo(() => createWrapping(diff, wrapColumns), [diff, wrapColumns]);
+  const wrapping = useMemo(() => createWrapping(diff, wrapColumns, widthOf), [diff, wrapColumns, widthOf]);
   const placed = useMemo((): SpotLayout => {
     const breaksOf = (row: number) => wrapping(row, getSide(rows[row]!)).breaks;
     const heightOf = (row: number) => (1 + breaksOf(row).length) * font.line;
@@ -127,8 +130,8 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
   useCodeSelection({ root, scroller, diff, items, columns, pinned, scrollBy, onSelect: props.onSelect });
 
   const widths = useMemo(
-    () => (isWrapped ? null : { old: measureWidth(diff, "old"), new: measureWidth(diff, "new") }),
-    [isWrapped, diff],
+    () => (isWrapped ? null : { old: measureWidth(diff, "old", widthOf), new: measureWidth(diff, "new", widthOf) }),
+    [isWrapped, diff, widthOf],
   );
   const press = ({ target }: MouseEvent) => {
     if (props.onPress === undefined || document.getSelection()?.isCollapsed === false) return;
@@ -252,15 +255,18 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
   );
 }
 
-/** The width of the viewer and of a character of its font; null until the viewer is shown. A hidden viewer keeps the last. */
 function useMetrics(root: RefObject<HTMLElement>, ruler: RefObject<HTMLElement>): Metrics | null {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   useLayoutEffect(() => {
     const read = () => {
       const width = root.current.getBoundingClientRect().width;
       const character = ruler.current.getBoundingClientRect().width / RULER.length;
+      // A hidden viewer has no width; it keeps the last one, so that it is shown again without a new layout.
       if (width === 0 || character === 0) return;
-      setMetrics((known) => (known?.width === width && known.character === character ? known : { width, character }));
+      setMetrics((known) => {
+        if (known?.character !== character) return { width, character, widthOf: createWidthOf(root.current) };
+        return known.width === width ? known : { ...known, width };
+      });
     };
     read();
     // The run of characters also changes its width when the code font arrives late or the page is zoomed.
@@ -272,14 +278,34 @@ function useMetrics(root: RefObject<HTMLElement>, ruler: RefObject<HTMLElement>)
   return metrics;
 }
 
-/** The characters that fit in the text of a code cell. */
+/** Asks the code font of `root`, or the font the browser falls back to, for the width of each character once. */
+function createWidthOf(root: HTMLElement): WidthOf {
+  const canvas = document.createElement("canvas").getContext("2d")!;
+  const { fontSize, fontFamily } = getComputedStyle(root);
+  canvas.font = `${fontSize} ${fontFamily}`;
+  const column = canvas.measureText("0").width;
+  const known = new Map<string, number>();
+  return (char) => {
+    if (char.length === 1 && char >= " " && char <= "~") return 1;
+    let width = known.get(char);
+    if (width === undefined) {
+      width = canvas.measureText(char).width / column;
+      known.set(char, width);
+    }
+    return width;
+  };
+}
+
 function fitText({ width, character }: Metrics, columns: number, digits: number): number {
   const perColumn = width / character / columns - digits - GUTTER_PADDING - CODE_PADDING;
   return Math.max(1, Math.floor(perColumn));
 }
 
-/** Wraps the cells of `diff` at `columns` characters, each once; null leaves them unwrapped. */
-function createWrapping(diff: FileDiff, columns: number | null): (index: number, side: Side) => Wrapping {
+function createWrapping(
+  diff: FileDiff,
+  columns: number | null,
+  widthOf: WidthOf,
+): (index: number, side: Side) => Wrapping {
   const known = new Map<string, Wrapping>();
   return (index, side) => {
     if (columns === null) return UNWRAPPED;
@@ -355,8 +381,7 @@ function listColumns(layout: DiffStyle, { kind }: ChangedFile): Column[] {
   return kind === "deleted" ? ["old"] : ["old", "new"];
 }
 
-/** The width of the longest line in characters of the code font, with the padding of the code cell. */
-function measureWidth({ text, unterminated }: FileDiff, side: Side): number {
+function measureWidth({ text, unterminated }: FileDiff, side: Side, widthOf: WidthOf): number {
   const lines = text[side];
   const last = unterminated.has(side) ? measureColumns((lines.at(-1) ?? "") + UNTERMINATED_MARK, widthOf) : 0;
   return lines.reduce((widest, line) => Math.max(widest, measureColumns(line, widthOf)), last) + CODE_PADDING;
