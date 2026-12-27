@@ -6,8 +6,10 @@ import { parseChangedLine, type ChangedLine } from "../../domain/piece";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import { AddToChat } from "./add-to-chat";
+import { renderCodeNotes } from "./code-notes";
+import type { CodeNote, FileNotes } from "./place-notes";
 import { useCodeSelection } from "./use-code-selection";
-import { CODE_FONT, LINE_HEIGHT, useDiffOptions } from "./use-diff-options";
+import { CODE_FONT, METRICS, useDiffOptions } from "./use-diff-options";
 
 export interface LineAnchor {
   line: ChangedLine;
@@ -21,11 +23,10 @@ interface InlineDiffProps {
   diffStyle: DiffStyle;
   focus: ReadonlySet<ChangedLine> | null;
   anchor: LineAnchor | null;
+  notes: FileNotes;
 }
 
-const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 8 };
-
-export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: InlineDiffProps) {
+export function InlineDiff({ session, file, diff, diffStyle, focus, anchor, notes }: InlineDiffProps) {
   const pane = useRef<HTMLDivElement>(null);
   const selected = useCodeSelection(pane);
   const { restore } = selected;
@@ -45,10 +46,17 @@ export function InlineDiff({ session, file, diff, diffStyle, focus, anchor }: In
     },
     [restore, page],
   );
-  const options = useDiffOptions({ session, focus, diffStyle, onRender });
+  const options = useDiffOptions({ session, focus, keyRows: notes.keyRows, diffStyle, onRender });
   return (
-    <div ref={pane} className="overflow-clip rounded-md bg-background">
-      <FileDiff fileDiff={diff} options={options} metrics={METRICS} style={CODE_FONT} />
+    <div ref={pane} className="overflow-clip bg-background">
+      <FileDiff<CodeNote[]>
+        fileDiff={diff}
+        options={options}
+        metrics={METRICS}
+        style={CODE_FONT}
+        lineAnnotations={notes.placed}
+        renderAnnotation={renderCodeNotes}
+      />
       <AddToChat file={file} diff={diff} selected={selected} pane={pane} />
     </div>
   );

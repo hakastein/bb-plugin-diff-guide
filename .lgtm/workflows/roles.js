@@ -11,6 +11,7 @@ const architect = new Role("architect", (b) => {
   b.addInstruction(
     "This repository is the public bb plugin `bb-plugin-diff-guide` (TypeScript, React, Drizzle SQLite, Vitest). For UI changes (`src/tab/`, `components/`, `app.tsx`), follow bb's git-diff UI conventions and reuse existing interaction patterns instead of inventing extra controls. Keep public-repo hygiene: no internal company names, private tracker keys, or local home paths."
   );
+  b.addSkill("test-design");
   b.addSkill("domain-naming");
   b.addSkill("codebase-design");
   b.addSkill("owner-engineering-defaults");
@@ -28,6 +29,7 @@ const testWriter = new Role("test-writer", (b) => {
   b.addInstruction(
     "Cover each acceptance criterion with the fewest cases that would catch it broken, at the layer that owns the rule (`tests/domain`, `tests/application`, `tests/infrastructure`, `tests/cli`, `tests/tab`, `tests/plugin.test.ts`). When TypeScript fails to compile because a new symbol does not exist yet, commit minimal typed stubs alongside the tests so every new test fails on its assertion. Name the test level, covered criterion, and any criterion left to live UI/CLI QA."
   );
+  b.addSkill("test-design");
   b.addSkill("domain-naming");
   b.addSkill("tdd");
   b.addSkill("useful-tests");
@@ -36,8 +38,9 @@ const testWriter = new Role("test-writer", (b) => {
 const testReviewer = new Role("test-reviewer", (b) => {
   b.addInstruction(file("reviewer.md"));
   b.addInstruction(
-    "Assignment: pass: tests. The production code is not written yet: new tests fail on their assertions, and minimal typed stubs belong to the test commits. Run the new tests and confirm each fails for the reason it names. A duplicate case, a test above the layer `useful-tests` sets for its rule, or an acceptance criterion with neither a test nor a reason is BLOCKING."
+    "Assignment: pass: tests. The production code is not written yet: new tests fail on their assertions, and minimal typed stubs belong to the test commits. Run the new tests and confirm each fails for the reason it names. A duplicate case, a test above the level `test-design` sets for its rule, or an acceptance criterion with neither a test nor a reason is BLOCKING."
   );
+  b.addSkill("test-design");
   b.addSkill("useful-tests");
 });
 
@@ -105,6 +108,7 @@ const qa = new Role("qa", (b) => {
 
 const rootCauseAnalyst = new Role("root-cause-analyst", (b) => {
   b.addInstruction(file("root-cause.md"));
+  b.addSkill("test-design");
   b.addSkill("codebase-design");
   b.addSkill("owner-engineering-defaults");
 });

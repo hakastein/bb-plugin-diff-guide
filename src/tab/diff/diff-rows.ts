@@ -1,7 +1,8 @@
 import type { FileDiffMetadata } from "@pierre/diffs";
 import type { StructuredPatchHunk } from "diff";
 import type { ChangedFile } from "../../domain/diff";
-import { listLines } from "../../domain/line-range";
+import { listLines, type LineRange } from "../../domain/line-range";
+import { touches, type Side } from "../../domain/piece";
 
 /** A line of the diff; `old` and `new` are the last lines of both sides up to and including it. */
 export interface Row {
@@ -9,6 +10,9 @@ export interface Row {
   old: number;
   new: number;
 }
+
+/** `+12` is added line 12, `-9` is removed line 9, ` 12` is unchanged line 12 of the new code. */
+export type RowId = `${Row["sign"]}${number}`;
 
 export type FileText = Pick<FileDiffMetadata, "additionLines" | "deletionLines">;
 
@@ -24,6 +28,18 @@ export function listRows(file: ChangedFile): Row[] {
     for (old of removed.get(line) ?? []) rows.push({ sign: "-", old, new: line });
   }
   return rows;
+}
+
+export function formatRow({ sign, old, new: line }: Row): RowId {
+  return `${sign}${sign === "-" ? old : line}`;
+}
+
+export function isRowOf(lines: LineRange & { side: Side }): (row: Row) => boolean {
+  return ({ sign, old, new: line }) => {
+    if (lines.side === "old") return sign !== "+" && old >= lines.from && old <= lines.to;
+    if (sign !== "-") return line >= lines.from && line <= lines.to;
+    return touches(lines, { from: old, to: old, after: line });
+  };
 }
 
 export function toHunk(rows: readonly Row[], { additionLines, deletionLines }: FileText): StructuredPatchHunk {

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
-import type { FileTreeOptions, GitStatusEntry } from "@pierre/trees";
+import type { FileTreeOptions, FileTreeRowDecoration, GitStatusEntry } from "@pierre/trees";
 import { FileTree as Tree, useFileTree } from "@pierre/trees/react";
 import { experimental_useCodeTheme as useCodeTheme } from "@get-bb/plugin-sdk/app";
 import type { ReadMarks } from "../domain/read-marks";
+import { countDelta } from "../domain/route-files";
+import { FILE_COLORS } from "./labels";
 import treeStyles from "./file-tree.css" with { type: "text" };
 import type { PlannedFile } from "./state/reading-plan";
 import { isFileRead } from "./state/use-reading-session";
@@ -36,10 +38,10 @@ const COLORS = {
   "--trees-border-color-override": "var(--border)",
   "--trees-search-bg-override": "var(--background)",
   "--trees-search-font-weight-override": "400",
-  "--trees-status-added-override": "var(--diff-added)",
-  "--trees-status-deleted-override": "var(--diff-removed)",
-  "--trees-status-modified-override": "var(--subtle-foreground)",
-  "--trees-status-renamed-override": "var(--subtle-foreground)",
+  "--trees-status-added-override": FILE_COLORS.added,
+  "--trees-status-deleted-override": FILE_COLORS.deleted,
+  "--trees-status-modified-override": FILE_COLORS.modified,
+  "--trees-status-renamed-override": FILE_COLORS.renamed,
   "--trees-font-family-override": "var(--font-sans)",
   "--trees-font-size-override": "14px",
   "--trees-padding-inline-override": "8px",
@@ -78,17 +80,10 @@ export function FileTree({ files, current, read, onOpen }: FileTreeProps) {
         model.restoreSelection([latest.current.currentPath], latest.current.currentPath);
       }
     },
-    getRowAttributes({ path }) {
-      const item = latest.current.byPath.get(path);
-      return item && isFileRead(latest.current.read, item) ? { "data-read": "" } : undefined;
-    },
     renderRowDecoration({ item: { path } }) {
       const item = latest.current.byPath.get(path);
       if (item === undefined) return null;
-      const { read: done, total } = latest.current.read.count(item.parts);
-      if (total > 0 && done === total) return { text: "✓", title: "Прочитано" };
-      if (done > 0) return { text: `${done}/${total}`, title: "Прочитано в части маршрутов" };
-      return null;
+      return decorateRow(item, latest.current.read);
     },
   });
 
@@ -109,4 +104,20 @@ export function FileTree({ files, current, read, onOpen }: FileTreeProps) {
   }, [model, read]);
 
   return <Tree model={model} className="min-h-0 flex-1 pt-2" style={{ ...COLORS, colorScheme: mode }} />;
+}
+
+function decorateRow(item: PlannedFile, read: ReadMarks): FileTreeRowDecoration | null {
+  const { read: done, total } = read.count(item.parts);
+  const { added, removed } = countDelta([item]);
+  const segments: { text: string; title: string; color?: string }[] = [];
+  if (isFileRead(read, item)) segments.push({ text: "✓", title: "Прочитано" });
+  else if (done > 0) segments.push({ text: `${done}/${total}`, title: "Прочитано в части маршрутов" });
+  if (added > 0) segments.push({ text: `+${added}`, title: `Добавлено: ${added}`, color: "var(--diff-added)" });
+  if (removed > 0) segments.push({ text: `−${removed}`, title: `Удалено: ${removed}`, color: "var(--diff-removed)" });
+  if (segments.length === 0) return null;
+  return {
+    text: segments.map(({ text }) => text).join(" "),
+    title: segments.map(({ title }) => title).join(", "),
+    parts: segments,
+  };
 }

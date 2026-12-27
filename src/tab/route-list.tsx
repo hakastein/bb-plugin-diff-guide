@@ -1,47 +1,38 @@
-import { useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useResizeObserver } from "usehooks-ts";
-import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
-import { LineDelta } from "./components/file-info";
+import { FileName, LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { formatFileOf } from "./labels";
+import { FILE_GROUP_TITLES, formatFileOf, nameFiles } from "./labels";
+import { toggleArea } from "./components/toggle-area";
+import { RouteFlow } from "./route-flow";
 import { RouteFileItem } from "./route-file";
-import type { ReadingRoute } from "./state/reading-plan";
+import { groupFiles, type FileGroupId } from "./state/file-groups";
+import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
-const COMPACT_FLOW = `%%{init: ${JSON.stringify({
-  flowchart: { nodeSpacing: 24, rankSpacing: 28, padding: 10 },
-  themeVariables: { fontSize: "13px" },
-})}}%%`;
-
-export function useOpenRoutes(routes: readonly ReadingRoute[], page: RefObject<HTMLElement | null>) {
-  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
-    () => new Set(routes.length === 1 ? routes.map(({ id }) => id) : []),
-  );
-  const toggle = ({ id }: ReadingRoute) => setOpenIds((ids) => ids.symmetricDifference(new Set([id])));
-  const openFromDiagram = (id: string) => {
-    flushSync(() => setOpenIds((ids) => ids.union(new Set([id]))));
-    page.current?.querySelector(`[data-route="${id}"]`)?.scrollIntoView({ block: "start" });
-  };
-  return { openIds, toggle, openFromDiagram };
-}
+const SURFACE =
+  "bg-(--route-surface) [--route-surface:var(--secondary)] has-[[data-toggle=route]:hover]:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
+const STICKY_HEADER =
+  "sticky top-0 z-20 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-linear-to-b after:from-(--route-surface) after:to-transparent";
 
 interface RouteListProps {
   routes: readonly ReadingRoute[];
   session: ReadingSession;
-  openIds: ReadonlySet<string>;
-  onToggle(route: ReadingRoute): void;
   className?: string;
 }
 
-export function RouteList({ routes, session, openIds, onToggle, className }: RouteListProps) {
+export function RouteList({ routes, session, className }: RouteListProps) {
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
+    () => new Set(routes.length === 1 ? routes.map(({ id }) => id) : []),
+  );
   if (routes.length === 0) return null;
   return (
-    <ul aria-label="Маршруты" className={cn("mt-8 space-y-1.5", className)}>
+    <ul aria-label="Маршруты" className={cn("mt-8 space-y-5", className)}>
       {routes.map((route, index) => (
         <li key={route.id}>
           <RouteCard
@@ -49,7 +40,7 @@ export function RouteList({ routes, session, openIds, onToggle, className }: Rou
             number={route.id ? index + 1 : null}
             session={session}
             isOpen={openIds.has(route.id)}
-            onToggle={() => onToggle(route)}
+            onToggle={() => setOpenIds((ids) => ids.symmetricDifference(new Set([route.id])))}
           />
         </li>
       ))}
@@ -66,11 +57,13 @@ interface RouteCardProps {
 }
 
 function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps) {
-  const { plan, read } = session;
+  const { read } = session;
   const progress = read.count(route.files);
   const delta = countDelta(route.files);
   const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = route.files.some((item) => read.isEdited(item));
+  const groups = useMemo(() => groupFiles(route.files), [route.files]);
+  const names = useMemo(() => nameFiles(route.files.map(({ file }) => file.path)), [route.files]);
   const card = useRef<HTMLElement>(null!);
   const header = useRef<HTMLDivElement>(null!);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -84,30 +77,25 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
     <section
       ref={card}
       aria-label={route.title}
-      data-route={route.id}
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
-      className="rounded-lg bg-sidebar"
+      className={cn("group/route overflow-clip rounded-xl", SURFACE)}
     >
-      <div ref={header} className={cn("rounded-lg bg-sidebar", isOpen && "sticky top-0 z-20")}>
+      <div ref={header} data-toggle="route" className={cn("bg-(--route-surface)", isOpen && STICKY_HEADER)}>
         <button
           aria-expanded={isOpen}
           onClick={toggle}
-          className="flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-accent"
+          className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-4 pt-3.5 pb-2 text-left focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
           <Icon
             name="ChevronRight"
-            className={cn("mt-[3px] size-3.5 shrink-0 text-subtle-foreground", isOpen && "rotate-90")}
-          />
-          <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] leading-5 font-medium text-foreground">
-              <CodeText text={route.title} />
-            </span>
-            {isOpen ? null : (
-              <span className="mt-0.5 block font-mono text-[12px] leading-5 text-subtle-foreground">
-                {route.files.map(({ file }) => plan.fileNames.get(file.path)).join(", ")}
-              </span>
+            className={cn(
+              "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=route]:hover]/route:text-foreground",
+              isOpen && "rotate-90",
             )}
+          />
+          <span className="min-w-0 flex-1 text-[15px] leading-5 font-semibold text-foreground">
+            {number ? <span className="mr-2 font-normal text-subtle-foreground tabular-nums">{number}</span> : null}
+            <CodeText text={route.title} />
           </span>
           {!isOpen && isEdited ? <EditedLabel /> : null}
           <LineDelta {...delta} />
@@ -123,23 +111,58 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           )}
         </button>
       </div>
-      {isOpen ? (
-        <div className="pr-3 pb-3 pl-[58px]">
+      {route.reason || route.flow ? (
+        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-2 pr-4 pb-1 pl-[38px]">
           {route.reason ? (
-            <p className="max-w-[720px] text-[14px] leading-5 text-foreground">
+            <p className="max-w-[720px] text-[14px] leading-[21px] text-foreground">
               <CodeText text={route.reason} />
             </p>
           ) : null}
-          {route.flow ? (
-            <Markdown content={`\`\`\`mermaid\n${COMPACT_FLOW}\n${route.flow}\n\`\`\``} className="my-3" />
-          ) : null}
-          <ul aria-label="Файлы" className="mt-4 space-y-4">
-            {route.files.map((file) => (
-              <RouteFileItem key={file.file.path} route={route} item={file} session={session} />
-            ))}
-          </ul>
+          {route.flow ? <RouteFlow flow={route.flow} /> : null}
         </div>
       ) : null}
+      {isOpen ? (
+        <div className="space-y-7 pt-4 pb-4">
+          {groups.map(({ id, items }) => (
+            <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
+              <h3 className="mb-2 px-4">
+                <GroupTitle id={id} files={items} />
+              </h3>
+              <ul className="space-y-2.5 px-2">
+                {items.map((file) => (
+                  <RouteFileItem key={file.file.path} item={file} session={session} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-3 px-4 pt-3 pb-4">
+          {groups.map(({ id, items }) => (
+            <span key={id} className="block">
+              <GroupTitle id={id} files={items} />
+              <span className="flex flex-wrap gap-x-3 pt-0.5 pl-[22px]">
+                {items.map(({ file }) => (
+                  <FileName key={file.path} file={file} name={names.get(file.path) ?? file.path} />
+                ))}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
     </section>
+  );
+}
+
+const GROUP_ICONS: Record<FileGroupId, string> = { code: "Code", tests: "Beaker", docs: "FileText" };
+
+function GroupTitle({ id, files }: { id: FileGroupId; files: readonly RouteFile[] }) {
+  return (
+    <span className="flex items-center gap-2 text-[12px] leading-5 font-medium text-muted-foreground">
+      <Icon name={GROUP_ICONS[id]} aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
+      {FILE_GROUP_TITLES[id]}
+      <span className="font-normal text-subtle-foreground tabular-nums">{files.length}</span>
+      <LineDelta {...countDelta(files)} />
+    </span>
   );
 }

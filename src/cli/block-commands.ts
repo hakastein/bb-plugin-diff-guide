@@ -37,7 +37,7 @@ export const blockCommands = ({ editor, selector }: CliDependencies) => ({
   }),
 
   "block delete": cliCommand({
-    summary: "Delete a block with its diagram; its routes stay",
+    summary: "Delete a block; its routes stay",
     positionals: [blockArgument],
     options: guideOption,
     run({ options, positionals: { block } }, context) {

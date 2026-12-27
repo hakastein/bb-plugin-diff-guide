@@ -36,7 +36,7 @@ export function Split(props: SplitProps) {
         <button
           onClick={onToggleList}
           aria-expanded={isListOpen}
-          className="flex h-10 shrink-0 items-center gap-2 border-b border-border-seam bg-sidebar px-4 text-left text-[14px] text-foreground"
+          className="flex h-10 shrink-0 cursor-pointer items-center gap-2 border-b border-border-seam bg-sidebar px-4 text-left text-[14px] text-foreground"
         >
           <span className="min-w-0 flex-1 truncate">{barTitle}</span>
           <span className="shrink-0 text-[13px] text-subtle-foreground tabular-nums">{barCount}</span>
@@ -98,7 +98,7 @@ function ListButton({ label, isHidden, onClick }: { label: string; isHidden: boo
       title={title}
       aria-expanded={!isHidden}
       onClick={onClick}
-      className="-ml-1.5 grid size-7 shrink-0 place-items-center rounded-md text-subtle-foreground hover:bg-accent hover:text-foreground"
+      className="-ml-1.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-subtle-foreground hover:bg-accent hover:text-foreground"
     >
       <Icon name="PanelLeft" className="size-4" />
     </button>

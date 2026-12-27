@@ -5,28 +5,35 @@ import type { ChangedLine } from "../../domain/piece";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import diffStyles from "./diff-view.css" with { type: "text" };
+import type { RowId } from "./diff-rows";
 import { paintRows } from "./paint-rows";
 
-export const LINE_HEIGHT = 22;
-export const CODE_FONT = { "--diffs-font-size": "14px", "--diffs-line-height": `${LINE_HEIGHT}px` } as CSSProperties;
+const LINE_HEIGHT = 22;
+export const CODE_FONT = {
+  "--diffs-font-size": "14px",
+  "--diffs-line-height": `${LINE_HEIGHT}px`,
+  "--diffs-overflow-override": "auto",
+} as CSSProperties;
+export const METRICS = { hunkLineCount: 50, lineHeight: LINE_HEIGHT, diffHeaderHeight: 0, spacing: 0 };
 
 const FIXED_OPTIONS = {
   disableFileHeader: true,
   diffIndicators: "none",
-  hunkSeparators: "line-info",
+  hunkSeparators: "line-info-basic",
   unsafeCSS: diffStyles,
 } as const;
 
 interface DiffOptionsInput {
   session: Pick<ReadingSession, "isWrapped">;
   focus: ReadonlySet<ChangedLine> | null;
+  keyRows: ReadonlySet<RowId>;
   diffStyle: DiffStyle;
   onRender(root: ShadowRoot, view: object): void;
 }
 
 type DiffOptions = NonNullable<FileDiffProps<undefined, undefined>["options"]>;
 
-export function useDiffOptions({ session: { isWrapped }, focus, diffStyle, onRender }: DiffOptionsInput) {
+export function useDiffOptions({ session: { isWrapped }, focus, keyRows, diffStyle, onRender }: DiffOptionsInput) {
   const { mode } = useCodeTheme();
   return useMemo(
     () =>
@@ -37,10 +44,10 @@ export function useDiffOptions({ session: { isWrapped }, focus, diffStyle, onRen
         overflow: isWrapped ? "wrap" : "scroll",
         onPostRender({ shadowRoot }: HTMLElement, view: object) {
           if (shadowRoot === null) return;
-          paintRows(shadowRoot, { focus, isWrapped });
+          paintRows(shadowRoot, { focus, keyRows, isWrapped });
           onRender(shadowRoot, view);
         },
       }) as const satisfies DiffOptions,
-    [mode, focus, isWrapped, diffStyle, onRender],
+    [mode, focus, keyRows, isWrapped, diffStyle, onRender],
   );
 }

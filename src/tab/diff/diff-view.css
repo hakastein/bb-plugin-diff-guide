@@ -16,6 +16,23 @@
   user-select: none;
 }
 
+[data-code] {
+  padding-block: 0;
+}
+
+/* The viewer tints the row of a note in both columns; only the cell with the note keeps a tint. */
+[data-line-annotation],
+[data-gutter-buffer="annotation"] {
+  --diffs-annotation-bg: var(--diffs-bg);
+}
+[data-line-annotation][data-noted],
+[data-gutter-buffer="annotation"][data-noted] {
+  --diffs-annotation-bg: color-mix(in oklab, var(--timeline-accent) 12%, var(--background));
+}
+[data-gutter] [data-noted] {
+  box-shadow: inset 3px 0 var(--timeline-accent);
+}
+
 /* A line rewritten as a whole needs no marks inside it. */
 [data-line][data-rewritten] [data-diff-span] {
   background: none;

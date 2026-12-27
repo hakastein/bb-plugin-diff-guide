@@ -30,7 +30,7 @@ export function Header({ session, guides, onChoose }: HeaderProps) {
               aria-selected={isActive}
               onClick={() => session.show(id)}
               className={cn(
-                "-mb-px flex shrink-0 items-center border-b-2 px-2 text-[14px] @3xl:px-3",
+                "cursor-pointer -mb-px flex shrink-0 items-center border-b-2 px-2 text-[14px] @3xl:px-3",
                 isActive
                   ? "border-foreground font-medium text-foreground"
                   : "border-transparent text-subtle-foreground hover:text-foreground",

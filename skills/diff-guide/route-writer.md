@@ -12,7 +12,7 @@ bb diff-guide file describe request src/routes.ts 'The route is added outside th
 
 - **Route text** (`--reason`): the whole piece of work, in one sentence or two short ones. When its files are built on something new, a field, a flag, a setting, the text says that it is added and what for.
 - **File note** (`file describe`), for every file of the route: what was done in this file.
-- **Key code**, the range after the file name: the lines where the decision is visible, such as the condition that decides or the line that replaced a wrong one. For one or two files of a route, 12 lines in all, where they make sense without the code around them.
+- **Key code**, the range after the file name: the lines where the decision is visible, such as the condition that decides or the line that replaced a wrong one. For one or two files of a route, 12 lines in all, where they make sense without the code around them. In an open file the page puts the note above this code.
 - **Flowchart** (`route update --flow`): when the code chooses between outcomes or goes through several stages and one sentence cannot hold them. Three to seven nodes named as in the code:
 
   ```text

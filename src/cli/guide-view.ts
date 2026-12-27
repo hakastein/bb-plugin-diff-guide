@@ -9,7 +9,7 @@ import type { RouteFile } from "../domain/route-files";
 import { formatStepRef } from "./step-ref";
 
 export function describeGuide(check: GuideCheck) {
-  const { id, title, worktree, base, moves, publishedAt, overview, blocks, routes, nodes, edges } = check.guide;
+  const { id, title, worktree, base, moves, publishedAt, overview, blocks, routes } = check.guide;
   const edited = new Set("edited" in check ? check.edited.map(formatStepRef) : []);
   const progress =
     "files" in check
@@ -28,10 +28,6 @@ export function describeGuide(check: GuideCheck) {
       blocks: blocks.map((block) => describeBlock(block, routes, progress)),
     }),
     routes: routes.map((route) => describeRoute(route, edited, progress)),
-    ...(nodes.length > 0 && {
-      nodes: Object.fromEntries(nodes.map((node) => [node.id, node.title])),
-      edges: edges.map(({ from, to, title }) => ({ from, to, ...(title !== null && { title }) })),
-    }),
   };
 }
 
@@ -67,10 +63,6 @@ function describeBlock(block: BlockState, routes: readonly RouteState[], progres
     block: block.id,
     title: block.title,
     ...(block.summary !== null && { summary: block.summary }),
-    ...(block.nodes.length > 0 && {
-      nodes: Object.fromEntries(block.nodes.map((node) => [node.id, node.title])),
-      edges: block.edges.map(({ from, to, title }) => ({ from, to, ...(title !== null && { title }) })),
-    }),
     ...(counts && { read_files: counts.read, total_files: counts.total }),
   };
 }
