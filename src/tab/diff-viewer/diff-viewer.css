@@ -35,7 +35,6 @@
   tab-size: 4;
 }
 
-/* Measures the width of a character of the code font. */
 .diff-ruler {
   position: absolute;
   width: 0;
