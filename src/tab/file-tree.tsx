@@ -79,10 +79,6 @@ export function FileTree({ files, current, read, onOpen }: FileTreeProps) {
         model.restoreSelection([latest.current.currentPath], latest.current.currentPath);
       }
     },
-    getRowAttributes({ path }) {
-      const item = latest.current.byPath.get(path);
-      return item && isFileRead(latest.current.read, item) ? { "data-read": "" } : undefined;
-    },
     renderRowDecoration({ item: { path } }) {
       const item = latest.current.byPath.get(path);
       if (item === undefined) return null;
@@ -113,13 +109,8 @@ function decorateRow(item: PlannedFile, read: ReadMarks): FileTreeRowDecoration 
   const { read: done, total } = read.count(item.parts);
   const { added, removed } = countDelta([item]);
   const segments: { text: string; title: string; color?: string }[] = [];
-  if (done > 0) {
-    segments.push(
-      done === total
-        ? { text: "✓", title: "Прочитано" }
-        : { text: `${done}/${total}`, title: "Прочитано в части маршрутов" },
-    );
-  }
+  if (isFileRead(read, item)) segments.push({ text: "✓", title: "Прочитано" });
+  else if (done > 0) segments.push({ text: `${done}/${total}`, title: "Прочитано в части маршрутов" });
   if (added > 0) segments.push({ text: `+${added}`, title: `Добавлено: ${added}`, color: "var(--diff-added)" });
   if (removed > 0) segments.push({ text: `−${removed}`, title: `Удалено: ${removed}`, color: "var(--diff-removed)" });
   if (segments.length === 0) return null;

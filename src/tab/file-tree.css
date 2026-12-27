@@ -1,13 +1,7 @@
 /* @pierre/trees applies these rules inside its shadow root. */
 
-[data-item-git-status] > [data-item-section="content"] {
-  color: inherit;
-}
 [data-item-section="git"] {
   display: none;
-}
-[data-read]:not([data-item-selected="true"]) > [data-item-section="content"] {
-  color: var(--trees-fg-muted);
 }
 [data-item-section="decoration"] {
   flex: 1 0 auto;
