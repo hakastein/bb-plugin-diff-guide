@@ -30,16 +30,21 @@ export function TextSelection({ pane }: { pane: RefObject<HTMLElement | null> })
   );
 }
 
-/** Null inside code: the page sees a selection in the shadow root of a diff as an empty one. */
+/** Null for a selection that begins in code. */
 function readSelection(pane: HTMLElement): { text: string; anchor: SelectionAnchor } | null {
   const selection = document.getSelection();
   if (!selection || selection.rangeCount === 0) return null;
   const range = selection.getRangeAt(0).cloneRange();
   const text = selection.toString().trim();
   const { commonAncestorContainer: common, startContainer } = range;
-  if (range.collapsed || text === "" || !pane.contains(common)) return null;
+  if (range.collapsed || text === "" || !pane.contains(common) || isInCode(selection.anchorNode)) return null;
   const contextElement = startContainer instanceof Element ? startContainer : startContainer.parentElement;
   return (
     contextElement && { text, anchor: { contextElement, getBoundingClientRect: () => range.getBoundingClientRect() } }
   );
+}
+
+function isInCode(node: Node | null): boolean {
+  const element = node instanceof Element ? node : node?.parentElement;
+  return element?.closest(".diff-viewer") != null;
 }

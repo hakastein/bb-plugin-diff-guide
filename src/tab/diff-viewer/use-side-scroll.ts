@@ -1,0 +1,46 @@
+import { useEffect, useRef, type RefObject } from "react";
+import { useEventListener } from "usehooks-ts";
+import type { Column } from "../diff/code-span";
+
+export function findColumnAt(root: HTMLElement, columns: readonly Column[], x: number): Column {
+  const { left, width } = root.getBoundingClientRect();
+  return (x > left + width / 2 ? columns.at(-1) : columns[0]) ?? "unified";
+}
+
+export function useSideScroll(root: RefObject<HTMLElement>, columns: readonly Column[], isEnabled: boolean) {
+  const bars = useRef(new Map<Column, HTMLElement>());
+  const scrollBy = (column: Column, distance: number): boolean => {
+    const bar = bars.current.get(column);
+    if (bar === undefined) return false;
+    const before = bar.scrollLeft;
+    bar.scrollLeft += distance;
+    return bar.scrollLeft !== before;
+  };
+  const onScroll = (column: Column, { scrollLeft }: HTMLElement) => {
+    for (const side of column === "unified" ? ["old", "new"] : [column]) {
+      root.current.style.setProperty(`--scroll-${side}`, `${-scrollLeft}px`);
+    }
+  };
+  // React listens to the wheel passively, and the page must not scroll along.
+  useEventListener(
+    "wheel",
+    (event: WheelEvent) => {
+      const distance = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+      if (!isEnabled || Math.abs(distance) < Math.abs(event.shiftKey ? 0 : event.deltaY)) return;
+      if (distance !== 0 && scrollBy(findColumnAt(root.current, columns, event.clientX), distance)) {
+        event.preventDefault();
+      }
+    },
+    root,
+    { passive: false },
+  );
+  useEffect(() => {
+    root.current.style.removeProperty("--scroll-old");
+    root.current.style.removeProperty("--scroll-new");
+  }, [root, columns, isEnabled]);
+  const register = (column: Column) => (bar: HTMLElement | null) => {
+    if (bar) bars.current.set(column, bar);
+    else bars.current.delete(column);
+  };
+  return { scrollBy, onScroll, register };
+}

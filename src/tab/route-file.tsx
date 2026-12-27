@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MouseEvent } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
@@ -8,11 +8,10 @@ import { LineDelta } from "./components/file-info";
 import { FileNotes } from "./components/file-notes";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
 import { ViewButtons } from "./components/view-buttons";
-import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
+import type { RowAnchor } from "./diff-viewer/use-window";
+import { FoldedDiff } from "./diff/folded-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";
-import { readRowLine } from "./diff/paint-rows";
-import { findFocus } from "./diff/route-focus";
 import { describeOrigin } from "./labels";
 import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
@@ -29,8 +28,7 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
   const { file, note, keyCode } = item;
   const box = useRef<HTMLDivElement>(null!);
   const style = useDiffStyle(box);
-  const [opened, setOpened] = useState<{ anchor: LineAnchor | null } | null>(null);
-  const focus = useMemo(() => findFocus(item), [item]);
+  const [opened, setOpened] = useState<{ anchor: RowAnchor | null } | null>(null);
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const shown = opened ? whole : item;
   const delta = countDelta([shown]);
@@ -44,15 +42,6 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
   const toggleRead = (checked: boolean) => {
     setRead([item], checked);
     if (checked && opened !== null) close();
-  };
-  const openFromCode = ({ nativeEvent, currentTarget }: MouseEvent) => {
-    const root = currentTarget.querySelector("diffs-container")?.shadowRoot;
-    const [selected] = (root && document.getSelection()?.getComposedRanges({ shadowRoots: [root] })) ?? [];
-    if (selected && !selected.collapsed) return;
-    const [pressed] = nativeEvent.composedPath();
-    const row = pressed instanceof Element ? pressed.closest("[data-line]") : null;
-    const line = row && readRowLine(row)?.changed;
-    setOpened({ anchor: line ? { line, top: row.getBoundingClientRect().top } : null });
   };
   return (
     <li>
@@ -101,20 +90,15 @@ export function RouteFileItem({ route, item, session }: RouteFileItemProps) {
             />
             <LoadedDiff session={session} file={file}>
               {(diff) => (
-                <InlineDiff
-                  session={session}
-                  file={file}
-                  diff={diff}
-                  diffStyle={style.diffStyle}
-                  focus={focus}
-                  anchor={opened.anchor}
-                />
+                <div className="overflow-clip rounded-md bg-background py-2">
+                  <FoldedDiff session={session} diff={diff} layout={style.diffStyle} anchor={opened.anchor} />
+                </div>
               )}
             </LoadedDiff>
           </>
         ) : keyCode ? (
-          <div onClick={openFromCode} className="cursor-pointer border-t border-border">
-            <KeyCode session={session} piece={keyCode} />
+          <div className="cursor-pointer border-t border-border">
+            <KeyCode session={session} piece={keyCode} onPress={(anchor) => setOpened({ anchor })} />
           </div>
         ) : null}
       </div>

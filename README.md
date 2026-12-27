@@ -59,8 +59,6 @@ A guide without blocks is one page: the overview, the diagram and the routes. A 
 
 A guide with blocks starts with the overview, the diagram of the blocks and their cards. A click on a card or on a node of the diagram opens the page of that block: its summary, its diagram and only its routes. The title of the guide at the top of the page leads back to the place you left.
 
-When a route opens a file that has other changes too, the changed lines outside the route are dimmed. The lines of the route and the unchanged code stay bright. **Файлы** dims nothing.
-
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
 Drag the edge of a list to change its width; the button at the top left of the code hides the list and brings it back.

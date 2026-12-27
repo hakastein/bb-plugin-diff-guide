@@ -1,0 +1,177 @@
+.diff-scroller:has([data-windowed]) {
+  /* The viewer keeps the place itself when a height above the screen changes. */
+  overflow-anchor: none;
+}
+
+.diff-viewer {
+  --mixer: light-dark(black, white);
+  --added-background: light-dark(
+    color-mix(in lab, var(--background) 88%, var(--code-added)),
+    color-mix(in lab, var(--background) 80%, var(--code-added))
+  );
+  --removed-background: light-dark(
+    color-mix(in lab, var(--background) 88%, var(--code-removed)),
+    color-mix(in lab, var(--background) 80%, var(--code-removed))
+  );
+  --added-number-background: light-dark(
+    color-mix(in lab, var(--background) 91%, var(--code-added)),
+    color-mix(in lab, var(--background) 85%, var(--code-added))
+  );
+  --removed-number-background: light-dark(
+    color-mix(in lab, var(--background) 91%, var(--code-removed)),
+    color-mix(in lab, var(--background) 85%, var(--code-removed))
+  );
+  --added-mark: light-dark(rgb(from var(--code-added) r g b / 0.15), rgb(from var(--code-added) r g b / 0.2));
+  --removed-mark: light-dark(rgb(from var(--code-removed) r g b / 0.15), rgb(from var(--code-removed) r g b / 0.2));
+  --fold-background: light-dark(
+    color-mix(in lab, var(--background) 96%, var(--mixer)),
+    color-mix(in lab, var(--background) 85%, var(--mixer))
+  );
+  position: relative;
+  color: var(--code-color);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  tab-size: 4;
+}
+
+.diff-viewer table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.diff-viewer td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.diff-viewer .diff-gutter-col {
+  width: calc(var(--number-width) + 3ch);
+}
+
+.diff-viewer .diff-unified .diff-gutter-col:first-child {
+  width: 0;
+}
+
+.diff-viewer .diff-gutter {
+  padding-right: 1ch;
+  color: color-mix(in lab, var(--code-color) 65%, var(--background));
+  text-align: right;
+  user-select: none;
+}
+
+.diff-viewer .diff-unified .diff-gutter:first-child {
+  padding: 0;
+}
+
+.diff-viewer .diff-gutter-insert {
+  background: var(--added-number-background);
+  color: var(--code-added);
+}
+
+.diff-viewer .diff-gutter-delete {
+  background: var(--removed-number-background);
+  color: var(--code-removed);
+}
+
+.diff-viewer .diff-code {
+  padding: 0 1ch;
+  overflow: clip;
+}
+
+.diff-viewer .diff-code-insert {
+  background: var(--added-background);
+}
+
+.diff-viewer .diff-code-delete {
+  background: var(--removed-background);
+}
+
+.diff-viewer .diff-code-insert .diff-code-mark {
+  background: var(--added-mark);
+}
+
+.diff-viewer .diff-code-delete .diff-code-mark {
+  background: var(--removed-mark);
+}
+
+.diff-viewer :is(.diff-gutter-omit, .diff-code-omit) {
+  background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 4.24px,
+      color-mix(in lab, var(--background) 92%, var(--mixer)) 4.24px 5.66px
+    )
+    0 0 / 8px 8px;
+}
+
+.diff-code-line {
+  min-height: 1lh;
+  white-space: pre;
+}
+
+.diff-viewer:not([data-wrapped]) .diff-code-line {
+  width: max-content;
+  min-width: 100%;
+}
+
+.diff-viewer:not([data-wrapped]) .diff-code-line[data-side="old"] {
+  transform: translateX(var(--scroll-old, 0));
+}
+
+.diff-viewer:not([data-wrapped]) .diff-code-line[data-side="new"] {
+  transform: translateX(var(--scroll-new, 0));
+}
+
+/* The rest of a wrapped line stands two characters deeper than its beginning. */
+.diff-viewer[data-wrapped] .diff-code-line {
+  padding-left: calc(var(--indent) + 2ch);
+  text-indent: calc(-1 * (var(--indent) + 2ch));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-code-line[data-unterminated]::after {
+  content: " ⊘ нет перевода строки";
+  opacity: 0.5;
+  user-select: none;
+}
+
+.diff-viewer[data-selecting="old"] .diff-code-line[data-side="new"],
+.diff-viewer[data-selecting="new"] .diff-code-line[data-side="old"] {
+  user-select: none;
+}
+
+.diff-fold {
+  padding-block: 8px;
+  font-family: var(--font-sans);
+}
+
+.diff-fold button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.diff-fold button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.diff-fold button:only-child {
+  border-radius: 6px;
+}
+
+.diff-scroll-bars {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+}
+
+.diff-scroll-bars > div {
+  flex: 1;
+  min-width: 0;
+  margin-left: calc(var(--number-width) + 3ch);
+  overflow-x: auto;
+}
+
+.diff-scroll-bars > div > div {
+  height: 1px;
+}
