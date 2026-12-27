@@ -54,11 +54,12 @@ export class LineColors {
   }
 
   async #run(): Promise<void> {
-    if (this.#isRunning) return;
+    if (this.#isRunning || (this.#isStarted && this.#work.length === 0)) return;
     this.#isRunning = true;
     try {
       // The text is drawn first: the first slice also compiles the grammar.
       await nextTurn();
+      if (this.#listeners.size === 0) return;
       if (!this.#isStarted) {
         this.#isStarted = true;
         const color = await this.#start();
@@ -66,8 +67,8 @@ export class LineColors {
       }
       while (this.#work.length > 0 && this.#listeners.size > 0) {
         const deadline = performance.now() + BUDGET;
-        while (this.#work.length > 0 && performance.now() < deadline) this.#colorSlice();
-        await nextTurn();
+        while (this.#work.length > 0 && this.#listeners.size > 0 && performance.now() < deadline) this.#colorSlice();
+        if (this.#work.length > 0 && this.#listeners.size > 0) await nextTurn();
       }
     } catch (error) {
       this.#work = [];
