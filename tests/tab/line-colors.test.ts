@@ -2,7 +2,7 @@ import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import typescript from "shiki/langs/typescript.mjs";
 import theme from "shiki/themes/github-dark.mjs";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { findLanguage } from "../../src/tab/highlight/languages";
 import { colorText, LineColors } from "../../src/tab/highlight/line-colors";
 
@@ -15,6 +15,11 @@ const highlighter = await createHighlighterCore({
 const listColors = (lines: readonly (readonly { content: string; color?: string }[])[]) =>
   lines.map((line) => line.map(({ content, color }) => [content, color]));
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
 it("colors a comment and a template that go on in the next slices", () => {
   const code = Array.from({ length: 200 }, (_, i) => `const value${i} = "text"; // ${i}`);
   code[10] = "/* a comment";
@@ -25,7 +30,7 @@ it("colors a comment and a template that go on in the next slices", () => {
   expect(listColors([...colorText(highlighter, code, OPTIONS)].flat())).toEqual(listColors(whole));
 });
 
-it("colors both sides while somebody listens", async () => {
+it("colors both sides of a file", async () => {
   const code = Array.from({ length: 60 }, (_, i) => `const value${i} = 1;`);
   const colors = new LineColors(
     { old: code.slice(0, 5), new: code },
@@ -44,6 +49,38 @@ it("colors both sides while somebody listens", async () => {
       ?.map(({ content }) => content)
       .join(""),
   ).toBe(code[59]);
+});
+
+it("stops without listeners and goes on with the next one", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  let now = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  const start = vi.fn(async () => {
+    return function* (lines: readonly string[]) {
+      for (const content of lines) {
+        now += 1000;
+        yield [[{ content, offset: 0 }]];
+      }
+    };
+  });
+  const colors = new LineColors({ old: [], new: ["a", "b", "c", "d"] }, start);
+  const seen: number[] = [];
+  const listen = (last: number) => {
+    const stop = colors.subscribe((_, { from }) => {
+      seen.push(from);
+      if (from === last) stop();
+    });
+    return vi.runAllTimersAsync();
+  };
+
+  await listen(2);
+  expect(seen).toEqual([1, 2]);
+  expect(colors.find("new", 3)).toBeUndefined();
+
+  await listen(4);
+  expect(seen).toEqual([1, 2, 3, 4]);
+  expect(colors.find("new", 4)).toMatchObject([{ content: "d" }]);
+  expect(start).toHaveBeenCalledOnce();
 });
 
 it.each([

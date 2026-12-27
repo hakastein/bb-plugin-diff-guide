@@ -35,8 +35,13 @@ it("opens a long fold by a hundred lines at the pressed end", () => {
 
   expect(listOpenedRows(rows, long, "start")).toEqual(listLines({ from: 10, to: 109 }));
   expect(listOpenedRows(rows, long, "end")).toEqual(listLines({ from: 301, to: 400 }));
-  expect(listOpenedRows(rows, long, "both")).toHaveLength(200);
-  expect(listOpenedRows(rows, long, "all")).toHaveLength(391);
+  expect(listOpenedRows(rows, long, "both")).toEqual(
+    [
+      { from: 10, to: 109 },
+      { from: 301, to: 400 },
+    ].flatMap(listLines),
+  );
+  expect(listOpenedRows(rows, long, "all")).toEqual(listLines({ from: 10, to: 400 }));
   expect(listOpenedRows(rows, { first: 10, last: 40, changedLines: 0 }, "start")).toEqual(
     listLines({ from: 10, to: 40 }),
   );
@@ -85,4 +90,20 @@ describe("a file shared by routes", () => {
     expect(show([])).toEqual(changed);
     expect(show(all)).toEqual(changed);
   });
+});
+
+it.each([
+  ["added", "+"],
+  ["deleted", "-"],
+] as const)("folds the beginning and the end of a file that is %s when another route has them", (kind, sign) => {
+  const { rows } = readFile(
+    listLines({ from: 1, to: 9 }).map((line) => `${sign}${line}`),
+    { kind },
+  );
+
+  expect(toDiffItems(rows, listRouteRows(rows, [`${sign}3`, `${sign}4`, `${sign}5`]))).toEqual([
+    { fold: { first: 0, last: 1, changedLines: 2 } },
+    { rows: { from: 2, to: 4 } },
+    { fold: { first: 5, last: 8, changedLines: 4 } },
+  ]);
 });

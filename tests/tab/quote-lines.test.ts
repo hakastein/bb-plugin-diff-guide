@@ -2,7 +2,7 @@ import { applyPatch, parsePatch } from "diff";
 import { expect, it } from "vitest";
 import type { ChangedFile } from "../../src/domain/diff";
 import { readSelectedCode, readSpanText, type Column, type SelectedCode } from "../../src/tab/diff/code-span";
-import { listChangedRows, toDiffItems } from "../../src/tab/diff/diff-items";
+import { listChangedRows, listRouteRows, toDiffItems } from "../../src/tab/diff/diff-items";
 import { quoteLines } from "../../src/tab/diff/quote-lines";
 import { readFile } from "./read-file";
 
@@ -100,4 +100,13 @@ it("copies the shown code of a column from the first selected character to the l
   const { diff, items } = open();
 
   expect(readSpanText(diff, items, span("new", [4, 4], [26, 4]))).toBe("4\nsame 5\nsame 6\nsame 7\nsame 25\nsame");
+});
+
+it("leaves the folded changes of other routes out of a quote and a copy", () => {
+  const diff = readFile([" same", "+own 1", "-other", "+other", "+own 2"]);
+  const items = toDiffItems(diff.rows, listRouteRows(diff.rows, ["+2", "+4"]));
+  const block = quoteLines(diff, items, { column: "unified", rows: { from: 0, to: 4 }, fragment: null });
+
+  expect(block?.split("\n")).toEqual(wrap("@@ -1,1 +1,2 @@", " same", "+own 1", "@@ -2,0 +4,1 @@", "+own 2"));
+  expect(readSpanText(diff, items, span("unified", [0, 0], [4, 5]))).toBe("same\nown 1\nown 2");
 });
