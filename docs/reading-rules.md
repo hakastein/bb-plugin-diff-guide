@@ -141,5 +141,4 @@ The overview introduces most changes in two or three sentences, and their routes
 The agent that has read the diff decides this by what has to be explained. The number of lines or routes does not tell it: a lock file with thousands of changed lines takes one sentence.
 
 - Asked: interviewees wanted visible groups with sensible names: [Baum et al. 2017](https://tobiasbaum.github.io/rp/optimalordering.pdf), principle 6.
-- Opinion: a whole call graph is overwhelming and hard to navigate, smaller pieces work: [CG-Diff 2026](https://arxiv.org/pdf/2609.32057), section I.
 - Ours: the need for an introduction as the sign of a block, three to six blocks with two to six routes in each, and an overview that begins with how the program worked before and how it works now.
