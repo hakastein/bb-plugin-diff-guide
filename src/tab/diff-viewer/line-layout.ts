@@ -1,7 +1,7 @@
 import type { Entry } from "./screen-lines";
 
-// The viewer wraps lines itself rather than leaving it to the browser, so that the height of every line, and the
-// place of every row, is known before anything is drawn: the font is monospaced and the line height is fixed.
+// The viewer wraps lines itself rather than leaving it to the browser, so that the height of every line of code is
+// known before it is drawn: the font is monospaced and the line height is fixed. Only notes are measured in the page.
 
 /** The height of a fold's separator in px, set explicitly so it is known before drawing. */
 export const FOLD_HEIGHT = 48;

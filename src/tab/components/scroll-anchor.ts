@@ -6,7 +6,7 @@ export interface ReadingSpot {
 
 /** What a viewer tells the anchor about its rows, in px from its top. */
 export interface ViewerRows {
-  /** The first spot that begins from `y` down to `limit`, or one inside the entry that covers both. */
+  /** The first spot that begins from `y` down to `limit`; when none does, one of the entry that covers `y`. */
   spotAt(y: number, limit: number): { spot: ReadingSpot; top: number } | null;
   /** Null when the viewer does not have the row of `spot`. */
   topOf(spot: ReadingSpot): number | null;
@@ -90,9 +90,9 @@ export class ScrollAnchor {
   };
 
   /**
-   * Walks down the content of `parent` to the first row or element that begins below the edge. What stands across the
-   * edge can change its height under the headers and move everything after it, so it is only the last resort.
-   * A sticky element over the edge is a stuck header, so the edge moves down to its bottom.
+   * Walks down the content of `parent` to the first spot or element that begins on the screen below the edge. What
+   * stands across the edge can change its height under the headers and move everything after it, so it is only the
+   * last resort. A sticky element over the edge is a stuck header, so the edge moves down to its bottom.
    */
   #findPlace(parent: Element, walk: Walk): Place | null {
     for (const child of parent.children) {

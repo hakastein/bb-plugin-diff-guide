@@ -61,7 +61,7 @@ In an open file the text of every route stands in the diff, above the code it is
 
 A guide with blocks starts with the overview and the cards of the blocks. A click on a card opens the page of that block: its summary and only its routes. The title of the guide at the top of the page leads back to the place you left.
 
-The diff of a file shows each change with three unchanged lines around it and folds the rest of the unchanged code. When only a part of the changes belongs to the open route, the tab folds the changes of the other routes too. A separator such as **27 строк других маршрутов** stands in their place and says how many added and removed lines of other routes it hides. **Файлы** shows the changes of all routes.
+The diff of a file shows each change with three unchanged lines around it and folds the rest of the unchanged code. When only a part of the changes belongs to the open route, the tab folds the changes of the other routes too. A separator such as **27 строк других маршрутов** stands in their place and says how many added and removed lines of other routes it hides. The text of such a route stands above the separator and moves to its code when you open the separator. **Файлы** shows the changes of all routes.
 
 A click on a separator opens the lines it hides, and closing the file folds them again. Only a separator of more than 100 unchanged lines opens in parts: a click on its label opens 100 lines at each end that borders on shown code, an arrow opens 100 lines at one end, and Shift+click on the label opens all of them.
 
@@ -104,4 +104,4 @@ bb plugin dev
 | `skills`                          | How an agent writes a guide                                                                                                                                                        |
 | `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                                                                                                             |
 
-`src/tab/diff-viewer` draws the diff itself: it wraps the lines, computes the height and the top of every row, and draws only the rows near the screen. The rest of the tab works with the plugin's own types.
+`src/tab/diff-viewer` draws the diff itself: it wraps the lines, computes the height and the top of every row, and draws only the rows near the screen. It also draws the texts of the routes between the rows. A text is prose, so the viewer cannot compute its height: it keeps every text in the page and measures it there. The rest of the tab works with the plugin's own types.

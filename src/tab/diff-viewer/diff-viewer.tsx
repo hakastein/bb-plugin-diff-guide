@@ -72,7 +72,7 @@ const NO_NOTES: Pick<FileNotes, "placed" | "keyRows"> = { placed: [], keyRows: n
 const SIDES: readonly Side[] = ["old", "new"];
 const UNWRAPPED: Wrapping = { breaks: [], hang: 0 };
 
-/** Draws a diff inside a `PageScroller`. Only the entries near the screen are in the page. */
+/** Draws a diff inside a `PageScroller`. Only the entries near the screen and all the notes are in the page. */
 export function DiffViewer(props: DiffViewerProps) {
   const scrollAnchor = useScrollAnchor();
   return scrollAnchor && <Viewer {...props} scrollAnchor={scrollAnchor} />;
@@ -312,7 +312,7 @@ function useNoteHeights(
         measured.every(([key, height]) => known.get(key) === height) ? known : new Map([...known, ...measured]),
       );
     };
-    // The observer reports after the browser has sent `scroll`, when the anchor would record a place by the old heights.
+    // We measure here too, because the observer reports after `scroll`: the anchor would record a place by old heights.
     read();
     const observer = new ResizeObserver(() => flushSync(read));
     for (const note of notes) observer.observe(note);

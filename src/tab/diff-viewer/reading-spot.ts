@@ -7,7 +7,6 @@ export interface SpotLayout extends Layout {
   breaksOf(row: number): readonly number[];
 }
 
-/** The first entry that begins from `y` down to `limit`; when a long line covers all of that, its first screen line there. */
 export function findSpot(layout: SpotLayout, y: number, limit: number): { spot: ReadingSpot; top: number } | null {
   const { entries, tops, lineHeight } = layout;
   const covering = findEntryAt(layout, y);

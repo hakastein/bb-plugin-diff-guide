@@ -68,6 +68,7 @@ export function useCodeSelection(input: CodeSelectionInput): void {
       const target = event.target instanceof Element && root.current.contains(event.target) ? event.target : null;
       const isInNote = target !== null && target.closest(".diff-note") !== null;
       if (isInNote) {
+        // We drop the selected column, because notes cannot be selected while a column of code is.
         column.current = null;
         delete root.current.dataset.selecting;
       }

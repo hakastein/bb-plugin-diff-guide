@@ -11,7 +11,10 @@ export type ScreenLine = Record<Side, number | null>;
 /** Notes above the line that shows `row`, by the column they stand in, or above the fold that begins with it. */
 export type NoteRow = { row: number } & ({ cells: Record<Side, CodeNote[]> } | { overFold: CodeNote[] });
 
-/** One screen row: a pair of cells, a single cell, a fold, or notes. `key` names its rows, so it stays the same when a fold opens elsewhere. */
+/**
+ * What the viewer stacks from top to bottom: a pair of cells, a single cell, a fold, or notes. `key` names its rows, so
+ * it stays the same when a fold opens elsewhere.
+ */
 export type Entry = { key: string } & ({ line: ScreenLine } | { fold: Fold } | { notes: NoteRow });
 
 interface ScreenLayout {
