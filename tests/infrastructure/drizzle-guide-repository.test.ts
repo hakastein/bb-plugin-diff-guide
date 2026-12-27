@@ -158,9 +158,32 @@ it("opens a guide that was stored before there were blocks", () => {
   });
 });
 
-it("drops the diagrams of the guides", () => {
-  const { connection: updated } = createDatabase(createOldDatabase("0009_guide_blocks"));
+it("drops the diagrams of a guide and keeps its blocks and read marks", () => {
+  const old = createOldDatabase("0009_guide_blocks");
+  old.exec(`
+    INSERT INTO guides (id, host_id, thread_id, worktree, base, title, created_at, updated_at)
+      VALUES ('g1', 'host', 'thread', '/repo', 'main', 'Guide', '1', '2');
+    INSERT INTO routes (guide_id, id, position, title) VALUES ('g1', 'r', 0, 'Route');
+    INSERT INTO blocks (guide_id, id, position, title, summary) VALUES ('g1', 'b', 0, 'Block', 'About');
+    INSERT INTO block_routes (guide_id, route_id, block_id) VALUES ('g1', 'r', 'b');
+    INSERT INTO nodes (guide_id, id, position, title) VALUES ('g1', 'b', 0, 'Block'), ('g1', 'queue', 1, 'Queue');
+    INSERT INTO edges (guide_id, from_id, to_id, position) VALUES ('g1', 'b', 'queue', 0);
+    INSERT INTO block_nodes (guide_id, block_id, id, position, title)
+      VALUES ('g1', 'b', 'r', 0, 'Route'), ('g1', 'b', 'mail', 1, 'Mail');
+    INSERT INTO block_edges (guide_id, block_id, from_id, to_id, position) VALUES ('g1', 'b', 'r', 'mail', 0);
+    INSERT INTO read_marks (guide_id, route_id, path, version, is_edited) VALUES ('g1', 'r', 'a.ts', '1', 0);
+    INSERT INTO read_mark_ranges (guide_id, route_id, path, side, from_line, to_line)
+      VALUES ('g1', 'r', 'a.ts', 'new', 1, 2);
+  `);
+  const { connection: updated, db } = createDatabase(old);
 
+  expect(new DrizzleGuideRepository(db).find("g1")?.toState()).toMatchObject({
+    blocks: [{ id: "b", title: "Block", summary: "About" }],
+    routes: [{ id: "r", block: "b" }],
+  });
+  expect(
+    updated.prepare("SELECT path, from_line, to_line FROM read_marks JOIN read_mark_ranges USING (path)").all(),
+  ).toEqual([{ path: "a.ts", from_line: 1, to_line: 2 }]);
   expect(
     updated
       .prepare("SELECT name FROM sqlite_schema WHERE name IN ('nodes', 'edges', 'block_nodes', 'block_edges')")

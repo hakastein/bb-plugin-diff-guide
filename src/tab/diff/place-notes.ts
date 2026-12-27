@@ -9,7 +9,7 @@ export interface CodeNote {
   route: string;
   /** Null when the whole file belongs to one route. */
   title: string | null;
-  /** Null for a title alone: the route has no note here, or it stands at other code of the route. */
+  /** Null where only the title of the route stands: its note is at other code of the file, or the file has none. */
   text: string | null;
 }
 
@@ -29,7 +29,7 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[]): 
   const owners = listOwners(routes, file.path);
   const runs = owners
     .flatMap(({ route, item }) => {
-      const { main, others } = splitByNote(file, item, findRuns(rows, item));
+      const { main, others } = splitByNote(file, rows, item);
       return [
         ...others.map((run) => ({ run, route, text: null })),
         ...(main ? [{ run: main, route, text: item.note }] : []),
@@ -39,14 +39,17 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[]): 
 
   const placed: PlacedNotes[] = [];
   for (const { run, route, text } of runs) {
-    const above = placed.at(-1);
-    const isNamedAbove = above?.metadata.some((note) => note.route === route.id) ?? false;
-    const needsTitle = owners.length > 1 && run.length >= TITLED_LINES && !isNamedAbove;
-    if (text === null && !needsTitle) continue;
+    if (text === null && (owners.length === 1 || run.length < TITLED_LINES)) continue;
     const note = { route: route.id, title: owners.length > 1 ? route.title : null, text };
     const place = findLineAbove(rows, run);
-    if (above?.side === place.side && above.lineNumber === place.lineNumber) above.metadata.push(note);
-    else placed.push({ ...place, metadata: [note] });
+    const above = placed.at(-1);
+    if (above?.side !== place.side || above.lineNumber !== place.lineNumber) {
+      placed.push({ ...place, metadata: [note] });
+      continue;
+    }
+    const sameRoute = above.metadata.find((other) => other.route === route.id);
+    if (sameRoute) sameRoute.text ??= text;
+    else above.metadata.push(note);
   }
   return placed;
 }
@@ -75,7 +78,7 @@ function findRuns(rows: readonly Row[], { lines }: RouteFile): Run[] {
       continue;
     }
     unchanged = 0;
-    const line = row.sign === "+" ? formatChangedLine("new", row.new) : formatChangedLine("old", row.old);
+    const line = formatRow(row);
     if (!own.has(line)) current = null;
     else if (current) current.push({ index, line });
     else runs.push((current = [{ index, line }]));
@@ -83,20 +86,26 @@ function findRuns(rows: readonly Row[], { lines }: RouteFile): Run[] {
   return runs;
 }
 
-function splitByNote(
-  file: ChangedFile,
-  { keyCode }: RouteFile,
-  runs: Run[],
-): { main?: Run | undefined; others: Run[] } {
-  const keyLines = new Set(listKeyLines(file, keyCode));
+const formatRow = (row: Row) =>
+  row.sign === "+" ? formatChangedLine("new", row.new) : formatChangedLine("old", row.old);
+
+/** The note belongs to the key code, whose lines may have passed to another route since the note was written. */
+function splitByNote(file: ChangedFile, rows: readonly Row[], item: RouteFile): { main?: Run; others: Run[] } {
+  const runs = findRuns(rows, item);
+  const keyLines = new Set(listKeyLines(file, item.keyCode));
   for (const run of runs) {
     const at = run.findIndex(({ line }) => keyLines.has(line));
     const [key, ...after] = at < 0 ? [] : run.slice(at);
     if (key === undefined) continue;
     return { main: [key, ...after], others: runs.filter((other) => other !== run) };
   }
+  const [key, ...after] = rows.flatMap((row, index) => {
+    const line = row.sign === " " ? null : formatRow(row);
+    return line !== null && keyLines.has(line) ? [{ index, line }] : [];
+  });
+  if (key) return { main: [key, ...after], others: runs };
   const [main, ...others] = runs.toSorted((a, b) => b.length - a.length);
-  return { main, others };
+  return main ? { main, others } : { others };
 }
 
 /** The viewer shows an annotation under a line; line 0 is the top of the file. */

@@ -42,7 +42,7 @@ export function DiffView({ session, file, diff, diffStyle }: DiffViewProps) {
         className="min-h-0 flex-1 overflow-y-auto"
         style={CODE_FONT}
         options={options}
-        renderAnnotation={(...[annotation]) => ("side" in annotation ? renderCodeNotes(annotation) : null)}
+        renderAnnotation={(...[annotation]) => renderCodeNotes(annotation)}
       />
       <AddToChat file={file} diff={diff} selected={selected} pane={pane} />
     </>

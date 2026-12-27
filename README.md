@@ -53,11 +53,11 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name. The color of a file's name says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
 
-A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups: code, tests and documentation. A click anywhere on a closed route opens its files: what was done in each one, with its key code below. A click on the title or the text of an open route closes it. Files work the same way: a click on a file or its code opens all changes of that file in place, the page stays where it is, and a click on the header closes the file.
+A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups, each with its number of changed lines: code, tests and documentation. A click anywhere on a closed route opens its files, each with its whole path: what was done in it, with its key code below. A click on the title or the text of an open route closes it. Files work the same way: a click on a file or its code opens all changes of that file in place, the page stays where it is, and a click on the header closes the file.
 
 The files of a route are grouped into code, tests and documentation. The path decides: `tests/`, `spec/`, `*.test.ts` and `*Test.php` are tests, `docs/` and `*.md` are documentation.
 
-In an open file the text of every route stands in the diff, above the code it is about: the key code of the route in this file or else its longest edit. In a file shared by several routes, other edits of a route carry its title; edits shorter than three lines carry none.
+In an open file the text of every route stands in the diff, above the code it is about: the key code of the route in this file, marked with a stripe on the left, or else its longest edit. In a file shared by several routes, other edits of a route carry its title; edits shorter than three lines carry none.
 
 A guide with blocks starts with the overview and the cards of the blocks. A click on a card opens the page of that block: its summary and only its routes. The title of the guide at the top of the page leads back to the place you left.
 
