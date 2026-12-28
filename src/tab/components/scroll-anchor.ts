@@ -21,8 +21,14 @@ const STUCK_TOLERANCE = 1;
 export class ScrollAnchor {
   #place: Place | null = null;
   #height = 0;
+  #pinned = false;
+  #scrollTop = 0;
 
   constructor(readonly scroller: HTMLElement) {}
+
+  get isPinned(): boolean {
+    return this.#pinned;
+  }
 
   observe(content: HTMLElement): () => void {
     const observer = new ResizeObserver(this.#restore);
@@ -40,6 +46,13 @@ export class ScrollAnchor {
     const element = findNamed(root, [name]);
     if (element === null) return;
     this.#place = { ...this.#toPlace(element), y };
+    this.#pinned = false;
+    this.#restore();
+  }
+
+  scrollTo(element: Element): void {
+    this.#place = { ...this.#toPlace(element), y: 0 };
+    this.#pinned = true;
     this.#restore();
   }
 
@@ -47,6 +60,7 @@ export class ScrollAnchor {
     const kept = this.#place && findElement(this.#place);
     if (kept && kept.getBoundingClientRect().top > element.getBoundingClientRect().top) {
       this.#place = this.#toPlace(element);
+      this.#pinned = false;
     }
   }
 
@@ -60,11 +74,17 @@ export class ScrollAnchor {
     const wanted = covered ? covered.edge - Math.min(covered.share * height, height - lineHeight) : y;
     const distance = top - this.scroller.getBoundingClientRect().top - wanted;
     if (Math.abs(distance) >= 0.5) this.scroller.scrollTop += distance;
+    this.#scrollTop = this.scroller.scrollTop;
   };
 
   readonly #record = (): void => {
     // The browser may scroll a page that got shorter before the place is put back in it.
     if (this.scroller.scrollHeight !== this.#height) return;
+    if (this.#pinned) {
+      // Ignore the scroll event from our own jump or `#restore` so a pinned target stays put while diffs load above.
+      if (Math.abs(this.scroller.scrollTop - this.#scrollTop) < 1) return;
+      this.#pinned = false;
+    }
     const { top, bottom } = this.scroller.getBoundingClientRect();
     const walk: Walk = { edge: top, bottom, covering: null };
     const element = this.scroller.scrollTop > 0 ? (findFirst(this.scroller, walk) ?? walk.covering) : null;

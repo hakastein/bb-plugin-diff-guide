@@ -6,9 +6,7 @@ export interface FileSectionRect {
 
 export const ACTIVE_EDGE_TOLERANCE = 1;
 
-export function findActiveFile(
-  _sections: readonly FileSectionRect[],
-  _tolerance = ACTIVE_EDGE_TOLERANCE,
-): string | null {
-  return "";
+export function findActiveFile(sections: readonly FileSectionRect[], tolerance = ACTIVE_EDGE_TOLERANCE): string | null {
+  if (sections.length === 0) return null;
+  return (sections.find(({ bottom }) => bottom > tolerance) ?? sections.at(-1)!).path;
 }

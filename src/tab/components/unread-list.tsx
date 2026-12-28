@@ -5,26 +5,24 @@ import { hideRead } from "../state/unread-first";
 interface UnreadListProps<T> {
   items: readonly T[];
   isRead(item: T): boolean;
-  /** The item on the screen; shown even when it is read. */
-  current?: T;
   children(items: T[]): ReactNode;
 }
 
 /** Shows what is left to read; a button below brings back the rest. */
-export function UnreadList<T>({ items, isRead, current, children }: UnreadListProps<T>) {
+export function UnreadList<T>({ items, isRead, children }: UnreadListProps<T>) {
   const [isAllShown, setAllShown] = useState(false);
-  const { shown, hiddenCount } = hideRead(items, isRead, current);
+  const { shown, hidden } = hideRead(items, isRead);
   return (
     <>
       {children(isAllShown ? [...items] : shown)}
-      {hiddenCount > 0 ? (
+      {hidden.length > 0 ? (
         <Button
           size="sm"
           variant="ghost"
           className="mt-1 text-[13px] text-subtle-foreground"
           onClick={() => setAllShown(!isAllShown)}
         >
-          {isAllShown ? "Скрыть прочитанное" : `Показать прочитанное: ${hiddenCount}`}
+          {isAllShown ? "Скрыть прочитанное" : `Показать прочитанное: ${hidden.length}`}
         </Button>
       ) : null}
     </>

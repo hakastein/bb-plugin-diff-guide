@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
 import type { FileTreeOptions, FileTreeRowDecoration, GitStatusEntry } from "@pierre/trees";
 import { FileTree as Tree, useFileTree } from "@pierre/trees/react";
 import { experimental_useCodeTheme as useCodeTheme } from "@get-bb/plugin-sdk/app";
@@ -49,25 +49,28 @@ const COLORS = {
 
 interface FileTreeProps {
   files: PlannedFile[];
-  current: PlannedFile;
+  activePath: string | null;
   read: ReadMarks;
   onOpen(path: string): void;
 }
 
-export function FileTree({ files, current, read, onOpen }: FileTreeProps) {
+export function FileTree({ files, activePath, read, onOpen }: FileTreeProps) {
   const { mode } = useCodeTheme();
   const byPath = new Map(files.map((item) => [item.file.path, item]));
   const key = JSON.stringify(files.map(({ file }): GitStatusEntry => ({ path: file.path, status: file.kind })));
   const entries = useMemo((): GitStatusEntry[] => JSON.parse(key), [key]);
-  const currentPath = current.file.path;
+  const visibleActivePath = activePath !== null && byPath.has(activePath) ? activePath : null;
   /** The tree keeps the callbacks it was created with. */
-  const latest = useRef({ byPath, read, currentPath, onOpen });
-  latest.current = { byPath, read, currentPath, onOpen };
+  const latest = useRef({ byPath, read, visibleActivePath, onOpen });
+  latest.current = { byPath, read, visibleActivePath, onOpen };
   const closedFolders = useRef(new Set<string>());
 
   const { model } = useFileTree({
     ...FIXED_OPTIONS,
     paths: entries.map(({ path }) => path),
+    getRowAttributes(row) {
+      return row.kind === "file" ? { "data-file": row.path } : null;
+    },
     onExpandedChange(folder, isOpen) {
       if (isOpen) closedFolders.current.delete(folder);
       else closedFolders.current.add(folder);
@@ -75,9 +78,10 @@ export function FileTree({ files, current, read, onOpen }: FileTreeProps) {
     onSelectionChange(selected) {
       const [path = ""] = selected;
       if (selected.length === 1 && latest.current.byPath.has(path)) {
-        if (path !== latest.current.currentPath) latest.current.onOpen(path);
+        if (path !== latest.current.visibleActivePath) latest.current.onOpen(path);
       } else {
-        model.restoreSelection([latest.current.currentPath], latest.current.currentPath);
+        const active = latest.current.visibleActivePath;
+        model.restoreSelection(active === null ? [] : [active], active);
       }
     },
     renderRowDecoration({ item: { path } }) {
@@ -96,14 +100,37 @@ export function FileTree({ files, current, read, onOpen }: FileTreeProps) {
     model.setGitStatus(entries);
   }, [model, entries]);
   useEffect(() => {
-    model.restoreSelection([currentPath], currentPath);
-    model.scrollToPath(currentPath, { focus: false, offset: "nearest" });
-  }, [model, currentPath, entries]);
+    if (visibleActivePath === null) {
+      model.restoreSelection([], null);
+    } else {
+      model.restoreSelection([visibleActivePath], visibleActivePath);
+      model.scrollToPath(visibleActivePath, { focus: false, offset: "nearest" });
+    }
+  }, [model, visibleActivePath, entries]);
   useEffect(() => {
     if (model.getFileTreeContainer()) model.render({});
   }, [model, read]);
 
-  return <Tree model={model} className="min-h-0 flex-1 pt-2" style={{ ...COLORS, colorScheme: mode }} />;
+  // Re-clicking an already-selected file does not emit `onSelectionChange`, so capture it before the shadow-DOM click.
+  const reopenSelected = (event: MouseEvent<HTMLElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const row = event.nativeEvent
+      .composedPath()
+      .find((node): node is Element => node instanceof Element && node.hasAttribute("data-file"));
+    const path = row?.getAttribute("data-file");
+    if (!path) return;
+    const selected = model.getSelectedPaths();
+    if (selected.length === 1 && selected[0] === path) onOpen(path);
+  };
+
+  return (
+    <Tree
+      model={model}
+      onClickCapture={reopenSelected}
+      className="min-h-0 flex-1 pt-2"
+      style={{ ...COLORS, colorScheme: mode }}
+    />
+  );
 }
 
 function decorateRow(item: PlannedFile, read: ReadMarks): FileTreeRowDecoration | null {

@@ -1,11 +1,13 @@
-/** A list without the items that are read; the current one stays. */
+/** A list split into unread items to show and read items kept collapsed or hidden. */
 export interface UnreadFirst<T> {
   shown: T[];
-  hiddenCount: number;
+  hidden: T[];
 }
 
 /** A list that is read as a whole is shown as a whole. */
-export function hideRead<T>(items: readonly T[], isRead: (item: T) => boolean, current?: T): UnreadFirst<T> {
-  const shown = items.every(isRead) ? [...items] : items.filter((item) => item === current || !isRead(item));
-  return { shown, hiddenCount: items.length - shown.length };
+export function hideRead<T>(items: readonly T[], isRead: (item: T) => boolean): UnreadFirst<T> {
+  const shown: T[] = [];
+  const hidden: T[] = [];
+  for (const item of items) (isRead(item) ? hidden : shown).push(item);
+  return shown.length === 0 ? { shown: [...items], hidden: [] } : { shown, hidden };
 }

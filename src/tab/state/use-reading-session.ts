@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { OpenGuide } from "../../application/guide-reader";
 import type { ReadMarks } from "../../domain/read-marks";
 import { buildReadingPlan, type PlannedFile, type ReadingPlan } from "./reading-plan";
@@ -15,8 +15,8 @@ export interface ReadingSession {
   show(section: Section): void;
   blockId: string | null;
   openBlock(id: string | null): void;
-  chosenPath: string | null;
-  chooseFile(path: string): void;
+  getLastFile(): string | null;
+  rememberFile(path: string): void;
   isWrapped: boolean;
   toggleWrap(): void;
 }
@@ -33,9 +33,11 @@ export function useReadingSession(opened: OpenGuide): ReadingSession {
   const [selectedBlockId, openBlock] = useState<string | null>(null);
   const blockId =
     selectedBlockId !== null && plan.blocks.some((block) => block.id === selectedBlockId) ? selectedBlockId : null;
-  const [chosenPath, chooseFile] = useState(
-    () => plan.files.find((item) => !isFileRead(read, item))?.file.path ?? null,
-  );
+  const lastFile = useRef<string | null>(null);
+  const getLastFile = useCallback(() => lastFile.current, []);
+  const rememberFile = useCallback((path: string) => {
+    lastFile.current = path;
+  }, []);
   const [isWrapped, setWrapped] = useState(true);
   return {
     plan,
@@ -45,8 +47,8 @@ export function useReadingSession(opened: OpenGuide): ReadingSession {
     show,
     blockId,
     openBlock,
-    chosenPath,
-    chooseFile,
+    getLastFile,
+    rememberFile,
     isWrapped,
     toggleWrap: () => setWrapped(!isWrapped),
   };
