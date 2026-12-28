@@ -14,9 +14,9 @@ export const formatFileOf = (read: number, total: number) =>
   `${read} из ${pluralize(total, "файла", "файлов", "файлов")}`;
 export const formatLineCount = (count: number) => pluralize(count, "строка", "строки", "строк");
 
-export function describeFold({ first, last, changedLines }: Fold): string {
+export function describeFold({ first, last, changedLines, routes }: Fold): string {
   return changedLines > 0
-    ? `${formatLineCount(changedLines)} других маршрутов`
+    ? `${formatLineCount(changedLines)} изменений · ${pluralize(routes, "другой этап", "других этапа", "других этапов")}`
     : `${formatLineCount(last - first + 1)} без изменений`;
 }
 

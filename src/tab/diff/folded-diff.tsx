@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ChangedLine } from "../../domain/piece";
 import type { RowAnchor } from "../diff-viewer/diff-viewer";
+import { listOwners } from "../state/reading-plan";
 import type { DiffStyle } from "../state/use-diff-style";
 import type { ReadingSession } from "../state/use-reading-session";
 import { listChangedRows, listOpenedRows, listRouteRows, toDiffItems } from "./diff-items";
@@ -20,13 +21,15 @@ interface FoldedDiffProps {
 
 /** The changes of a file or of one route in it; a click opens the lines folded around them. */
 export function FoldedDiff({ session, diff, layout, notes, routeLines, anchor }: FoldedDiffProps) {
-  const { rows } = diff;
+  const { rows, file } = diff;
+  const { routes } = session.plan;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const shown = useMemo(
     () => (routeLines ? listRouteRows(rows, routeLines) : listChangedRows(rows)),
     [rows, routeLines],
   );
-  const items = useMemo(() => toDiffItems(rows, shown.union(opened)), [rows, shown, opened]);
+  const owned = useMemo(() => listOwners(routes, file.path).map(({ item }) => item.lines), [routes, file]);
+  const items = useMemo(() => toDiffItems(rows, shown.union(opened), owned), [rows, shown, opened, owned]);
   return (
     <DiffPane
       diff={diff}

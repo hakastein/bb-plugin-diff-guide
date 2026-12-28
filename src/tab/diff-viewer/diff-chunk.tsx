@@ -165,16 +165,22 @@ export const DiffChunk = memo(function DiffChunk(props: DiffChunkProps) {
 
 /**
  * We compare keys, because opening a fold lists all entries anew. We compare partners too, because the fold can hold
- * the partner of a removed line that is already drawn, and the words of that line must then be marked.
+ * the partner of a removed line that is already drawn, and the words of that line must then be marked. It can also bring
+ * the note of a key line that is already drawn, and that line must then get its stripe.
  */
 function isSameChunk({ entries: before, ...a }: DiffChunkProps, { entries: after, ...b }: DiffChunkProps): boolean {
+  const isSameKey = (row: number | null) => row === null || a.keyRows.has(row) === b.keyRows.has(row);
   return (
     before.length === after.length &&
-    before.every(({ key, row }, index) => key === after[index]!.key && a.partners.get(row) === b.partners.get(row)) &&
+    before.every(
+      (entry, index) =>
+        entry.key === after[index]!.key &&
+        a.partners.get(entry.row) === b.partners.get(entry.row) &&
+        (!("line" in entry) || (isSameKey(entry.line.old) && isSameKey(entry.line.new))),
+    ) &&
     a.diff === b.diff &&
     a.colors === b.colors &&
-    a.columns === b.columns &&
-    a.keyRows === b.keyRows
+    a.columns === b.columns
   );
 }
 

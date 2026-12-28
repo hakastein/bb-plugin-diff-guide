@@ -3,9 +3,9 @@ import type { ChangedFile } from "../../domain/diff";
 import { useScrollAnchor } from "../components/page-scroller";
 import type { ScrollAnchor } from "../components/scroll-anchor";
 import type { Column } from "../diff/code-span";
-import type { DiffItem, Fold, FoldPart } from "../diff/diff-items";
+import { findFold, type DiffItem, type Fold, type FoldPart } from "../diff/diff-items";
 import type { FileDiff } from "../diff/file-diff";
-import type { FileNotes } from "../diff/place-notes";
+import { listKeyRows, type FileNotes } from "../diff/place-notes";
 import type { LineColors } from "../highlight/line-colors";
 import { useCodePalette } from "../highlight/use-code-palette";
 import type { DiffStyle } from "../state/use-diff-style";
@@ -21,11 +21,13 @@ export interface RowAnchor {
   offset: number;
 }
 
+type ViewerNotes = Omit<FileNotes, "unplaced">;
+
 interface DiffViewerProps {
   diff: FileDiff;
   items: readonly DiffItem[];
   colors: LineColors;
-  notes?: Pick<FileNotes, "placed" | "keyRows">;
+  notes?: ViewerNotes;
   layout: DiffStyle;
   isWrapped: boolean;
   size?: "normal" | "small";
@@ -39,7 +41,7 @@ interface DiffViewerProps {
 }
 
 const FONTS = { normal: { size: 14, line: 22 }, small: { size: 13, line: 20 } };
-const NO_NOTES: Pick<FileNotes, "placed" | "keyRows"> = { placed: [], keyRows: new Set() };
+const NO_NOTES: ViewerNotes = { placed: [], keyRows: new Set(), waitingKeyRows: [] };
 
 export function DiffViewer(props: DiffViewerProps) {
   const scrollAnchor = useScrollAnchor();
@@ -59,6 +61,7 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
     [rows, items, layout, notes],
   );
   const chunks = useMemo(() => groupEntries(entries), [entries]);
+  const keyRows = useMemo(() => listKeyRows(notes, items), [notes, items]);
   const { widths, widen, scrollBy, onScroll, register } = useSideScroll(root, columns, !isWrapped);
   const { reselect } = useCodeSelection({ root, scroller, diff, items, columns, scrollBy, onSelect: props.onSelect });
 
@@ -120,7 +123,7 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
             colors={colors}
             partners={partners}
             columns={columns}
-            keyRows={notes.keyRows}
+            keyRows={keyRows}
             onOpenFold={openFold}
             onDraw={drawChunk}
           />
@@ -140,8 +143,7 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
 }
 
 function findShownRow(items: readonly DiffItem[], row: number): number {
-  const hidden = items.find((item) => "fold" in item && row >= item.fold.first && row <= item.fold.last);
-  return hidden && "fold" in hidden ? hidden.fold.first : row;
+  return findFold(items, row)?.first ?? row;
 }
 
 /** A new or a deleted file has one column in either layout. */

@@ -40,7 +40,10 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   const scrollAnchor = useScrollAnchor();
   const [opened, setOpened] = useState<{ anchor: RowAnchor | null } | null>(null);
   const isOpened = opened !== null;
-  const notes = useMemo(() => (isOpened ? placeNotes(file, plan.routes) : null), [isOpened, file, plan.routes]);
+  const notes = useMemo(
+    () => (isOpened ? placeNotes(file, plan.routes, item.route) : null),
+    [isOpened, file, plan.routes, item.route],
+  );
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const shown = opened ? whole : item;
   const delta = countDelta([shown]);

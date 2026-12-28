@@ -62,13 +62,21 @@ export function toDiffItems(
   const items: DiffItem[] = [];
   for (const { isShown, from, to } of listRuns(rows, (index) => shown.has(index))) {
     const last = items.at(-1);
-    const changedLines = isShown ? 0 : listLines({ from, to }).filter((index) => isChanged(rows, index)).length;
-    if (!isShown && (to > from || changedLines > 0))
-      items.push({ fold: { first: from, last: to, changedLines, routes: 0 } });
-    else if (last && "rows" in last) last.rows.to = to;
+    const hidden = new Set(isShown ? [] : rows.slice(from, to + 1).flatMap((row) => getChangedLine(row) ?? []));
+    if (!isShown && (to > from || hidden.size > 0)) {
+      const routes = owned.filter((lines) => lines.some((line) => hidden.has(line))).length;
+      items.push({ fold: { first: from, last: to, changedLines: hidden.size, routes } });
+    } else if (last && "rows" in last) last.rows.to = to;
     else items.push({ rows: { from, to } });
   }
   return items;
+}
+
+export function findFold(items: readonly DiffItem[], row: number): Fold | null {
+  for (const item of items) {
+    if ("fold" in item && row >= item.fold.first && row <= item.fold.last) return item.fold;
+  }
+  return null;
 }
 
 function listRuns(rows: readonly Row[], isShownAt: (index: number) => boolean): (LineRange & { isShown: boolean })[] {

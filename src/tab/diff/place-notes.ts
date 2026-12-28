@@ -1,7 +1,7 @@
 import type { ChangedFile } from "../../domain/diff";
 import type { ChangedLine, Side } from "../../domain/piece";
 import { listOwners, type ReadingRoute, type RouteFile } from "../state/reading-plan";
-import { SHOWN_CONTEXT } from "./diff-items";
+import { findFold, listRouteRows, SHOWN_CONTEXT, toDiffItems, type DiffItem } from "./diff-items";
 import { getChangedLine, isRowOf, listRows, type Row } from "./diff-rows";
 
 export interface CodeNote {
@@ -25,6 +25,8 @@ export interface FileNotes {
   placed: PlacedNotes[];
   unplaced: CodeNote[];
   keyRows: ReadonlySet<number>;
+  /** Key lines of other routes than the open one that are shown before their note is. */
+  waitingKeyRows: readonly { opensWith: number; rows: readonly number[] }[];
 }
 
 const TITLED_LINES = 3;
@@ -35,20 +37,33 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], o
   const starts: { index: number; note: CodeNote; isOld?: boolean }[] = [];
   const unplaced: CodeNote[] = [];
   const keyRows = new Set<number>();
+  const waitingKeyRows: { opensWith: number; rows: number[] }[] = [];
+  const open = owners.find(({ route }) => route.id === openRoute);
+  const items = open ? toDiffItems(rows, listRouteRows(rows, open.item.lines)) : [];
 
   for (const { route, item } of owners) {
     const title = owners.length > 1 ? route.title : null;
     const runs = findRuns(rows, item);
     const { noteAt, key, others } = findPlaces(rows, item, runs);
+    const folded = runs.flat().filter((row) => findFold(items, row) !== null);
+    const start = (index: number, text: string | null): CodeNote => {
+      const opensWith = findOpeningRow(items, folded, index);
+      return { route: route.id, title, text, ...(opensWith !== undefined && { opensWith }) };
+    };
     if (item.note !== null) {
-      const note = { route: route.id, title, text: item.note };
-      if (noteAt === undefined) unplaced.push(note);
-      else starts.push({ index: noteAt, note, isOld: item.keyCode?.lines.side === "old" });
-      for (const row of key) keyRows.add(row);
+      if (noteAt === undefined) unplaced.push({ route: route.id, title, text: item.note });
+      else {
+        const note = start(noteAt, item.note);
+        starts.push({ index: noteAt, note, isOld: item.keyCode?.lines.side === "old" });
+        const { opensWith } = note;
+        const waiting = opensWith === undefined ? [] : key.filter((row) => findFold(items, row) === null);
+        if (opensWith !== undefined && waiting.length > 0) waitingKeyRows.push({ opensWith, rows: waiting });
+        for (const row of key) if (!waiting.includes(row)) keyRows.add(row);
+      }
     }
     if (title === null) continue;
     for (const run of item.note === null ? runs : others) {
-      if (run.length >= TITLED_LINES) starts.push({ index: run[0], note: { route: route.id, title, text: null } });
+      if (run.length >= TITLED_LINES) starts.push({ index: run[0], note: start(run[0], null) });
     }
   }
 
@@ -59,7 +74,25 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], o
     if (same) same.notes.push(note);
     else placed.push({ row: index, side, notes: [note] });
   }
-  return { placed, unplaced, keyRows };
+  return { placed, unplaced, keyRows, waitingKeyRows };
+}
+
+/** The key lines to mark while `items` are shown. */
+export function listKeyRows(
+  { keyRows, waitingKeyRows }: Pick<FileNotes, "keyRows" | "waitingKeyRows">,
+  items: readonly DiffItem[],
+): ReadonlySet<number> {
+  return new Set([
+    ...keyRows,
+    ...waitingKeyRows.flatMap(({ opensWith, rows }) => (findFold(items, opensWith) === null ? rows : [])),
+  ]);
+}
+
+/** `folded` holds the folded changed rows of the note's route. The note can stand at a row that is already shown. */
+function findOpeningRow(items: readonly DiffItem[], folded: readonly number[], index: number): number | undefined {
+  if (folded.length === 0) return undefined;
+  if (findFold(items, index) !== null) return index;
+  return folded.find((row) => row > index) ?? folded.at(-1);
 }
 
 type Run = [number, ...number[]];
