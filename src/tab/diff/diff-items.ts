@@ -17,6 +17,7 @@ export type FoldPart = "start" | "end" | "both" | "all";
 
 export const SHOWN_CONTEXT = 3;
 export const OPEN_STEP = 100;
+const MIN_FOLDED = 3;
 
 export function listChangedRows(rows: readonly Row[]): ReadonlySet<number> {
   return addContext(rows, (index) => isChanged(rows, index));
@@ -51,8 +52,8 @@ export function listOpenedRows(rows: readonly Row[], { first, last, changedLines
 }
 
 /**
- * Folds everything but `shown`. A separator is higher than a row, so a single unchanged row is never folded. `owned`
- * holds the changed lines of each route.
+ * Folds everything but `shown`, except runs of one or two rows, because a separator takes about as much room as they do.
+ * `owned` holds the changed lines of each route.
  */
 export function toDiffItems(
   rows: readonly Row[],
@@ -62,8 +63,8 @@ export function toDiffItems(
   const items: DiffItem[] = [];
   for (const { isShown, from, to } of listRuns(rows, (index) => shown.has(index))) {
     const last = items.at(-1);
-    const hidden = new Set(isShown ? [] : rows.slice(from, to + 1).flatMap((row) => getChangedLine(row) ?? []));
-    if (!isShown && (to > from || hidden.size > 0)) {
+    if (!isShown && to - from + 1 >= MIN_FOLDED) {
+      const hidden = new Set(rows.slice(from, to + 1).flatMap((row) => getChangedLine(row) ?? []));
       const routes = owned.filter((lines) => lines.some((line) => hidden.has(line))).length;
       items.push({ fold: { first: from, last: to, changedLines: hidden.size, routes } });
     } else if (last && "rows" in last) last.rows.to = to;

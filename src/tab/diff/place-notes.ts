@@ -1,7 +1,7 @@
 import type { ChangedFile } from "../../domain/diff";
 import type { ChangedLine, Side } from "../../domain/piece";
 import { listOwners, type ReadingRoute, type RouteFile } from "../state/reading-plan";
-import { findFold, listRouteRows, SHOWN_CONTEXT, toDiffItems, type DiffItem } from "./diff-items";
+import { findFold, listChangedRows, listRouteRows, SHOWN_CONTEXT, toDiffItems, type DiffItem } from "./diff-items";
 import { getChangedLine, isRowOf, listRows, type Row } from "./diff-rows";
 
 export interface CodeNote {
@@ -40,14 +40,17 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], o
   const waitingKeyRows: { opensWith: number; rows: number[] }[] = [];
   const open = owners.find(({ route }) => route.id === openRoute);
   const items = open ? toDiffItems(rows, listRouteRows(rows, open.item.lines)) : [];
+  const openLines = new Set(open?.item.lines);
+  const changes = toDiffItems(rows, listChangedRows(rows));
 
   for (const { route, item } of owners) {
     const title = owners.length > 1 ? route.title : null;
     const runs = findRuns(rows, item);
-    const { noteAt, key, others } = findPlaces(rows, item, runs);
-    const folded = runs.flat().filter((row) => findFold(items, row) !== null);
+    const { noteAt, key, others } = findPlaces(rows, changes, item, runs);
+    const unshared = runs.flat().filter((row) => !openLines.has(getChangedLine(rows[row]!)!));
+    const folded = new Set(unshared.filter((row) => findFold(items, row) !== null));
     const start = (index: number, text: string | null): CodeNote => {
-      const opensWith = findOpeningRow(items, folded, index);
+      const opensWith = findOpeningRow(items, { unshared, folded }, index);
       return { route: route.id, title, text, ...(opensWith !== undefined && { opensWith }) };
     };
     if (item.note !== null) {
@@ -88,11 +91,19 @@ export function listKeyRows(
   ]);
 }
 
-/** `folded` holds the folded changed rows of the note's route. The note can stand at a row that is already shown. */
-function findOpeningRow(items: readonly DiffItem[], folded: readonly number[], index: number): number | undefined {
-  if (folded.length === 0) return undefined;
+/**
+ * `unshared` holds the changed rows of the note's route that the open route does not have, `folded` those of them inside
+ * a fold. The note can stand at a row that is shown before the code of its route is.
+ */
+function findOpeningRow(
+  items: readonly DiffItem[],
+  { unshared, folded }: { unshared: readonly number[]; folded: ReadonlySet<number> },
+  index: number,
+): number | undefined {
+  if (folded.size === 0) return undefined;
   if (findFold(items, index) !== null) return index;
-  return folded.find((row) => row > index) ?? folded.at(-1);
+  const next = unshared.find((row) => row >= index) ?? unshared.at(-1);
+  return next !== undefined && folded.has(next) ? next : undefined;
 }
 
 type Run = [number, ...number[]];
@@ -119,11 +130,13 @@ function findRuns(rows: readonly Row[], { lines }: RouteFile): Run[] {
 
 function findPlaces(
   rows: readonly Row[],
+  changes: readonly DiffItem[],
   item: RouteFile,
   runs: Run[],
 ): { noteAt?: number; key: number[]; others: Run[] } {
   const isKey = item.keyCode ? isRowOf(item.keyCode.lines) : () => false;
-  const keyAt = rows.findIndex((row, index) => isKey(row) && isShown(rows, index) && isShown(rows, index - 1));
+  const isShown = (index: number) => findFold(changes, index) === null;
+  const keyAt = rows.findIndex((row, index) => isKey(row) && isShown(index) && isShown(index - 1));
   if (keyAt >= 0) {
     return {
       noteAt: keyAt,
@@ -133,12 +146,6 @@ function findPlaces(
   }
   const [longest, ...others] = runs.toSorted((a, b) => b.length - a.length);
   return longest ? { noteAt: longest[0], key: [], others } : { key: [], others };
-}
-
-/** Whether a row is outside the folded code; the top of the file counts as shown. */
-function isShown(rows: readonly Row[], index: number): boolean {
-  if (index < 0) return true;
-  return rows.slice(Math.max(0, index - SHOWN_CONTEXT), index + SHOWN_CONTEXT + 1).some(({ sign }) => sign !== " ");
 }
 
 function findNoteSide(rows: readonly Row[], index: number, isOld: boolean): Side {
