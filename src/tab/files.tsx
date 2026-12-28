@@ -248,6 +248,7 @@ function FileStream({
   const bodies = useRef(new Map<string, HTMLElement>());
   const measuredHeights = useRef(new Map<string, number>());
   const initialTarget = useRef<string | null>(initialPath);
+  const pendingMatch = useRef<DiffMatch | null>(null);
   const isWrappedRef = useRef(isWrapped);
   isWrappedRef.current = isWrapped;
   const didToggleMount = useRef(false);
@@ -344,10 +345,25 @@ function FileStream({
     [scrollAnchor, plan.files, onActiveChange],
   );
 
+  const scrollToMatch = useCallback(
+    (match: DiffMatch) => {
+      const section = sections.current.get(match.path);
+      if (section === undefined || scrollAnchor === null) return;
+      const line = findCodeLine(section, match.row, match.side);
+      const rowTarget = line?.closest(".diff-line") ?? line;
+      if (rowTarget) scrollAnchor.scrollTo(rowTarget, Math.round(scrollAnchor.scroller.clientHeight / 3));
+      else scrollAnchor.scrollTo(section, 0);
+      syncWindow(false, match.path);
+      if (line && !isWrappedRef.current) revealMatchHorizontally(line, match);
+    },
+    [scrollAnchor, syncWindow],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
       openFile(path) {
+        pendingMatch.current = null;
         flushSync(() => setFileCollapsed(path, false));
         const element = sections.current.get(path);
         if (element && scrollAnchor) scrollAnchor.scrollTo(element, 0);
@@ -355,19 +371,23 @@ function FileStream({
       },
       jumpToMatch(match) {
         onActiveChange(match.path);
-        flushSync(() => setFileCollapsed(match.path, false));
-        const section = sections.current.get(match.path);
-        if (section && scrollAnchor) {
-          const line = findCodeLine(section, match.row, match.side);
-          const rowTarget = line?.closest(".diff-line") ?? line;
-          if (rowTarget) scrollAnchor.scrollTo(rowTarget, Math.round(scrollAnchor.scroller.clientHeight / 3));
-          else scrollAnchor.scrollTo(section, 0);
-          syncWindow(false, match.path);
-          if (line && !isWrappedRef.current) revealMatchHorizontally(line, match);
+        const file = fileByPathRef.current.get(match.path);
+        const needsMount =
+          collapsed.has(match.path) ||
+          collapsedRef.current.has(match.path) ||
+          (file !== undefined &&
+            hasChangedLines(file) &&
+            (!mounted.has(match.path) || !mountedRef.current.has(match.path)));
+        if (needsMount) {
+          pendingMatch.current = match;
+          setFileCollapsed(match.path, false);
+          return;
         }
+        pendingMatch.current = null;
+        scrollToMatch(match);
       },
     }),
-    [scrollAnchor, setFileCollapsed, syncWindow, onActiveChange],
+    [collapsed, mounted, scrollAnchor, setFileCollapsed, syncWindow, onActiveChange, scrollToMatch],
   );
 
   useLayoutEffect(() => {
@@ -384,6 +404,14 @@ function FileStream({
     }
     syncWindow(false);
   }, [scrollAnchor, syncWindow]);
+
+  // Scroll after commit because jumpToMatch runs from effects, where flushSync defers expanding or mounting the diff.
+  useLayoutEffect(() => {
+    const match = pendingMatch.current;
+    if (match === null) return;
+    pendingMatch.current = null;
+    scrollToMatch(match);
+  }, [collapsed, mounted, scrollToMatch]);
 
   useEffect(() => {
     if (scrollAnchor === null) return;
