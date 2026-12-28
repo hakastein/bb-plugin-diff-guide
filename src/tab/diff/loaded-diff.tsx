@@ -22,12 +22,10 @@ function Loading({ guideId, file, placeholderHeight, children }: LoadedDiffProps
   const { data, error } = useFileDiff(guideId, file);
   if (error !== null) return <Notice isError>{describeError(error)}</Notice>;
   if (data === null) {
-    return placeholderHeight !== undefined ? (
+    return (
       <div style={{ minHeight: placeholderHeight }}>
         <Notice>Загрузка…</Notice>
       </div>
-    ) : (
-      <Notice>Загрузка…</Notice>
     );
   }
   return children(data);

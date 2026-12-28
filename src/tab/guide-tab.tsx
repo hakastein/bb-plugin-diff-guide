@@ -1,5 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
-import { experimental_useTabVisible as useTabVisible } from "@get-bb/plugin-sdk/app";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { OpenGuide } from "../application/guide-reader";
 import type { GuideSummary } from "../rpc/contract";
@@ -54,25 +53,17 @@ interface GuideScreenProps extends GuideChoice {
 
 function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps) {
   const session = useReadingSession(opened);
-  const isVisible = useTabVisible();
   const activeBlock =
     session.blockId === null ? null : (session.plan.blocks.find((block) => block.id === session.blockId) ?? null);
   const found = useGuideChanges(opened);
   const screen = useRef<HTMLDivElement>(null);
   const lastFile = useRef<string | null>(null);
-  const filesKeyDown = useRef<((event: KeyboardEvent<HTMLDivElement>) => void) | null>(null);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!isVisible || session.section !== "files") return;
-    filesKeyDown.current?.(event);
-  };
 
   return (
     <div
       ref={screen}
       tabIndex={-1}
       data-diff-guide
-      onKeyDown={onKeyDown}
       className="@container flex h-full min-h-0 flex-col bg-background text-[14px] leading-5 text-foreground outline-none"
     >
       <Header session={session} {...choice} />
@@ -92,9 +83,7 @@ function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps
             <BlockPage key={activeBlock.id} block={activeBlock} session={session} />
           </div>
         ) : null}
-        {session.section === "files" ? (
-          <Files session={session} lastFile={lastFile} screenRef={screen} keyDownRef={filesKeyDown} />
-        ) : null}
+        {session.section === "files" ? <Files session={session} lastFile={lastFile} screenRef={screen} /> : null}
       </div>
       <TextSelection pane={screen} />
     </div>

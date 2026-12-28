@@ -19,6 +19,10 @@ const LINE_HEIGHT = 22;
 const FOLD_HEIGHT = 38;
 const NOTE_ROW_HEIGHT = 34;
 
+export function fileKey({ path, version }: Pick<ChangedFile, "path" | "version">): string {
+  return `${path}\0${version}`;
+}
+
 export function resolveFilePath(files: readonly { file: { path: string } }[], path: string | null): string | null {
   if (path !== null && files.some(({ file }) => file.path === path)) return path;
   return files[0]?.file.path ?? null;

@@ -1,10 +1,16 @@
 import { useEffect, useState, type RefObject } from "react";
+import type { Side } from "../../domain/piece";
 import type { DiffMatch } from "../state/diff-search";
 
 const ALL_MATCHES_HIGHLIGHT = "diff-search";
 const ACTIVE_MATCH_HIGHLIGHT = "diff-search-active";
+const CODE_LINE_SELECTOR = ".diff-code-line";
 const MAX_HIGHLIGHTED_MATCHES = 1000;
 const HORIZONTAL_REVEAL_MARGIN = 24;
+
+export function findCodeLine(section: Element, row: number, side: Side): HTMLElement | null {
+  return section.querySelector<HTMLElement>(`${CODE_LINE_SELECTOR}[data-row="${row}"][data-side="${side}"]`);
+}
 
 function supportsHighlights(): boolean {
   return typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined";
@@ -104,7 +110,7 @@ export function useSearchHighlights(
           lines = null;
         } else {
           lines = new Map();
-          for (const element of section.querySelectorAll<HTMLElement>(".diff-code-line")) {
+          for (const element of section.querySelectorAll<HTMLElement>(CODE_LINE_SELECTOR)) {
             lines.set(`${element.dataset.row}\0${element.dataset.side}`, element);
           }
         }
@@ -129,10 +135,7 @@ export function useSearchHighlights(
       return;
     }
     const section = sections.current.get(activeMatch.path);
-    const line =
-      section?.querySelector<HTMLElement>(
-        `.diff-code-line[data-row="${activeMatch.row}"][data-side="${activeMatch.side}"]`,
-      ) ?? null;
+    const line = section ? findCodeLine(section, activeMatch.row, activeMatch.side) : null;
     const range = line ? createLineRange(line, activeMatch.start, activeMatch.end) : null;
     if (range === null) {
       CSS.highlights.delete(ACTIVE_MATCH_HIGHLIGHT);

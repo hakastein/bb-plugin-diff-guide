@@ -15,6 +15,7 @@ export type DiffItem = { rows: LineRange } | { fold: Fold };
 /** `start` and `end` open a step of rows at that end of a fold, `both` at the two of them. */
 export type FoldPart = "start" | "end" | "both" | "all";
 
+export const EMPTY_ROWS: ReadonlySet<number> = new Set();
 export const SHOWN_CONTEXT = 3;
 export const OPEN_STEP = 100;
 const MIN_FOLDED = 3;

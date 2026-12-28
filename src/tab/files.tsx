@@ -7,17 +7,14 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
-import { useRpc } from "@get-bb/plugin-sdk/app";
 import { cn } from "@/lib/utils";
 import { hasChangedLines, type ChangedFile } from "../domain/diff";
 import type { ReadMarks } from "../domain/read-marks";
 import { countDelta } from "../domain/route-files";
-import type { tabContract } from "../rpc/contract";
 import { DiffFindBar } from "./components/diff-find-bar";
 import { FileHeader, LineDelta } from "./components/file-info";
 import { NoteList } from "./components/note-list";
@@ -26,21 +23,17 @@ import { collapseCard, PageScroller, useScrollAnchor } from "./components/page-s
 import { Split } from "./components/split";
 import { UnreadList } from "./components/unread-list";
 import { ViewButtons } from "./components/view-buttons";
+import { EMPTY_ROWS } from "./diff/diff-items";
 import { FoldedDiff } from "./diff/folded-diff";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { placeNotes } from "./diff/place-notes";
-import { revealMatchHorizontally, useSearchHighlights } from "./diff/search-highlights";
+import { findCodeLine, revealMatchHorizontally, useSearchHighlights } from "./diff/search-highlights";
 import { FileTree } from "./file-tree";
 import { formatFileCount, getFileName } from "./labels";
-import {
-  findMatchesInFile,
-  isFindShortcut,
-  pickInitialMatch,
-  stepMatchIndex,
-  type DiffMatch,
-} from "./state/diff-search";
+import type { DiffMatch } from "./state/diff-search";
 import {
   estimateDiffHeight,
+  fileKey,
   findActiveFile,
   resolveFilePath,
   selectMountedFiles,
@@ -48,51 +41,31 @@ import {
 } from "./state/file-stream";
 import type { PlannedFile, ReadingPlan, ReadingRoute } from "./state/reading-plan";
 import { hideRead } from "./state/unread-first";
+import { useDiffSearch } from "./state/use-diff-search";
 import { useDiffStyle, type DiffStyle } from "./state/use-diff-style";
-import { getCachedDiff, loadFileDiff } from "./state/use-file-diff";
 import type { SetRead } from "./state/use-read-marks";
 import { isFileRead, type ReadingSession } from "./state/use-reading-session";
-
-const SEARCH_LOAD_CONCURRENCY = 4;
-const MAX_FIND_SEED_LENGTH = 120;
-const EMPTY_ROWS: ReadonlySet<number> = new Set();
-const EMPTY_MATCHES: readonly DiffMatch[] = [];
 
 interface FileStreamHandle {
   openFile(path: string): void;
   jumpToMatch(match: DiffMatch): void;
-  getOpenedRows(path: string): ReadonlySet<number> | undefined;
 }
 
 interface FilesProps {
   session: ReadingSession;
   lastFile: RefObject<string | null>;
   screenRef: RefObject<HTMLDivElement | null>;
-  keyDownRef: RefObject<((event: KeyboardEvent<HTMLDivElement>) => void) | null>;
 }
 
 /** Every changed file in tree order as one continuous scroll. */
-export function Files({ session, lastFile, screenRef, keyDownRef }: FilesProps) {
+export function Files({ session, lastFile, screenRef }: FilesProps) {
   const { plan, read, setRead, isWrapped, toggleWrap } = session;
-  const rpc = useRpc<typeof tabContract>();
   const [isListOpen, setListOpen] = useState(false);
   const [activePath, setActivePath] = useState<string | null>(() => resolveFilePath(plan.files, lastFile.current));
-  const [isFindOpen, setFindOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [activeMatchIndex, setActiveMatchIndex] = useState(-1);
-  const [isSearchLoading, setSearchLoading] = useState(false);
-  const [loadedRevision, setLoadedRevision] = useState(0);
-  const [foldVersion, setFoldVersion] = useState(0);
-  const findInput = useRef<HTMLInputElement>(null);
+  const [openedFolds, setOpenedFolds] = useState<ReadonlyMap<string, ReadonlySet<number>>>(() => new Map());
   const stream = useRef<FileStreamHandle | null>(null);
-  const activeMatchRef = useRef<DiffMatch | null>(null);
-  const pendingInitialJump = useRef(false);
 
   const currentPath = resolveFilePath(plan.files, activePath);
-  const currentPathRef = useRef(currentPath);
-  currentPathRef.current = currentPath;
-
-  const orderedPaths = useMemo(() => plan.files.map(({ file }) => file.path), [plan.files]);
 
   const onActiveChange = useCallback(
     (path: string) => {
@@ -101,10 +74,6 @@ export function Files({ session, lastFile, screenRef, keyDownRef }: FilesProps) 
     },
     [lastFile],
   );
-
-  const onFoldsChange = useCallback(() => {
-    setFoldVersion((count) => count + 1);
-  }, []);
 
   const openFile = useCallback(
     (path: string) => {
@@ -116,177 +85,50 @@ export function Files({ session, lastFile, screenRef, keyDownRef }: FilesProps) 
     [lastFile],
   );
 
-  useEffect(() => {
-    if (!isFindOpen) {
-      setSearchLoading(false);
-      return;
-    }
-    const unloaded = plan.files
-      .map(({ file }) => file)
-      .filter((file) => hasChangedLines(file) && getCachedDiff(plan.guide.id, file) === undefined);
-    if (unloaded.length === 0) {
-      setSearchLoading(false);
-      return;
-    }
-    let cancelled = false;
-    let nextIndex = 0;
-    setSearchLoading(true);
-    const worker = async () => {
-      while (!cancelled) {
-        const file = unloaded[nextIndex++];
-        if (file === undefined) return;
-        try {
-          await loadFileDiff(rpc, plan.guide.id, file);
-          if (!cancelled) setLoadedRevision((count) => count + 1);
-        } catch {
-          // Skip unreadable patches so the rest of the branch remains searchable.
-        }
-      }
-    };
-    const workers = Array.from({ length: Math.min(SEARCH_LOAD_CONCURRENCY, unloaded.length) }, worker);
-    void Promise.all(workers).then(() => {
-      if (!cancelled) setSearchLoading(false);
+  const openFoldRows = useCallback((file: ChangedFile, added: readonly number[]) => {
+    if (added.length === 0) return;
+    const key = fileKey(file);
+    setOpenedFolds((prev) => {
+      const next = new Map(prev);
+      next.set(key, (prev.get(key) ?? EMPTY_ROWS).union(new Set(added)));
+      return next;
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [isFindOpen, rpc, plan.guide.id, plan.files]);
-
-  const matches = useMemo((): readonly DiffMatch[] => {
-    if (!isFindOpen || query.length === 0) return EMPTY_MATCHES;
-    const found: DiffMatch[] = [];
-    for (const { file } of plan.files) {
-      if (!hasChangedLines(file)) continue;
-      const diff = getCachedDiff(plan.guide.id, file);
-      if (diff === undefined) continue;
-      found.push(...findMatchesInFile(diff, query, stream.current?.getOpenedRows(file.path)));
-    }
-    return found;
-  }, [isFindOpen, query, plan.guide.id, plan.files, loadedRevision, foldVersion]);
-
-  useEffect(() => {
-    if (!isFindOpen || query.length === 0) {
-      setActiveMatchIndex(-1);
-      activeMatchRef.current = null;
-      pendingInitialJump.current = false;
-      return;
-    }
-    if (matches.length === 0) {
-      setActiveMatchIndex(-1);
-      activeMatchRef.current = null;
-      return;
-    }
-    if (pendingInitialJump.current) {
-      pendingInitialJump.current = false;
-      const nextIndex = pickInitialMatch(matches, orderedPaths, currentPathRef.current);
-      const match = matches[nextIndex] ?? null;
-      setActiveMatchIndex(nextIndex);
-      activeMatchRef.current = match;
-      if (match !== null) stream.current?.jumpToMatch(match);
-      return;
-    }
-    const kept = activeMatchRef.current;
-    if (kept !== null) {
-      const keptIndex = matches.findIndex((item) => isSameMatch(item, kept));
-      if (keptIndex >= 0) {
-        setActiveMatchIndex(keptIndex);
-        return;
-      }
-    }
-    setActiveMatchIndex(-1);
-    activeMatchRef.current = null;
-  }, [isFindOpen, query, matches, orderedPaths]);
-
-  const onQueryChange = useCallback((nextQuery: string) => {
-    setQuery(nextQuery);
-    pendingInitialJump.current = nextQuery.length > 0;
-    if (nextQuery.length === 0) {
-      setActiveMatchIndex(-1);
-      activeMatchRef.current = null;
-    }
   }, []);
 
-  const stepMatch = useCallback(
-    (direction: 1 | -1) => {
-      if (matches.length === 0) return;
-      pendingInitialJump.current = false;
-      const nextIndex =
-        activeMatchIndex === -1 && direction === 1
-          ? pickInitialMatch(matches, orderedPaths, currentPathRef.current)
-          : stepMatchIndex(matches.length, activeMatchIndex, direction);
-      const match = matches[nextIndex] ?? null;
-      setActiveMatchIndex(nextIndex);
-      activeMatchRef.current = match;
-      if (match !== null) stream.current?.jumpToMatch(match);
-    },
-    [matches, activeMatchIndex, orderedPaths],
-  );
+  const clearFoldRows = useCallback((file: ChangedFile) => {
+    const key = fileKey(file);
+    setOpenedFolds((prev) => {
+      if (!prev.has(key)) return prev;
+      const next = new Map(prev);
+      next.delete(key);
+      return next;
+    });
+  }, []);
 
-  const openFind = useCallback(() => {
-    if (plan.files.length === 0) return;
-    const seed = readFindSeed(screenRef.current);
-    if (seed !== null) {
-      setQuery(seed);
-      pendingInitialJump.current = true;
-    }
-    flushSync(() => setFindOpen(true));
-    findInput.current?.focus({ preventScroll: true });
-    findInput.current?.select();
-  }, [plan.files.length, screenRef]);
+  const jumpToMatch = useCallback((match: DiffMatch) => {
+    stream.current?.jumpToMatch(match);
+  }, []);
 
-  const closeFind = useCallback(() => {
-    setFindOpen(false);
-    setActiveMatchIndex(-1);
-    activeMatchRef.current = null;
-    pendingInitialJump.current = false;
-    screenRef.current?.focus({ preventScroll: true });
-  }, [screenRef]);
-
-  useLayoutEffect(() => {
-    keyDownRef.current = (event) => {
-      if (isFindShortcut(event.nativeEvent)) {
-        event.preventDefault();
-        event.stopPropagation();
-        event.nativeEvent.stopPropagation();
-        openFind();
-        return;
-      }
-      if (!isFindOpen) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        event.nativeEvent.stopPropagation();
-        closeFind();
-        return;
-      }
-      const isF3 = event.key === "F3" && !event.ctrlKey && !event.metaKey && !event.altKey;
-      const isFindNext =
-        (event.metaKey || event.ctrlKey) && !event.altKey && (event.code === "KeyG" || event.key.toLowerCase() === "g");
-      if (isF3 || isFindNext) {
-        event.preventDefault();
-        event.stopPropagation();
-        event.nativeEvent.stopPropagation();
-        stepMatch(event.shiftKey ? -1 : 1);
-      }
-    };
-    return () => {
-      keyDownRef.current = null;
-    };
-  }, [keyDownRef, isFindOpen, openFind, closeFind, stepMatch]);
+  const search = useDiffSearch({
+    plan,
+    openedFolds,
+    currentPath,
+    screenRef,
+    onJumpToMatch: jumpToMatch,
+  });
 
   if (currentPath === null) return <Notice>В ветке нет изменений</Notice>;
 
-  const activeMatch = activeMatchIndex >= 0 ? (matches[activeMatchIndex] ?? null) : null;
-  const findBar = isFindOpen ? (
+  const findBar = search.isOpen ? (
     <DiffFindBar
-      query={query}
-      onQueryChange={onQueryChange}
-      activeIndex={activeMatchIndex}
-      matchCount={matches.length}
-      isLoading={isSearchLoading}
-      onStep={stepMatch}
-      onClose={closeFind}
-      inputRef={findInput}
+      query={search.query}
+      onQueryChange={search.setQuery}
+      activeIndex={search.activeIndex}
+      matchCount={search.matches.length}
+      isLoading={search.isLoading}
+      onStep={search.step}
+      onClose={search.close}
+      inputRef={search.inputRef}
     />
   ) : null;
 
@@ -315,11 +157,13 @@ export function Files({ session, lastFile, screenRef, keyDownRef }: FilesProps) 
               isWrapped={isWrapped}
               layout={layout}
               initialPath={lastFile.current}
+              openedFolds={openedFolds}
               onActiveChange={onActiveChange}
-              onFoldsChange={onFoldsChange}
-              isFindOpen={isFindOpen}
-              matches={matches}
-              activeMatch={activeMatch}
+              onOpenFoldRows={openFoldRows}
+              onClearFoldRows={clearFoldRows}
+              isFindOpen={search.isOpen}
+              matches={search.matches}
+              activeMatch={search.activeMatch}
             />
           )}
         </FilesPane>
@@ -365,8 +209,10 @@ interface FileStreamProps {
   isWrapped: boolean;
   layout: DiffStyle;
   initialPath: string | null;
+  openedFolds: ReadonlyMap<string, ReadonlySet<number>>;
   onActiveChange(path: string): void;
-  onFoldsChange(): void;
+  onOpenFoldRows(file: ChangedFile, added: readonly number[]): void;
+  onClearFoldRows(file: ChangedFile): void;
   isFindOpen: boolean;
   matches: readonly DiffMatch[];
   activeMatch: DiffMatch | null;
@@ -380,8 +226,10 @@ function FileStream({
   isWrapped,
   layout,
   initialPath,
+  openedFolds,
   onActiveChange,
-  onFoldsChange,
+  onOpenFoldRows,
+  onClearFoldRows,
   isFindOpen,
   matches,
   activeMatch,
@@ -399,7 +247,6 @@ function FileStream({
   const sections = useRef(new Map<string, HTMLElement>());
   const bodies = useRef(new Map<string, HTMLElement>());
   const measuredHeights = useRef(new Map<string, number>());
-  const openedRowsByPath = useRef(new Map<string, ReadonlySet<number>>());
   const initialTarget = useRef<string | null>(initialPath);
   const isWrappedRef = useRef(isWrapped);
   isWrappedRef.current = isWrapped;
@@ -419,47 +266,41 @@ function FileStream({
     else bodies.current.set(path, element);
   }, []);
 
-  const setFileCollapsed = useCallback((path: string, isCollapsed: boolean) => {
-    const file = fileByPathRef.current.get(path);
-    if (isCollapsed && file !== undefined) measuredHeights.current.delete(heightKey(file));
-    setCollapsed((paths) => {
-      if (paths.has(path) === isCollapsed) return paths;
-      const next = new Set(paths);
-      if (isCollapsed) next.add(path);
-      else next.delete(path);
-      collapsedRef.current = next;
-      return next;
-    });
-    if (isCollapsed) {
-      setMounted((paths) => {
-        if (!paths.has(path)) return paths;
+  const setFileCollapsed = useCallback(
+    (path: string, isCollapsed: boolean) => {
+      const file = fileByPathRef.current.get(path);
+      if (isCollapsed && file !== undefined) {
+        measuredHeights.current.delete(fileKey(file));
+        onClearFoldRows(file);
+      }
+      setCollapsed((paths) => {
+        if (paths.has(path) === isCollapsed) return paths;
         const next = new Set(paths);
-        next.delete(path);
-        mountedRef.current = next;
+        if (isCollapsed) next.add(path);
+        else next.delete(path);
+        collapsedRef.current = next;
         return next;
       });
-    } else if (file !== undefined && hasChangedLines(file)) {
-      setMounted((paths) => {
-        if (paths.has(path)) return paths;
-        const next = new Set(paths);
-        next.add(path);
-        mountedRef.current = next;
-        return next;
-      });
-    }
-  }, []);
-
-  const mountPath = useCallback((path: string) => {
-    const file = fileByPathRef.current.get(path);
-    if (file === undefined || !hasChangedLines(file)) return;
-    setMounted((paths) => {
-      if (paths.has(path)) return paths;
-      const next = new Set(paths);
-      next.add(path);
-      mountedRef.current = next;
-      return next;
-    });
-  }, []);
+      if (isCollapsed) {
+        setMounted((paths) => {
+          if (!paths.has(path)) return paths;
+          const next = new Set(paths);
+          next.delete(path);
+          mountedRef.current = next;
+          return next;
+        });
+      } else if (file !== undefined && hasChangedLines(file)) {
+        setMounted((paths) => {
+          if (paths.has(path)) return paths;
+          const next = new Set(paths);
+          next.add(path);
+          mountedRef.current = next;
+          return next;
+        });
+      }
+    },
+    [onClearFoldRows],
+  );
 
   const syncWindow = useCallback(
     (updateActive: boolean, pinnedPath: string | null = null) => {
@@ -494,7 +335,7 @@ function FileStream({
         const body = bodies.current.get(path);
         if (file !== undefined && body !== undefined) {
           const height = body.getBoundingClientRect().height;
-          if (height > 0) measuredHeights.current.set(heightKey(file), height);
+          if (height > 0) measuredHeights.current.set(fileKey(file), height);
         }
       }
       mountedRef.current = nextMounted;
@@ -503,44 +344,21 @@ function FileStream({
     [scrollAnchor, plan.files, onActiveChange],
   );
 
-  const onOpenedRowsChange = useCallback(
-    (path: string, rows: ReadonlySet<number>) => {
-      const prev = openedRowsByPath.current.get(path);
-      if (rows.size === 0) {
-        if (prev === undefined) return;
-        openedRowsByPath.current.delete(path);
-      } else {
-        if (prev === rows) return;
-        openedRowsByPath.current.set(path, rows);
-      }
-      onFoldsChange();
-    },
-    [onFoldsChange],
-  );
-
   useImperativeHandle(
     ref,
     () => ({
       openFile(path) {
-        flushSync(() => {
-          setFileCollapsed(path, false);
-          mountPath(path);
-        });
+        flushSync(() => setFileCollapsed(path, false));
         const element = sections.current.get(path);
         if (element && scrollAnchor) scrollAnchor.scrollTo(element, 0);
         syncWindow(false, path);
       },
       jumpToMatch(match) {
         onActiveChange(match.path);
-        flushSync(() => {
-          setFileCollapsed(match.path, false);
-          mountPath(match.path);
-        });
+        flushSync(() => setFileCollapsed(match.path, false));
         const section = sections.current.get(match.path);
         if (section && scrollAnchor) {
-          const line = section.querySelector<HTMLElement>(
-            `.diff-code-line[data-row="${match.row}"][data-side="${match.side}"]`,
-          );
+          const line = findCodeLine(section, match.row, match.side);
           const rowTarget = line?.closest(".diff-line") ?? line;
           if (rowTarget) scrollAnchor.scrollTo(rowTarget, Math.round(scrollAnchor.scroller.clientHeight / 3));
           else scrollAnchor.scrollTo(section, 0);
@@ -548,11 +366,8 @@ function FileStream({
           if (line && !isWrappedRef.current) revealMatchHorizontally(line, match);
         }
       },
-      getOpenedRows(path) {
-        return openedRowsByPath.current.get(path);
-      },
     }),
-    [scrollAnchor, setFileCollapsed, mountPath, syncWindow, onActiveChange],
+    [scrollAnchor, setFileCollapsed, syncWindow, onActiveChange],
   );
 
   useLayoutEffect(() => {
@@ -608,6 +423,7 @@ function FileStream({
     <div className="pb-24">
       {plan.files.map((item) => {
         const { path } = item.file;
+        const key = fileKey(item.file);
         return (
           <FileSection
             key={path}
@@ -621,9 +437,10 @@ function FileStream({
             layout={layout}
             isCollapsed={collapsed.has(path)}
             isMounted={mounted.has(path)}
-            measuredHeight={measuredHeights.current.get(heightKey(item.file))}
+            measuredHeight={measuredHeights.current.get(key)}
+            openedRows={openedFolds.get(key) ?? EMPTY_ROWS}
             onSetCollapsed={setFileCollapsed}
-            onOpenedRowsChange={onOpenedRowsChange}
+            onOpenFoldRows={onOpenFoldRows}
             registerSection={registerSection}
             registerBody={registerBody}
           />
@@ -645,8 +462,9 @@ interface FileSectionProps {
   isCollapsed: boolean;
   isMounted: boolean;
   measuredHeight: number | undefined;
+  openedRows: ReadonlySet<number>;
   onSetCollapsed(path: string, isCollapsed: boolean): void;
-  onOpenedRowsChange(path: string, rows: ReadonlySet<number>): void;
+  onOpenFoldRows(file: ChangedFile, added: readonly number[]): void;
   registerSection(path: string, element: HTMLElement | null): void;
   registerBody(path: string, element: HTMLElement | null): void;
 }
@@ -663,8 +481,9 @@ const FileSection = memo(function FileSection({
   isCollapsed,
   isMounted,
   measuredHeight,
+  openedRows,
   onSetCollapsed,
-  onOpenedRowsChange,
+  onOpenFoldRows,
   registerSection,
   registerBody,
 }: FileSectionProps) {
@@ -672,11 +491,6 @@ const FileSection = memo(function FileSection({
   const box = useRef<HTMLElement>(null!);
   const scrollAnchor = useScrollAnchor();
   const needsDiff = hasChangedLines(file);
-  const [openedState, setOpenedState] = useState<{ version: string; rows: ReadonlySet<number> }>(() => ({
-    version: file.version,
-    rows: EMPTY_ROWS,
-  }));
-  const openedRows = !isCollapsed && openedState.version === file.version ? openedState.rows : EMPTY_ROWS;
   const lastReserved = useRef<{ version: string; height: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -689,27 +503,7 @@ const FileSection = memo(function FileSection({
     [registerBody, file.path],
   );
 
-  useEffect(() => {
-    if (isCollapsed && openedState.rows.size > 0) {
-      setOpenedState({ version: file.version, rows: EMPTY_ROWS });
-    }
-  }, [isCollapsed, openedState.rows.size, file.version]);
-
-  useEffect(() => {
-    onOpenedRowsChange(file.path, openedRows);
-  }, [file.path, openedRows, onOpenedRowsChange]);
-
-  useEffect(() => () => onOpenedRowsChange(file.path, EMPTY_ROWS), [file.path, onOpenedRowsChange]);
-
-  const onOpenRows = useCallback(
-    (added: readonly number[]) => {
-      setOpenedState((prev) => {
-        const base = prev.version === file.version ? prev.rows : EMPTY_ROWS;
-        return { version: file.version, rows: base.union(new Set(added)) };
-      });
-    },
-    [file.version],
-  );
+  const onOpenRows = useCallback((added: readonly number[]) => onOpenFoldRows(file, added), [onOpenFoldRows, file]);
 
   const notes = useMemo(() => (isCollapsed ? null : placeNotes(file, routes)), [isCollapsed, file, routes]);
   const delta = useMemo(() => countDelta([item]), [item]);
@@ -786,23 +580,3 @@ const FileSection = memo(function FileSection({
     </section>
   );
 });
-
-function heightKey({ path, version }: ChangedFile): string {
-  return `${path}\0${version}`;
-}
-
-function isSameMatch(a: DiffMatch, b: DiffMatch): boolean {
-  return a.path === b.path && a.row === b.row && a.side === b.side && a.start === b.start && a.end === b.end;
-}
-
-function readFindSeed(container: HTMLElement | null): string | null {
-  if (container === null) return null;
-  if (document.activeElement instanceof Element && document.activeElement.closest('[role="search"]')) return null;
-  const selection = document.getSelection();
-  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
-  const range = selection.getRangeAt(0);
-  if (!container.contains(range.commonAncestorContainer)) return null;
-  const text = selection.toString();
-  if (text.length === 0 || text.length > MAX_FIND_SEED_LENGTH || /[\r\n]/.test(text)) return null;
-  return text;
-}

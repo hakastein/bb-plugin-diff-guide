@@ -3,7 +3,15 @@ import type { ChangedLine } from "../../domain/piece";
 import type { RowAnchor } from "../diff-viewer/diff-viewer";
 import { listOwners, type ReadingRoute } from "../state/reading-plan";
 import type { DiffStyle } from "../state/use-diff-style";
-import { listChangedRows, listOpenedRows, listRouteRows, toDiffItems, type Fold, type FoldPart } from "./diff-items";
+import {
+  EMPTY_ROWS,
+  listChangedRows,
+  listOpenedRows,
+  listRouteRows,
+  toDiffItems,
+  type Fold,
+  type FoldPart,
+} from "./diff-items";
 import { DiffPane } from "./diff-pane";
 import type { FileDiff } from "./file-diff";
 import type { FileNotes } from "./place-notes";
@@ -20,8 +28,6 @@ interface FoldedDiffProps {
   opened?: ReadonlySet<number>;
   onOpenRows?(rows: readonly number[]): void;
 }
-
-const EMPTY_ROWS: ReadonlySet<number> = new Set();
 
 /** The changes of a file or of one route in it; a click opens the lines folded around them. */
 export function FoldedDiff({

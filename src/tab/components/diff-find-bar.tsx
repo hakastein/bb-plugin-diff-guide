@@ -24,14 +24,9 @@ export function DiffFindBar({
   inputRef,
 }: DiffFindBarProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       event.preventDefault();
       onStep(event.shiftKey ? -1 : 1);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      event.nativeEvent.stopPropagation();
-      onClose();
     }
   };
   const current = matchCount > 0 && activeIndex >= 0 ? activeIndex + 1 : 0;

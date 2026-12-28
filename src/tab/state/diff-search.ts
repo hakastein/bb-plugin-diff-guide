@@ -60,9 +60,9 @@ export function pickInitialMatch(
   return found === -1 ? 0 : found;
 }
 
-export function isFindShortcut(
-  event: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "code" | "key">,
-): boolean {
+type ShortcutEvent = Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "code" | "key">;
+
+export function isFindShortcut(event: ShortcutEvent): boolean {
   return (
     (event.ctrlKey || event.metaKey) &&
     !event.altKey &&
@@ -71,8 +71,9 @@ export function isFindShortcut(
   );
 }
 
-export function isFindNextShortcut(
-  _event: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "code" | "key">,
-): boolean {
-  return false;
+export function isFindNextShortcut(event: ShortcutEvent): boolean {
+  const isF3 = event.key === "F3" && !event.ctrlKey && !event.metaKey && !event.altKey;
+  const isModG =
+    (event.ctrlKey || event.metaKey) && !event.altKey && (event.code === "KeyG" || event.key.toLowerCase() === "g");
+  return isF3 || isModG;
 }
