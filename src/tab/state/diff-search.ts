@@ -70,3 +70,9 @@ export function isFindShortcut(
     (event.code === "KeyF" || event.key.toLowerCase() === "f")
   );
 }
+
+export function isFindNextShortcut(
+  _event: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "code" | "key">,
+): boolean {
+  return false;
+}

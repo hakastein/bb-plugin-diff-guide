@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findMatchesInFile,
+  isFindNextShortcut,
   isFindShortcut,
   pickInitialMatch,
   stepMatchIndex,
@@ -108,9 +109,10 @@ describe("pickInitialMatch", () => {
   });
 });
 
-describe("isFindShortcut", () => {
-  type ShortcutEvent = Parameters<typeof isFindShortcut>[0];
-  const key = (overrides: Partial<ShortcutEvent>): ShortcutEvent => ({
+type ShortcutEvent = Parameters<typeof isFindShortcut>[0];
+
+function key(overrides: Partial<ShortcutEvent>): ShortcutEvent {
+  return {
     ctrlKey: false,
     metaKey: false,
     altKey: false,
@@ -118,8 +120,10 @@ describe("isFindShortcut", () => {
     code: "",
     key: "",
     ...overrides,
-  });
+  };
+}
 
+describe("isFindShortcut", () => {
   it("matches only Ctrl+F, Cmd+F and non-Latin KeyF without extra modifiers", () => {
     const chords: Record<string, ShortcutEvent> = {
       "Ctrl+F": key({ ctrlKey: true, code: "KeyF", key: "f" }),
@@ -137,5 +141,41 @@ describe("isFindShortcut", () => {
       .map(([name]) => name);
 
     expect(matched).toEqual(["Ctrl+F", "Cmd+F", "Ctrl+KeyF (non-Latin)", "Ctrl+F (remapped key)"]);
+  });
+});
+
+describe("isFindNextShortcut", () => {
+  it("matches F3, Shift+F3, Ctrl/Cmd+(Shift+)G and non-Latin KeyG without conflicting modifiers", () => {
+    const chords: Record<string, ShortcutEvent> = {
+      F3: key({ code: "F3", key: "F3" }),
+      "Shift+F3": key({ shiftKey: true, code: "F3", key: "F3" }),
+      "Ctrl+G": key({ ctrlKey: true, code: "KeyG", key: "g" }),
+      "Cmd+G": key({ metaKey: true, code: "KeyG", key: "g" }),
+      "Ctrl+Shift+G": key({ ctrlKey: true, shiftKey: true, code: "KeyG", key: "G" }),
+      "Cmd+Shift+G": key({ metaKey: true, shiftKey: true, code: "KeyG", key: "G" }),
+      "Ctrl+KeyG (non-Latin)": key({ ctrlKey: true, code: "KeyG", key: "п" }),
+      "Ctrl+G (remapped key)": key({ ctrlKey: true, code: "KeyU", key: "G" }),
+      "Ctrl+F3": key({ ctrlKey: true, code: "F3", key: "F3" }),
+      "Cmd+F3": key({ metaKey: true, code: "F3", key: "F3" }),
+      "Alt+F3": key({ altKey: true, code: "F3", key: "F3" }),
+      "Ctrl+Alt+G": key({ ctrlKey: true, altKey: true, code: "KeyG", key: "g" }),
+      "plain G": key({ code: "KeyG", key: "g" }),
+      "Ctrl+F": key({ ctrlKey: true, code: "KeyF", key: "f" }),
+    };
+
+    const matched = Object.entries(chords)
+      .filter(([, event]) => isFindNextShortcut(event))
+      .map(([name]) => name);
+
+    expect(matched).toEqual([
+      "F3",
+      "Shift+F3",
+      "Ctrl+G",
+      "Cmd+G",
+      "Ctrl+Shift+G",
+      "Cmd+Shift+G",
+      "Ctrl+KeyG (non-Latin)",
+      "Ctrl+G (remapped key)",
+    ]);
   });
 });
