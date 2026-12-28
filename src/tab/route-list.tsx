@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { FileName, LineDelta } from "./components/file-info";
+import { useScrollAnchor } from "./components/page-scroller";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
 import { FILE_GROUP_TITLES, formatFileOf, nameFiles } from "./labels";
 import { toggleArea } from "./components/toggle-area";
@@ -15,8 +16,9 @@ import { groupFiles, type FileGroupId } from "./state/file-groups";
 import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
-const SURFACE =
-  "bg-(--route-surface) [--route-surface:var(--secondary)] has-[[data-toggle=route]:hover]:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
+const SURFACE = "bg-(--route-surface) [--route-surface:var(--secondary)]";
+// The color is inherited, so an element with open diffs in it must not have this: every line would be restyled.
+const HOVER = "group/route hover:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
 const STICKY_HEADER =
   "sticky top-0 z-20 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-linear-to-b after:from-(--route-surface) after:to-transparent";
 
@@ -66,21 +68,25 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   const names = useMemo(() => nameFiles(route.files.map(({ file }) => file.path)), [route.files]);
   const card = useRef<HTMLElement>(null!);
   const header = useRef<HTMLDivElement>(null!);
+  const scrollAnchor = useScrollAnchor();
   const [headerHeight, setHeaderHeight] = useState(0);
   useResizeObserver({ ref: header, box: "border-box", onResize: ({ height = 0 }) => setHeaderHeight(height) });
 
   const toggle = () => {
     flushSync(onToggle);
-    if (isOpen) card.current.scrollIntoView({ block: "nearest" });
+    if (!isOpen) return;
+    card.current.scrollIntoView({ block: "nearest" });
+    // What the anchor keeps may stand below the closed card, and putting it back would push the card under the headers.
+    scrollAnchor?.holdAbove(card.current);
   };
   return (
     <section
       ref={card}
       aria-label={route.title}
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
-      className={cn("group/route overflow-clip rounded-xl", SURFACE)}
+      className={cn("overflow-clip rounded-xl", SURFACE, !isOpen && HOVER)}
     >
-      <div ref={header} data-toggle="route" className={cn("bg-(--route-surface)", isOpen && STICKY_HEADER)}>
+      <div ref={header} className={cn("bg-(--route-surface)", isOpen && STICKY_HEADER, isOpen && HOVER)}>
         <button
           aria-expanded={isOpen}
           onClick={toggle}
@@ -89,7 +95,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           <Icon
             name="ChevronRight"
             className={cn(
-              "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=route]:hover]/route:text-foreground",
+              "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/route:text-foreground",
               isOpen && "rotate-90",
             )}
           />
@@ -112,7 +118,14 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
         </button>
       </div>
       {route.reason || route.flow ? (
-        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-2 pr-4 pb-1 pl-[38px]">
+        <div
+          {...toggleArea(toggle)}
+          className={cn(
+            "cursor-pointer space-y-2 pr-4 pb-1 pl-[38px]",
+            isOpen && "hover:bg-(--route-surface)",
+            isOpen && HOVER,
+          )}
+        >
           {route.reason ? (
             <p className="max-w-[720px] text-[14px] leading-[21px] text-foreground">
               <CodeText text={route.reason} />
@@ -137,7 +150,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           ))}
         </div>
       ) : (
-        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-3 px-4 pt-3 pb-4">
+        <div {...toggleArea(toggle)} className="cursor-pointer space-y-3 px-4 pt-3 pb-4">
           {groups.map(({ id, items }) => (
             <span key={id} className="block">
               <GroupTitle id={id} files={items} />

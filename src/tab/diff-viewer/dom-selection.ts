@@ -1,6 +1,6 @@
 import type { CodeSpan, Column } from "../diff/code-span";
 
-export function listLineElements(root: HTMLElement, column: Column): HTMLElement[] {
+export function listLineElements(root: Element, column: Column): HTMLElement[] {
   const side = column === "unified" ? "" : `[data-side="${column}"]`;
   return [...root.querySelectorAll<HTMLElement>(`.diff-code-line${side}`)];
 }

@@ -13,9 +13,12 @@ export type NoteRow = { row: number } & ({ cells: Record<Side, CodeNote[]> } | {
 
 /**
  * What the viewer stacks from top to bottom: a pair of cells, a single cell, a fold, or notes. `key` names its rows, so
- * it stays the same when a fold opens elsewhere.
+ * it stays the same when a fold opens elsewhere. `row` is the first row of its line or fold; notes have that of what
+ * they stand above.
  */
-export type Entry = { key: string } & ({ line: ScreenLine } | { fold: Fold } | { notes: NoteRow });
+export type Entry = { key: string; row: number } & ({ line: ScreenLine } | { fold: Fold } | { notes: NoteRow });
+
+const CHUNK = 50;
 
 interface ScreenLayout {
   entries: Entry[];
@@ -34,8 +37,9 @@ export function layOutLines(
     if ("fold" in item) {
       const { fold } = item;
       const hidden = placed.filter(({ row }) => row >= fold.first && row <= fold.last);
-      const entry = { key: `fold ${fold.first} ${fold.last}`, fold };
-      return hidden.length > 0 ? [toNoteEntry({ row: fold.first, overFold: mergeNotes(hidden) }), entry] : [entry];
+      const row = fold.first;
+      const entry = { key: `fold ${row} ${fold.last}`, row, fold };
+      return hidden.length > 0 ? [toNoteEntry(row, { row, overFold: mergeNotes(hidden) }), entry] : [entry];
     }
     const pairs = pairRows(rows, item.rows);
     for (const { old, new: added } of pairs) {
@@ -50,12 +54,13 @@ export function layOutLines(
             return { old: sign === "+" ? null : index, new: sign === "-" ? null : index };
           });
     return lines.flatMap((line) => {
-      const entry = { key: `${line.old} ${line.new}`, line };
+      const row = (line.old ?? line.new)!;
+      const entry = { key: `${line.old} ${line.new}`, row, line };
       const cells = line.old === line.new ? [line.old] : [line.old, line.new];
       const above = cells.flatMap((row) => (row === null ? [] : (placedAt.get(row) ?? [])));
       if (above.length === 0) return [entry];
       const pick = (side: Side) => mergeNotes(above.filter((at) => at.side === side));
-      return [toNoteEntry({ row: above[0]!.row, cells: { old: pick("old"), new: pick("new") } }), entry];
+      return [toNoteEntry(row, { row: above[0]!.row, cells: { old: pick("old"), new: pick("new") } }), entry];
     });
   });
   return { entries, partners };
@@ -63,11 +68,11 @@ export function layOutLines(
 
 /** Splits entries by the rows they stand at, so that opening a fold leaves the chunks away from it as they are. */
 export function groupEntries(entries: readonly Entry[]): Map<number, Entry[]> {
-  return new Map();
+  return Map.groupBy(entries, ({ row }) => Math.floor(row / CHUNK));
 }
 
-function toNoteEntry(notes: NoteRow): Entry {
-  return { key: `notes ${notes.row}`, notes };
+function toNoteEntry(row: number, notes: NoteRow): Entry {
+  return { key: `notes ${notes.row}`, row, notes };
 }
 
 function mergeNotes(placed: readonly PlacedNotes[]): CodeNote[] {

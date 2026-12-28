@@ -1,13 +1,43 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useEventListener } from "usehooks-ts";
 import type { Column } from "../diff/code-span";
+import { listLineElements } from "./dom-selection";
 
 export function findColumnAt(root: HTMLElement, columns: readonly Column[], x: number): Column {
   const { left, width } = root.getBoundingClientRect();
   return (x > left + width / 2 ? columns.at(-1) : columns[0]) ?? "unified";
 }
 
+type ColumnWidths = Partial<Record<Column, number>>;
+
+function measureLines(box: Element, columns: readonly Column[]): ColumnWidths {
+  return Object.fromEntries(
+    columns.map((column) => [
+      column,
+      listLineElements(box, column).reduce((widest, line) => Math.max(widest, line.getBoundingClientRect().width), 0),
+    ]),
+  );
+}
+
 export function useSideScroll(root: RefObject<HTMLElement>, columns: readonly Column[], isEnabled: boolean) {
+  const [widths, setWidths] = useState<ColumnWidths>({});
+  // A line is as wide as its cell at least, and a hidden viewer has no width at all.
+  useEffect(() => {
+    if (!isEnabled) return;
+    const observer = new ResizeObserver(() => setWidths(measureLines(root.current, columns)));
+    observer.observe(root.current);
+    return () => observer.disconnect();
+  }, [root, columns, isEnabled]);
+  /** Takes in lines that were drawn anew: colors can make a line wider. */
+  const widen = (box: Element) => {
+    if (!isEnabled) return;
+    const drawn = measureLines(box, columns);
+    setWidths((known) =>
+      columns.some((column) => drawn[column]! > (known[column] ?? 0))
+        ? Object.fromEntries(columns.map((column) => [column, Math.max(drawn[column]!, known[column] ?? 0)]))
+        : known,
+    );
+  };
   const bars = useRef(new Map<Column, HTMLElement>());
   const scrollBy = (column: Column, distance: number): boolean => {
     const bar = bars.current.get(column);
@@ -42,5 +72,5 @@ export function useSideScroll(root: RefObject<HTMLElement>, columns: readonly Co
     if (bar) bars.current.set(column, bar);
     else bars.current.delete(column);
   };
-  return { scrollBy, onScroll, register };
+  return { widths, widen, scrollBy, onScroll, register };
 }

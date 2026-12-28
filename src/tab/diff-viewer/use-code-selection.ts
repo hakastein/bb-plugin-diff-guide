@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { useEventListener } from "usehooks-ts";
 import { isInSelectionMenu, type SelectionAnchor } from "../components/selection-menu";
 import { readSelectedCode, readSpanText, type CodeSpan, type Column, type SelectedCode } from "../diff/code-span";
@@ -19,8 +19,6 @@ interface CodeSelectionInput {
   diff: FileDiff;
   items: readonly DiffItem[];
   columns: readonly Column[];
-  /** Receives the rows with the ends of the selection. */
-  pinned: RefObject<readonly number[]>;
   /** Tells whether the column moved. */
   scrollBy(column: Column, distance: number): boolean;
   onSelect(selection: CodeSelection | null): void;
@@ -31,18 +29,14 @@ const DRAG_THRESHOLD = 6;
 const MAX_SIDE_STEP = 24;
 
 /** Follows the code the reader selects. The selection outlives a new drawing of its lines. */
-export function useCodeSelection(input: CodeSelectionInput): void {
-  const { root, scroller, diff, items, columns, pinned, scrollBy, onSelect } = input;
+export function useCodeSelection(input: CodeSelectionInput): { reselect(): void } {
+  const { root, scroller, diff, items, columns, scrollBy, onSelect } = input;
   const page = useRef(document);
   const span = useRef<CodeSpan | null>(null);
   const drag = useRef<{ column: Column; startY: number; pointer: DOMPointReadOnly | null } | null>(null);
   const column = useRef<Column | null>(null);
   const frames = useRef({ release: 0, side: 0 });
 
-  const setSpan = (next: CodeSpan | null) => {
-    span.current = next;
-    pinned.current = next ? [next.start.row, next.end.row] : [];
-  };
   const follow = () => {
     if (drag.current?.pointer) {
       followPointer(root.current, drag.current.column, scroller.getBoundingClientRect(), drag.current.pointer);
@@ -78,7 +72,7 @@ export function useCodeSelection(input: CodeSelectionInput): void {
         root.current.dataset.selecting = pressed;
       }
       drag.current = pressed && { column: column.current ?? pressed, startY: event.clientY, pointer: null };
-      if (!event.shiftKey) setSpan(null);
+      if (!event.shiftKey) span.current = null;
     },
     page,
     true,
@@ -105,7 +99,7 @@ export function useCodeSelection(input: CodeSelectionInput): void {
       frames.current.release = requestAnimationFrame(() => {
         follow();
         drag.current = null;
-        setSpan(readSpan(root.current, released.column));
+        span.current = readSpan(root.current, released.column);
         const code = span.current && readSelectedCode(diff, items, span.current);
         const anchor = span.current && createAnchor(root.current, span.current, event);
         const side = event.clientY - released.startY > DRAG_THRESHOLD ? "bottom" : "top";
@@ -120,12 +114,12 @@ export function useCodeSelection(input: CodeSelectionInput): void {
     () => {
       follow();
       const had = span.current !== null;
-      setSpan(column.current && readSpan(root.current, column.current));
+      span.current = column.current && readSpan(root.current, column.current);
       if (had && span.current === null) onSelect(null);
     },
     page,
   );
-  // Lines between the ends may be out of the page, and cells would be copied with tabs.
+  // The browser would copy the cells of a line on lines of their own.
   useEventListener(
     "copy",
     (event) => {
@@ -136,12 +130,12 @@ export function useCodeSelection(input: CodeSelectionInput): void {
     page,
   );
 
-  useLayoutEffect(() => {
+  const reselect = () => {
     // Drawing a line anew leaves the selection in the viewer; anything else that moves it is meant.
     if (span.current === null || !root.current.contains(document.getSelection()?.anchorNode ?? null)) return;
     const now = readSpan(root.current, span.current.column);
     if (JSON.stringify(now) !== JSON.stringify(span.current)) selectSpan(root.current, span.current);
-  });
+  };
   useEffect(() => {
     const { current } = frames;
     return () => {
@@ -149,6 +143,7 @@ export function useCodeSelection(input: CodeSelectionInput): void {
       cancelAnimationFrame(current.side);
     };
   }, []);
+  return { reselect };
 }
 
 /** The point of the line at the released end that is closest to the pointer. */
@@ -166,10 +161,8 @@ function createAnchor(root: HTMLElement, span: CodeSpan, pointer: { clientX: num
   return {
     contextElement: root,
     getBoundingClientRect() {
-      const now = findRect();
-      return now ? new DOMRect(now.x + dx, now.y + dy, 0, 0) : OUT_OF_VIEW;
+      const { x, y } = findRect() ?? rect;
+      return new DOMRect(x + dx, y + dy, 0, 0);
     },
   } satisfies SelectionAnchor;
 }
-
-const OUT_OF_VIEW = new DOMRect(0, -10_000, 0, 0);

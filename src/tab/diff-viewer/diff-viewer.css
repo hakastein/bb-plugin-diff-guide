@@ -27,7 +27,6 @@
     color-mix(in lab, var(--background) 96%, var(--mixer)),
     color-mix(in lab, var(--background) 85%, var(--mixer))
   );
-  position: relative;
   color: var(--code-color);
   font-family: var(--font-mono, monospace);
   font-size: var(--font-size);
@@ -35,30 +34,8 @@
   tab-size: 4;
 }
 
-.diff-ruler {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  user-select: none;
-}
-
-.diff-ruler > span {
-  display: block;
-  width: max-content;
-  white-space: pre;
-}
-
-.diff-viewer .diff-body {
-  position: relative;
-}
-
 .diff-viewer .diff-line {
   display: grid;
-  position: absolute;
-  right: 0;
-  left: 0;
   grid-template-columns: repeat(var(--columns), calc(var(--number-width) + 3ch) minmax(0, 1fr));
 }
 
@@ -130,9 +107,16 @@
     0 0 / 8px 8px;
 }
 
-.diff-wrapped-line {
-  height: 1lh;
+.diff-code-line {
+  min-height: 1lh;
   white-space: pre;
+}
+
+/* A wrapped line goes on two columns deeper than it begins, but no deeper than the middle of the cell. */
+.diff-viewer[data-wrapped] .diff-code-line {
+  text-indent: min(calc(var(--indent) * 1ch + 2ch), 50%) hanging;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .diff-viewer:not([data-wrapped]) .diff-code-line {
@@ -148,7 +132,7 @@
   transform: translateX(var(--scroll-new, 0));
 }
 
-.diff-wrapped-line[data-mark]::after {
+.diff-code-line[data-mark]::after {
   content: attr(data-mark);
   opacity: 0.5;
   user-select: none;
