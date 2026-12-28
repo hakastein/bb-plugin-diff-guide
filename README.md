@@ -51,7 +51,7 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 ## Read it
 
-Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name. The color of a file's name says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
+Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in a folder tree, with a search by name. The color of a file's name says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
 
 A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups, each with its number of changed lines: code, tests and documentation. A click anywhere on a closed route opens its files, each with its whole path: what was done in it, with its key code below. A click on the title or the text of an open route closes it. Files work the same way: a click on a file or its code opens the diff of that file in place, the page stays where it is, and a click on the header closes the file.
 
@@ -60,6 +60,8 @@ The files of a route are grouped into code, tests and documentation. The path de
 In an open file the texts of the routes stand in the diff, each above the code it is about: the key code of the route in this file, marked with a stripe on the left, or else its longest edit. In a file shared by several routes, other edits of a route carry its title; edits shorter than three lines carry none.
 
 A guide with blocks starts with the overview and the cards of the blocks. A click on a card opens the page of that block: its summary and only its routes. The title of the guide at the top of the page leads back to the place you left.
+
+**Файлы** shows all changed files in one continuous scroll in the order of the folder tree, with a sticky header on each open file. A click on a file's header opens or closes its diff. Clicking a file in the tree jumps to that file and expands it if it is collapsed. As you scroll through the diffs, the tree follows the file on screen.
 
 The diff of a file shows each change with three unchanged lines around it and folds the rest of the unchanged code. When only a part of the changes belongs to the open route, the tab folds the changes of the other routes too. A separator always hides at least three lines of the diff: a shorter run is shown instead. The tab calls a route «этап», so a separator such as **12 строк изменений · 2 других этапа** stands in place of the changes of other routes. It says how many added and removed lines it hides and how many other routes they belong to; the lines of **Не разложено** count as one route. The text of another route and the stripe of its key code appear when you open the separator that hides its code. If the code that the text stands above is not folded, both are there from the start, even when other changes of that route are folded further down. When the key code of the open route is folded, for example because it now belongs to another route, the text of the open route stands above that separator and moves to its code when you open it. **Файлы** shows the changes and the texts of all routes.
 
@@ -73,7 +75,7 @@ Drag the edge of a list to change its width; the button at the top left of the c
 
 Tick **Прочитано** next to a file when you have read it; nothing is marked by itself. The tick also closes the file if it is open, and a second click takes the mark off. A mark belongs to one file in one route of one guide, so a file shared by two routes is marked in each of them and counts twice in the progress. The cards of blocks and routes show how many lines were added and removed and how many files are read.
 
-In **Файлы** the same checkbox marks the file in all its routes at once, or takes all these marks off. The list shows how many lines were added and removed in each file, `✓` next to a file that is read in all its routes, and `1/3` next to one that is read in one route of three. It hides the files that are read; **Показать прочитанное** brings them back.
+In **Файлы**, ticking **Прочитано** marks the file in all its routes at once and collapses it in place if it is open. A second click takes all those marks off. Read files start collapsed when you open **Файлы**, unless every file is read, in which case all files start open. The folder tree shows how many lines were added and removed in each file, `✓` next to a file that is read in all its routes, and `1/3` next to one that is read in one route of three. It hides read files unless every file is read, and **Показать прочитанное** brings them back.
 
 The tab opens the latest guide with something left to read. It does not list guides that are read, merged into their base or left without a worktree; ask the agent to show one, and it answers with the card.
 
