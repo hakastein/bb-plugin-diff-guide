@@ -20,13 +20,6 @@ import type { RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
 
-const SURFACE = "bg-(--file-surface) [--file-surface:var(--background)] [--file-arrow:var(--subtle-foreground)]";
-// The colors are inherited, so an element with an open diff in it must not have this, or every line would be restyled.
-// The arrow takes its color from here too, because `group-hover` on it needs a `group` class on the card. That class
-// makes Chromium restyle the whole card on hover for bb's `group-hover` rules, even after the class is removed.
-const HOVER =
-  "hover:[--file-surface:color-mix(in_oklab,var(--secondary)_45%,var(--background))] hover:[--file-arrow:var(--foreground)]";
-
 interface RouteFileItemProps {
   item: RouteFile;
   session: ReadingSession;
@@ -61,30 +54,31 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
     setRead([item], checked);
     if (checked && opened !== null) close();
   };
+  // The `group` class is on the button and not on the card, because Chromium would restyle every line of the diffs in the
+  // card on hover for bb's `group-hover` rules.
   return (
     <li>
-      <div ref={box} className={cn("scroll-mt-(--route-header) overflow-clip rounded-md", SURFACE, !opened && HOVER)}>
+      <div ref={box} className="scroll-mt-(--route-header) overflow-clip rounded-md bg-background">
         <div
           {...toggleArea(toggle)}
           className={cn(
-            "flex cursor-pointer items-center bg-(--file-surface) pr-2",
-            opened && "sticky top-(--route-header) z-10",
-            opened && HOVER,
+            "flex cursor-pointer items-center pr-0.5",
+            opened && "sticky top-(--route-header) z-10 bg-background",
           )}
         >
           <button
             aria-expanded={opened !== null}
             onClick={toggle}
-            className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-md px-2 py-[5px] text-left focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+            className="group/toggle flex min-w-0 flex-1 cursor-pointer items-start gap-2 p-2 text-left focus-visible:outline-none"
           >
             <Icon
               name="ChevronRight"
               className={cn(
-                "mt-[3px] size-3.5 shrink-0 text-(--file-arrow) transition-transform",
+                "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/toggle:text-foreground group-focus-visible/toggle:text-ring",
                 opened && "rotate-90",
               )}
             />
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 group-focus-visible/toggle:underline">
               <FileTitle file={file} />
               {move ? (
                 <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{move}</span>
@@ -97,7 +91,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
         {note && !opened ? (
-          <div {...toggleArea(toggle)} className="cursor-pointer py-2 pr-4 pl-[30px]">
+          <div {...toggleArea(toggle)} className="cursor-pointer pr-4 pb-3 pl-[30px]">
             <p className="max-w-[760px] text-[13px] leading-5 text-foreground">
               <CodeText text={note} />
             </p>
@@ -106,7 +100,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
         {opened && notes ? (
           <>
             {notes.unplaced.length > 0 ? (
-              <div {...toggleArea(toggle)} className={cn("cursor-pointer px-2 py-2 hover:bg-(--file-surface)", HOVER)}>
+              <div {...toggleArea(toggle)} className="cursor-pointer px-2 pb-3">
                 <NoteList notes={notes.unplaced} />
               </div>
             ) : null}

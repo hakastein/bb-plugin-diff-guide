@@ -1,6 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
+import { formatFileOf } from "../labels";
 
 interface ProgressBarProps {
   read: number;
@@ -19,8 +20,25 @@ export function ProgressBar({ read, total, className }: ProgressBarProps) {
   );
 }
 
-export function ReadIcon() {
+function ReadIcon() {
   return <Icon name="Check" aria-label="Прочитано" className="size-4 shrink-0 text-subtle-foreground" />;
+}
+
+export function FileProgress({ read, total }: { read: number; total: number }) {
+  return (
+    <>
+      <span className="shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums">
+        {formatFileOf(read, total)}
+      </span>
+      {total > 0 && read === total ? (
+        <span className="flex shrink-0 justify-end @3xl:w-20">
+          <ReadIcon />
+        </span>
+      ) : (
+        <ProgressBar read={read} total={total} className="mt-2 hidden w-20 shrink-0 @3xl:block" />
+      )}
+    </>
+  );
 }
 
 export function EditedLabel({ className }: { className?: string }) {
