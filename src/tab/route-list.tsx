@@ -18,8 +18,6 @@ import type { ReadingSession } from "./state/use-reading-session";
 
 const SURFACE =
   "[--tint:var(--secondary)] has-[[data-toggle=route]:hover,[data-toggle=route]>button:focus-visible]:[--tint:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
-const STICKY_HEADER =
-  "sticky top-0 z-20 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:mask-b-from-0% after:[background:inherit]";
 
 interface RouteListProps {
   routes: readonly ReadingRoute[];
@@ -81,7 +79,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
       className={cn("group/route overflow-clip rounded-xl", TINTED, SURFACE)}
     >
-      <div ref={header} data-toggle="route" className={cn(isOpen && [TINTED, STICKY_HEADER])}>
+      <div ref={header} data-toggle="route" className={cn(isOpen && [TINTED, "sticky top-0 z-20"])}>
         <button
           aria-expanded={isOpen}
           onClick={toggle}
@@ -138,17 +136,19 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           ))}
         </div>
       ) : (
-        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-3 px-4 pb-4">
-          {groups.map(({ id, items }) => (
-            <span key={id} className="block">
-              <GroupTitle id={id} files={items} />
-              <span className="flex flex-wrap gap-x-3 pt-1 pl-[22px]">
-                {items.map(({ file }) => (
-                  <FileName key={file.path} file={file} name={names.get(file.path) ?? file.path} />
-                ))}
+        <div {...toggleArea("route", toggle)} className="cursor-pointer px-2 pb-2">
+          <div className="space-y-3 rounded-md bg-background px-2 py-2.5">
+            {groups.map(({ id, items }) => (
+              <span key={id} className="block">
+                <GroupTitle id={id} files={items} />
+                <span className="flex flex-wrap gap-x-3 pt-1 pl-[22px]">
+                  {items.map(({ file }) => (
+                    <FileName key={file.path} file={file} name={names.get(file.path) ?? file.path} />
+                  ))}
+                </span>
               </span>
-            </span>
-          ))}
+            ))}
+          </div>
         </div>
       )}
     </section>
