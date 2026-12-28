@@ -43,8 +43,8 @@ const testing = (respec) => {
           b.addAttachment(task.lastAnswer("design"));
           b.addAttachment(task.lastAnswer("write-tests"));
         })
-        .addOutcome("PASS", "no BLOCKING finding; MINOR findings stay in the answer")
-        .addOutcome("NEEDS_FIX", "at least one BLOCKING finding")
+        .addOutcome("PASS", "no findings")
+        .addOutcome("NEEDS_FIX", "at least one finding, BLOCKING or MINOR")
     )
   );
   wf.addStep(
@@ -66,7 +66,7 @@ const testing = (respec) => {
     withRespec(
       new Gate((b, task) => {
         b.addInstruction(
-          "Put the diff-guide card into the message. Say which behaviour the tests lock in, which criteria remain for live UI/CLI QA, and what test review left open. Pass the owner's remarks to the next agent word for word."
+          "Put the diff-guide card into the message. Say which behaviour the tests lock in, which criteria remain for live UI/CLI QA, and every finding the test review left open with its severity, asking for a decision on each BLOCKING one. Pass the owner's remarks to the next agent word for word."
         );
         b.addAttachment(task.lastAnswer("tests-guide"));
         b.addAttachment(task.lastAnswer("grilling"));
@@ -99,7 +99,7 @@ const testing = (respec) => {
   return wf;
 };
 
-const building = () => {
+const building = (testsStep) => {
   const wf = new Workflow("build");
   wf.addStep(
     "development",
@@ -108,7 +108,7 @@ const building = () => {
         .slot((b, task) => {
           b.addAttachment(task.lastAnswer("grilling"));
           b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("write-tests"));
+          b.addAttachment(task.lastAnswer(testsStep));
           b.addAttachment(task.lastAnswer("root-cause"));
           b.addAttachment(task.lastAnswer("ci"));
         })
@@ -139,8 +139,8 @@ const building = () => {
           b.addAttachment(task.lastAnswer("review"));
           b.addAttachment(task.lastAnswer("root-cause"));
         })
-        .addOutcome("PASS", "LLaMer found nothing above minor, checks pass, and no earlier finding is still open")
-        .addOutcome("NEEDS_FIX", "LLaMer reported major or critical findings, checks failed, or an earlier finding is still open")
+        .addOutcome("PASS", "LLaMer found nothing, checks pass, and no earlier finding is still open")
+        .addOutcome("NEEDS_FIX", "LLaMer reported findings of any severity, checks failed, or an earlier finding is still open")
     )
   );
   wf.addStep(
@@ -161,8 +161,9 @@ const building = () => {
     new Step(
       r.rootCauseAnalyst
         .slot((b, task) => {
+          b.addInstruction(file("root-cause.md"));
           b.addInstruction(
-            "Judge the findings of the step that sent the task here, the latest of `review` and `qa`. Of a review, the `major` and `critical` findings and `# still open:` lines count; `minor` ones stay in the answer."
+            "Judge every finding of the step that sent the task here, the latest of `review` and `qa`, whatever its severity, and every `# still open` line. Being small, or about names, structure, wording or comments, is no reason to drop one. Write a severity next to each finding you keep, `BLOCKING` or `MINOR`. LLaMer's `major` and `critical` are `BLOCKING`, its `minor` is `MINOR`. One of QA is `BLOCKING` when a criterion fails, a result is wrong or lost, or something that worked breaks."
           );
           b.addAttachment(task.lastAnswer("grilling"));
           b.addAttachment(task.lastAnswer("design"));
@@ -178,14 +179,23 @@ const building = () => {
         .addOutcome("NEEDS_DECISION", "the source is outside what the agents may change, or a finding is not settled; the owner decides")
     )
   );
+  wf.addStep(
+    "open-findings",
+    new Step(
+      r.rootCauseAnalyst
+        .slot((b, task) => {
+          b.addInstruction(
+            "Assignment: open findings. The rounds of fixes ran out, and what `root-cause` keeps in its latest round is still in the code. Its verdicts and severities stand: read the code only for a finding that has no severity yet. Your answer is the list of these findings, the most severe first, each with its severity and `file:line`."
+          );
+          b.addAttachment(task.answers("root-cause"));
+          b.addAttachment(task.answers("review"));
+          b.addAttachment(task.answers("qa"));
+        })
+        .addOutcome("MINOR_ONLY", "every finding left is MINOR; the task goes on")
+        .addOutcome("NEEDS_DECISION", "a BLOCKING finding is left; the owner decides")
+    )
+  );
   ["verified", "retest", "redesign", "stuck"].forEach((e) => wf.addExit(e));
-  wf.setStartStep("development");
-  wf.addTransition("development", "docs", "DONE");
-  wf.addTransition("development", "retest", "TESTS_DO_NOT_FIT", limit(1));
-  wf.addTransition("development", "stuck", "TESTS_DO_NOT_FIT");
-  wf.addTransition("development", "redesign", "DESIGN_DOES_NOT_FIT", limit(1));
-  wf.addTransition("development", "stuck", "DESIGN_DOES_NOT_FIT");
-  wf.addTransition("docs", "review", "DONE");
   wf.addTransition("review", "qa", "PASS");
   wf.addTransition("review", "root-cause", "NEEDS_FIX");
   wf.addTransition("qa", "verified", "PASS");
@@ -194,12 +204,23 @@ const building = () => {
   wf.addTransition("root-cause", "qa", "PASS", limit(3));
   wf.addTransition("root-cause", "stuck", "PASS");
   wf.addTransition("root-cause", "development", "FIX", limit(3));
-  wf.addTransition("root-cause", "stuck", "FIX");
+  wf.addTransition("root-cause", "open-findings", "FIX");
   wf.addTransition("root-cause", "retest", "FIX_TESTS", limit(2));
-  wf.addTransition("root-cause", "stuck", "FIX_TESTS");
+  wf.addTransition("root-cause", "open-findings", "FIX_TESTS");
   wf.addTransition("root-cause", "redesign", "REDESIGN", limit(1));
-  wf.addTransition("root-cause", "stuck", "REDESIGN");
+  wf.addTransition("root-cause", "open-findings", "REDESIGN");
   wf.addTransition("root-cause", "stuck", "NEEDS_DECISION");
+  wf.addTransition("open-findings", "verified", "MINOR_ONLY", sentByQa);
+  wf.addTransition("open-findings", "qa", "MINOR_ONLY", limit(3));
+  wf.addTransition("open-findings", "stuck", "MINOR_ONLY");
+  wf.addTransition("open-findings", "stuck", "NEEDS_DECISION");
+  wf.setStartStep("development");
+  wf.addTransition("development", "docs", "DONE");
+  wf.addTransition("development", "retest", "TESTS_DO_NOT_FIT", limit(1));
+  wf.addTransition("development", "stuck", "TESTS_DO_NOT_FIT");
+  wf.addTransition("development", "redesign", "DESIGN_DOES_NOT_FIT", limit(1));
+  wf.addTransition("development", "stuck", "DESIGN_DOES_NOT_FIT");
+  wf.addTransition("docs", "review", "DONE");
   return wf;
 };
 
@@ -264,6 +285,7 @@ const releasing = (respec) => {
         b.addAttachment(task.answers("review"));
         b.addAttachment(task.lastAnswer("qa"));
         b.addAttachment(task.answers("root-cause"));
+        b.addAttachment(task.lastAnswer("open-findings"));
       })
         .addOutcome("ACCEPTED", "the owner accepts the change; squash-merge into main")
         .addOutcome("MINOR_FIX", "apply a minor fix and re-run checks")
@@ -384,7 +406,7 @@ const addDelivery = (wf, { respec = null } = {}) => {
     )
   );
   wf.addStep("tests", testing(respec));
-  wf.addStep("build", building());
+  wf.addStep("build", building("write-tests"));
   wf.addStep("release", releasing(respec));
   wf.addStep(
     "stuck",
@@ -397,6 +419,7 @@ const addDelivery = (wf, { respec = null } = {}) => {
         b.addAttachment(task.lastAnswer("design"));
         b.addAttachment(task.answers("development"));
         b.addAttachment(task.answers("root-cause"));
+        b.addAttachment(task.lastAnswer("open-findings"));
         b.addAttachment(task.lastAnswer("ci"));
         b.addAttachment(task.lastAnswer("merge"));
       })
@@ -449,4 +472,4 @@ const addDelivery = (wf, { respec = null } = {}) => {
   }
 };
 
-module.exports = { addDelivery, cleanup, addRepoChecks };
+module.exports = { addDelivery, building, cleanup, addRepoChecks };

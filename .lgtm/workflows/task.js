@@ -2,111 +2,12 @@
 
 const { Workflow, Step, Gate, limit, file } = require("lgtm");
 const r = require("./roles");
-const { addRepoChecks, cleanup } = require("./delivery");
-
-const sentByQa = (task) => task.history.filter((h) => h.step === "review" || h.step === "qa").at(-1)?.step === "qa";
+const { addRepoChecks, building, cleanup } = require("./delivery");
 
 exports.description =
   "One ticket on autopilot: design, tests, code, docs, LLaMer review, live QA, checks, and squash merge into main; the owner is asked only when stuck";
 
 exports.workflow = () => {
-  const build = new Workflow("build");
-  build.addStep(
-    "development",
-    new Step(
-      r.developer
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("tests"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-          b.addAttachment(task.lastAnswer("ci"));
-        })
-        .addOutcome("DONE", "the task is implemented and typecheck, tests, and build pass")
-        .addOutcome("TESTS_DO_NOT_FIT", "a test contradicts the design or cannot pass without a special case")
-        .addOutcome("DESIGN_DOES_NOT_FIT", "the design contradicts the codebase or leaves a choice open")
-    )
-  );
-  build.addStep(
-    "docs",
-    new Step(
-      r.writer
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("development"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-        })
-        .addOutcome("DONE", "documents match the code, or none describes what changed")
-    )
-  );
-  build.addStep(
-    "review",
-    new Step(
-      r.llamer
-        .slot((b, task) => {
-          addRepoChecks(b);
-          b.addAttachment(task.lastAnswer("review"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-        })
-        .addOutcome("PASS", "LLaMer found nothing above minor, checks pass, and no earlier finding is still open")
-        .addOutcome("NEEDS_FIX", "LLaMer reported major or critical findings, checks failed, or an earlier finding is still open")
-    )
-  );
-  build.addStep(
-    "qa",
-    new Step(
-      r.qa
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.answers("qa"));
-        })
-        .addOutcome("PASS", "all QA scenarios passed with no findings")
-        .addOutcome("NEEDS_FIX", "a scenario failed or QA recorded findings")
-    )
-  );
-  build.addStep(
-    "root-cause",
-    new Step(
-      r.rootCauseAnalyst
-        .slot((b, task) => {
-          b.addInstruction(
-            "Judge the findings of the step that sent the task here, the latest of `review` and `qa`. Of a review, the `major` and `critical` findings and `# still open:` lines count; `minor` ones stay in the answer."
-          );
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.answers("development"));
-          b.addAttachment(task.answers("review"));
-          b.addAttachment(task.lastAnswer("qa"));
-          b.addAttachment(task.answers("root-cause"));
-        })
-        .addOutcome("PASS", "every finding is dropped")
-        .addOutcome("FIX", "mistakes in a sound structure; fix them in code")
-        .addOutcome("FIX_TESTS", "mistakes in a sound structure, some of them in tests; fix the tests first")
-        .addOutcome("REDESIGN", "the structure is the source; the architect designs again")
-        .addOutcome("NEEDS_DECISION", "the source is outside what the agents may change, or a finding is not settled; the owner decides")
-    )
-  );
-  ["verified", "retest", "redesign", "stuck"].forEach((e) => build.addExit(e));
-  build.setStartStep("development");
-  build.addTransition("development", "docs", "DONE");
-  build.addTransition("development", "retest", "TESTS_DO_NOT_FIT", limit(1));
-  build.addTransition("development", "stuck", "TESTS_DO_NOT_FIT");
-  build.addTransition("development", "redesign", "DESIGN_DOES_NOT_FIT", limit(1));
-  build.addTransition("development", "stuck", "DESIGN_DOES_NOT_FIT");
-  build.addTransition("docs", "review", "DONE");
-  build.addTransition("review", "qa", "PASS");
-  build.addTransition("review", "root-cause", "NEEDS_FIX");
-  build.addTransition("qa", "verified", "PASS");
-  build.addTransition("qa", "root-cause", "NEEDS_FIX");
-  build.addTransition("root-cause", "verified", "PASS", sentByQa);
-  build.addTransition("root-cause", "qa", "PASS", limit(3));
-  build.addTransition("root-cause", "stuck", "PASS");
-  build.addTransition("root-cause", "development", "FIX", limit(3));
-  build.addTransition("root-cause", "stuck", "FIX");
-  build.addTransition("root-cause", "retest", "FIX_TESTS", limit(2));
-  build.addTransition("root-cause", "stuck", "FIX_TESTS");
-  build.addTransition("root-cause", "redesign", "REDESIGN", limit(1));
-  build.addTransition("root-cause", "stuck", "REDESIGN");
-  build.addTransition("root-cause", "stuck", "NEEDS_DECISION");
-
   const release = new Workflow("release");
   release.addStep(
     "ci",
@@ -215,7 +116,7 @@ exports.workflow = () => {
         .addOutcome("DESIGN_DOES_NOT_FIT", "the design contradicts the codebase or cannot be tested as written")
     )
   );
-  wf.addStep("build", build);
+  wf.addStep("build", building("tests"));
   wf.addStep("release", release);
   wf.addStep(
     "stuck",
@@ -226,6 +127,7 @@ exports.workflow = () => {
       b.addAttachment(task.lastAnswer("design"));
       b.addAttachment(task.answers("development"));
       b.addAttachment(task.answers("root-cause"));
+      b.addAttachment(task.lastAnswer("open-findings"));
       b.addAttachment(task.lastAnswer("ci"));
       b.addAttachment(task.lastAnswer("merge"));
     })
