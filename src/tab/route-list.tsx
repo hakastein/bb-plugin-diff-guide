@@ -18,8 +18,8 @@ import type { ReadingSession } from "./state/use-reading-session";
 
 const SURFACE = "bg-(--route-surface) [--route-surface:var(--secondary)] [--route-arrow:var(--subtle-foreground)]";
 // The colors are inherited, so an element with open diffs in it must not have this, or every line would be restyled.
-// The arrow is colored from here too: `group-hover` on it would make the browser restyle every line on hover for bb's own
-// `group-hover` rules, even after the card is opened and its `group` class is gone.
+// The arrow takes its color from here too, because `group-hover` on it needs a `group` class on the card. That class
+// makes Chromium restyle the whole card on hover for bb's `group-hover` rules, even after the class is removed.
 const HOVER =
   "hover:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] hover:[--route-arrow:var(--foreground)]";
 const STICKY_HEADER =
