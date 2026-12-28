@@ -292,14 +292,14 @@ it("leaves out the key lines of other routes that are shown from the start", () 
 
 it("opens a note with the last folded line of its route when none follows it", () => {
   const routes = routesOf(file, {
-    a: { pieces: [lines(2, 2), lines(10, 11)], described: lines(41, 42) },
-    b: { pieces: [lines(12, 63)] },
+    a: { pieces: [lines(2, 2), lines(10, 12)], described: lines(41, 42) },
+    b: { pieces: [lines(13, 63)] },
   });
 
   expect(readNotes(file, routes, "b").placed).toContainEqual({
     above: "+41",
     side: "new",
-    notes: [opening("+11", "a")],
+    notes: [opening("+12", "a")],
   });
 });
 
@@ -312,6 +312,52 @@ it("opens the note at a line of both routes with the next line of its route alon
     notes: [opening("+13", "a"), note("b")],
   });
 });
+
+it.each([
+  ["at its own line", lines(12, 12), "+12", ["+12"]],
+  ["above an unchanged line", lines(11, 12), " 11", [" 11", "+12"]],
+])(
+  "shows the note of another route from the start while no fold hides its key code (%s)",
+  (_, described, above, keyRows) => {
+    const near = changedFile("a.ts", {
+      added: [
+        { from: 10, to: 10 },
+        { from: 12, to: 12 },
+        { from: 40, to: 44 },
+      ],
+    });
+    const routes = routesOf(near, {
+      a: { pieces: [lines(10, 10)] },
+      b: { pieces: [lines(12, 12), lines(40, 44)], described },
+    });
+    const notes = readNotes(near, routes, "a");
+
+    expect(notes.placed).toEqual([
+      { above: "+10", side: "new", notes: [note("a")] },
+      { above, side: "new", notes: [note("b")] },
+      { above: "+40", side: "new", notes: [opening("+40", "b", null)] },
+    ]);
+    expect(notes.keyRows).toEqual(new Set(keyRows));
+  },
+);
+
+it.each([
+  [2, " 5"],
+  [3, "+1"],
+])(
+  "puts the note at key code between two changes only while no fold hides it: %i lines beyond the context",
+  (hidden, above) => {
+    const apart = changedFile("a.ts", {
+      added: [
+        { from: 1, to: 1 },
+        { from: 8 + hidden, to: 8 + hidden },
+      ],
+    });
+    const routes = routesOf(apart, { a: { pieces: [wholeFile("a.ts")], described: lines(5, 6) } });
+
+    expect(readNotes(apart, routes).placed).toEqual([{ above, side: "new", notes: [onlyNote] }]);
+  },
+);
 
 it("shows the note and the key lines of a route with nothing folded in the file from the start", () => {
   const routes = routesOf(file, {

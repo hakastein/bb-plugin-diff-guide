@@ -120,7 +120,8 @@ it("puts notes without `opensWith` above the separator, one per route, and at th
     "fold 4-14",
   ]);
   expect(listBelowOwn(opened)).toEqual([
-    "fold 4-5",
+    [4, 4],
+    [5, 5],
     [6, 6],
     [7, 7],
     [8, 8], // prettier-ignore

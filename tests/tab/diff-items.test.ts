@@ -21,12 +21,24 @@ const showChanges = (lines: readonly string[]) => {
 
 it("folds the unchanged code further than three lines from a change", () => {
   expect(showChanges([...same(10), "-old", "+new", ...same(12), "+new", ...same(5)])).toEqual([
-    ...["fold 0-6", "7-14", "fold 15-20", "21-27", "fold 28-29"],
+    ...["fold 0-6", "7-14", "fold 15-20", "21-29"],
   ]);
 });
 
-it("shows a line instead of a separator that hides nothing else", () => {
-  expect(showChanges([...same(4), "+new", ...same(7), "+new", ...same(4)])).toEqual(["0-16"]);
+it.each([
+  [2, ["0-9"]],
+  [3, ["0-3", "fold 4-6", "7-10"]],
+])("folds unchanged code between two changes only from three lines on: %i", (hidden, items) => {
+  expect(showChanges(["+new", ...same(6 + hidden), "+new"])).toEqual(items);
+});
+
+it.each([
+  [2, ["0-5"]],
+  [3, ["0-1", "fold 2-4", "5-6"]],
+])("folds the changes of other routes only from three lines on: %i", (hidden, items) => {
+  const { rows } = readFile(["+own", " 1", ...Array<string>(hidden).fill("+other"), " 2", "+own"]);
+
+  expect(toDiffItems(rows, listRouteRows(rows, ["+1", `+${hidden + 4}`])).map(describeItem)).toEqual(items);
 });
 
 it("opens a long fold by a hundred lines at the pressed end", () => {
@@ -69,24 +81,24 @@ describe("a file shared by routes", () => {
     toDiffItems(rows, listRouteRows(rows, lines).union(new Set(opened)));
   const folds = show(own).flatMap((item) => ("fold" in item ? [item.fold] : []));
 
-  it("folds the changes of other routes with the code around them, even a single line", () => {
-    expect(show(own).map(describeItem)).toEqual([...["0-1", "fold 2-2", "3-6", "fold 7-24", "25-31", "fold 32-35"]]);
+  it("folds the changes of other routes with the code around them", () => {
+    expect(show(own).map(describeItem)).toEqual(["0-6", "fold 7-24", "25-31", "fold 32-35"]);
   });
 
   it("counts the added and removed lines of a fold", () => {
-    expect(folds.map(({ changedLines }) => changedLines)).toEqual([1, 3, 2]);
+    expect(folds.map(({ changedLines }) => changedLines)).toEqual([3, 2]);
   });
 
   it("counts the routes of a fold, each once, and a shared line for both of its routes", () => {
     const owned: ChangedLine[][] = [own, ["+3", "-11", "-12", "+14", "-30"], ["+3", "-30"], ["+33"]];
     const items = toDiffItems(rows, listRouteRows(rows, own), owned);
 
-    expect(items.flatMap((item) => ("fold" in item ? [item.fold.routes] : []))).toEqual([2, 1, 3]);
+    expect(items.flatMap((item) => ("fold" in item ? [item.fold.routes] : []))).toEqual([1, 3]);
   });
 
   it.each(["start", "end", "both", "all"] as const)("opens the changes of a fold at once with %s", (part) => {
-    expect(show(own, ...listOpenedRows(rows, folds[1]!, part)).map(describeItem)).toEqual([
-      ...["0-1", "fold 2-2", "3-6", "fold 7-9", "10-18", "fold 19-24", "25-31", "fold 32-35"],
+    expect(show(own, ...listOpenedRows(rows, folds[0]!, part)).map(describeItem)).toEqual([
+      ...["0-6", "fold 7-9", "10-18", "fold 19-24", "25-31", "fold 32-35"],
     ]);
   });
 
@@ -109,11 +121,11 @@ it.each([
   );
 
   const mark = (...lines: number[]) => lines.map((line): ChangedLine => `${sign}${line}`);
-  const own = mark(3, 4, 5);
+  const own = mark(4, 5, 6);
 
-  expect(toDiffItems(rows, listRouteRows(rows, own), [own, mark(1, 2, 6, 7, 8, 9)])).toEqual([
-    { fold: { first: 0, last: 1, changedLines: 2, routes: 1 } },
-    { rows: { from: 2, to: 4 } },
-    { fold: { first: 5, last: 8, changedLines: 4, routes: 1 } },
+  expect(toDiffItems(rows, listRouteRows(rows, own), [own, mark(1, 2, 3, 7, 8, 9)])).toEqual([
+    { fold: { first: 0, last: 2, changedLines: 3, routes: 1 } },
+    { rows: { from: 3, to: 5 } },
+    { fold: { first: 6, last: 8, changedLines: 3, routes: 1 } },
   ]);
 });

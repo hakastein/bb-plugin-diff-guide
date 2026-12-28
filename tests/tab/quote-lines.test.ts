@@ -103,10 +103,10 @@ it("copies the shown code of a column from the first selected character to the l
 });
 
 it("leaves the folded changes of other routes out of a quote and a copy", () => {
-  const diff = readFile([" same", "+own 1", "-other", "+other", "+own 2"]);
-  const items = toDiffItems(diff.rows, listRouteRows(diff.rows, ["+2", "+4"]));
-  const block = quoteLines(diff, items, { column: "unified", rows: { from: 0, to: 4 }, fragment: null });
+  const diff = readFile([" same", "+own 1", "-other", "+other", "+other", "+own 2"]);
+  const items = toDiffItems(diff.rows, listRouteRows(diff.rows, ["+2", "+5"]));
+  const block = quoteLines(diff, items, { column: "unified", rows: { from: 0, to: 5 }, fragment: null });
 
-  expect(block?.split("\n")).toEqual(wrap("@@ -1,1 +1,2 @@", " same", "+own 1", "@@ -2,0 +4,1 @@", "+own 2"));
-  expect(readSpanText(diff, items, span("unified", [0, 0], [4, 5]))).toBe("same\nown 1\nown 2");
+  expect(block?.split("\n")).toEqual(wrap("@@ -1,1 +1,2 @@", " same", "+own 1", "@@ -2,0 +5,1 @@", "+own 2"));
+  expect(readSpanText(diff, items, span("unified", [0, 0], [5, 5]))).toBe("same\nown 1\nown 2");
 });
