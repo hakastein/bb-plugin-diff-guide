@@ -91,7 +91,7 @@ const llamer = new Role("llamer", (b, task) => {
     "Send stdout and stderr to two files in a new temporary directory. Keep the one process running and wait for it with the longest wait your tool allows; its log grows in the stderr file. Your answer is the stdout file with the appended lines: pass it as --file and the stderr file as --attach."
   );
   b.addInstruction(
-    "The outcome is NEEDS_FIX when `findings` holds any finding, `minor` included, or a `# still open:` line was appended. Otherwise, when `ok` is false or `gaps` is not empty, report CANNOT with the failure or the gaps as the reason. Otherwise it is PASS."
+    "The outcome is the first that holds: NEEDS_FIX when `findings` holds one of severity `major` or `critical`, or a `# still open:` line was appended; CANNOT, with the failure or the gaps as the reason, when `ok` is false or `gaps` is not empty; NEEDS_FIX when `findings` holds a `minor` one; PASS."
   );
   b.addLaunchInstruction(
     "Start this agent outside a sandbox (full access, network): llamer starts agent processes with a sandbox of their own, writes .llamer/ in the worktree, and `lgtm task report` writes the LGTM database."
@@ -107,7 +107,6 @@ const qa = new Role("qa", (b) => {
 });
 
 const rootCauseAnalyst = new Role("root-cause-analyst", (b) => {
-  b.addInstruction(file("root-cause.md"));
   b.addSkill("test-design");
   b.addSkill("codebase-design");
   b.addSkill("owner-engineering-defaults");

@@ -161,8 +161,9 @@ const building = (testsStep) => {
     new Step(
       r.rootCauseAnalyst
         .slot((b, task) => {
+          b.addInstruction(file("root-cause.md"));
           b.addInstruction(
-            "Judge every finding of the step that sent the task here, the latest of `review` and `qa`, whatever its severity, and every `# still open` line. Being small, or about names, structure, wording or comments, is no reason to drop one. Write a severity next to each finding you keep: LLaMer's own; for one of QA, `major` or `critical` when a criterion fails, a result is wrong or lost, or something that worked breaks, otherwise `minor`."
+            "Judge every finding of the step that sent the task here, the latest of `review` and `qa`, whatever its severity, and every `# still open` line. Being small, or about names, structure, wording or comments, is no reason to drop one. Write a severity next to each finding you keep, `BLOCKING` or `MINOR`. LLaMer's `major` and `critical` are `BLOCKING`, its `minor` is `MINOR`. One of QA is `BLOCKING` when a criterion fails, a result is wrong or lost, or something that worked breaks."
           );
           b.addAttachment(task.lastAnswer("grilling"));
           b.addAttachment(task.lastAnswer("design"));
@@ -184,14 +185,14 @@ const building = (testsStep) => {
       r.rootCauseAnalyst
         .slot((b, task) => {
           b.addInstruction(
-            "Assignment: open findings. The rounds of fixes ran out, and what the latest `root-cause` answer keeps is still in the code. Its verdicts and severities stand: read the code only for a finding that has no severity yet. Your answer is the list of these findings, the most severe first, each with its severity and `file:line`."
+            "Assignment: open findings. The rounds of fixes ran out, and what `root-cause` keeps in its latest round is still in the code. Its verdicts and severities stand: read the code only for a finding that has no severity yet. Your answer is the list of these findings, the most severe first, each with its severity and `file:line`."
           );
-          b.addAttachment(task.lastAnswer("root-cause"));
+          b.addAttachment(task.answers("root-cause"));
           b.addAttachment(task.answers("review"));
-          b.addAttachment(task.lastAnswer("qa"));
+          b.addAttachment(task.answers("qa"));
         })
-        .addOutcome("MINOR_ONLY", "every finding left is minor; the task goes on")
-        .addOutcome("NEEDS_DECISION", "a major or critical finding is left; the owner decides")
+        .addOutcome("MINOR_ONLY", "every finding left is MINOR; the task goes on")
+        .addOutcome("NEEDS_DECISION", "a BLOCKING finding is left; the owner decides")
     )
   );
   ["verified", "retest", "redesign", "stuck"].forEach((e) => wf.addExit(e));
