@@ -2,9 +2,7 @@
 
 const { Workflow, Step, Gate, limit, file } = require("lgtm");
 const r = require("./roles");
-const { addRepoChecks, cleanup } = require("./delivery");
-
-const sentByQa = (task) => task.history.filter((h) => h.step === "review" || h.step === "qa").at(-1)?.step === "qa";
+const { addRepoChecks, addReviewLoop, cleanup } = require("./delivery");
 
 exports.description =
   "One ticket on autopilot: design, tests, code, docs, LLaMer review, live QA, checks, and squash merge into main; the owner is asked only when stuck";
@@ -38,69 +36,7 @@ exports.workflow = () => {
         .addOutcome("DONE", "documents match the code, or none describes what changed")
     )
   );
-  build.addStep(
-    "review",
-    new Step(
-      r.llamer
-        .slot((b, task) => {
-          addRepoChecks(b);
-          b.addAttachment(task.lastAnswer("review"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-        })
-        .addOutcome("PASS", "LLaMer found nothing, checks pass, and no earlier finding is still open")
-        .addOutcome("NEEDS_FIX", "LLaMer reported findings of any severity, checks failed, or an earlier finding is still open")
-    )
-  );
-  build.addStep(
-    "qa",
-    new Step(
-      r.qa
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.answers("qa"));
-        })
-        .addOutcome("PASS", "all QA scenarios passed with no findings")
-        .addOutcome("NEEDS_FIX", "a scenario failed or QA recorded findings")
-    )
-  );
-  build.addStep(
-    "root-cause",
-    new Step(
-      r.rootCauseAnalyst
-        .slot((b, task) => {
-          b.addInstruction(
-            "Judge every finding of the step that sent the task here, the latest of `review` and `qa`, whatever its severity, and every `# still open` line. Being small, or about names, structure, wording or comments, is no reason to drop one. Write a severity next to each finding you keep: LLaMer's own; for one of QA, `major` or `critical` when a criterion fails, a result is wrong or lost, or something that worked breaks, otherwise `minor`."
-          );
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.answers("development"));
-          b.addAttachment(task.answers("review"));
-          b.addAttachment(task.lastAnswer("qa"));
-          b.addAttachment(task.answers("root-cause"));
-        })
-        .addOutcome("PASS", "every finding is dropped")
-        .addOutcome("FIX", "mistakes in a sound structure; fix them in code")
-        .addOutcome("FIX_TESTS", "mistakes in a sound structure, some of them in tests; fix the tests first")
-        .addOutcome("REDESIGN", "the structure is the source; the architect designs again")
-        .addOutcome("NEEDS_DECISION", "the source is outside what the agents may change, or a finding is not settled; the owner decides")
-    )
-  );
-  build.addStep(
-    "open-findings",
-    new Step(
-      r.rootCauseAnalyst
-        .slot((b, task) => {
-          b.addInstruction(
-            "Assignment: open findings. The rounds of fixes ran out, and what the latest `root-cause` answer keeps is still in the code. Its verdicts and severities stand: read the code only for a finding that has no severity yet. Your answer is the list of these findings, the most severe first, each with its severity and `file:line`."
-          );
-          b.addAttachment(task.lastAnswer("root-cause"));
-          b.addAttachment(task.answers("review"));
-          b.addAttachment(task.lastAnswer("qa"));
-        })
-        .addOutcome("MINOR_ONLY", "every finding left is minor; the task goes on")
-        .addOutcome("NEEDS_DECISION", "a major or critical finding is left; the owner decides")
-    )
-  );
-  ["verified", "retest", "redesign", "stuck"].forEach((e) => build.addExit(e));
+  addReviewLoop(build);
   build.setStartStep("development");
   build.addTransition("development", "docs", "DONE");
   build.addTransition("development", "retest", "TESTS_DO_NOT_FIT", limit(1));
@@ -108,24 +44,6 @@ exports.workflow = () => {
   build.addTransition("development", "redesign", "DESIGN_DOES_NOT_FIT", limit(1));
   build.addTransition("development", "stuck", "DESIGN_DOES_NOT_FIT");
   build.addTransition("docs", "review", "DONE");
-  build.addTransition("review", "qa", "PASS");
-  build.addTransition("review", "root-cause", "NEEDS_FIX");
-  build.addTransition("qa", "verified", "PASS");
-  build.addTransition("qa", "root-cause", "NEEDS_FIX");
-  build.addTransition("root-cause", "verified", "PASS", sentByQa);
-  build.addTransition("root-cause", "qa", "PASS", limit(3));
-  build.addTransition("root-cause", "stuck", "PASS");
-  build.addTransition("root-cause", "development", "FIX", limit(3));
-  build.addTransition("root-cause", "open-findings", "FIX");
-  build.addTransition("root-cause", "retest", "FIX_TESTS", limit(2));
-  build.addTransition("root-cause", "open-findings", "FIX_TESTS");
-  build.addTransition("root-cause", "redesign", "REDESIGN", limit(1));
-  build.addTransition("root-cause", "open-findings", "REDESIGN");
-  build.addTransition("root-cause", "stuck", "NEEDS_DECISION");
-  build.addTransition("open-findings", "verified", "MINOR_ONLY", sentByQa);
-  build.addTransition("open-findings", "qa", "MINOR_ONLY", limit(3));
-  build.addTransition("open-findings", "stuck", "MINOR_ONLY");
-  build.addTransition("open-findings", "stuck", "NEEDS_DECISION");
 
   const release = new Workflow("release");
   release.addStep(
