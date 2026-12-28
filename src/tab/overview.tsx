@@ -63,7 +63,7 @@ function BlockCard({ block, number, session }: BlockCardProps) {
   return (
     <button
       onClick={() => openBlock(block.id)}
-      className="flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]"
+      className="group/open flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] focus-visible:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] focus-visible:outline-none"
     >
       <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
       <span className="min-w-0 flex-1">
@@ -82,13 +82,16 @@ function BlockCard({ block, number, session }: BlockCardProps) {
         {formatFileOf(progress.read, progress.total)}
       </span>
       {isRead ? (
-        <span className="flex w-20 shrink-0 justify-end">
+        <span className="flex shrink-0 justify-end @3xl:w-20">
           <ReadIcon />
         </span>
       ) : (
-        <ProgressBar {...progress} className="mt-2 w-20 shrink-0" />
+        <ProgressBar {...progress} className="mt-2 hidden w-20 shrink-0 @3xl:block" />
       )}
-      <Icon name="ChevronRight" className="mt-[3px] size-3.5 shrink-0 text-subtle-foreground" />
+      <Icon
+        name="ChevronRight"
+        className="mt-[3px] size-3.5 shrink-0 text-subtle-foreground group-focus-visible/open:text-ring"
+      />
     </button>
   );
 }

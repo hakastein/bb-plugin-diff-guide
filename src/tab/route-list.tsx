@@ -8,6 +8,7 @@ import { CodeText } from "./components/code-text";
 import { FileName, LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
 import { FILE_GROUP_TITLES, formatFileOf, nameFiles } from "./labels";
+import { TINTED } from "./components/tinted";
 import { toggleArea } from "./components/toggle-area";
 import { RouteFlow } from "./route-flow";
 import { RouteFileItem } from "./route-file";
@@ -16,9 +17,9 @@ import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 const SURFACE =
-  "bg-(--route-surface) [--route-surface:var(--secondary)] has-[[data-toggle=route]:hover]:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
+  "[--tint:var(--secondary)] has-[[data-toggle=route]:hover,[data-toggle=route]>button:focus-visible]:[--tint:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
 const STICKY_HEADER =
-  "sticky top-0 z-20 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-linear-to-b after:from-(--route-surface) after:to-transparent";
+  "sticky top-0 z-20 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:mask-b-from-0% after:[background:inherit]";
 
 interface RouteListProps {
   routes: readonly ReadingRoute[];
@@ -32,7 +33,7 @@ export function RouteList({ routes, session, className }: RouteListProps) {
   );
   if (routes.length === 0) return null;
   return (
-    <ul aria-label="Маршруты" className={cn("mt-8 space-y-5", className)}>
+    <ul aria-label="Маршруты" className={cn("mt-8 space-y-3", className)}>
       {routes.map((route, index) => (
         <li key={route.id}>
           <RouteCard
@@ -78,18 +79,18 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
       ref={card}
       aria-label={route.title}
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
-      className={cn("group/route overflow-clip rounded-xl", SURFACE)}
+      className={cn("group/route overflow-clip rounded-xl", TINTED, SURFACE)}
     >
-      <div ref={header} data-toggle="route" className={cn("bg-(--route-surface)", isOpen && STICKY_HEADER)}>
+      <div ref={header} data-toggle="route" className={cn(isOpen && [TINTED, STICKY_HEADER])}>
         <button
           aria-expanded={isOpen}
           onClick={toggle}
-          className="flex w-full cursor-pointer items-start gap-2 rounded-xl px-4 pt-3.5 pb-2 text-left focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+          className="group/toggle flex w-full cursor-pointer items-start gap-2 px-4 py-3 text-left focus-visible:outline-none"
         >
           <Icon
             name="ChevronRight"
             className={cn(
-              "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=route]:hover]/route:text-foreground",
+              "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=route]:hover]/route:text-foreground group-focus-visible/toggle:text-ring",
               isOpen && "rotate-90",
             )}
           />
@@ -103,16 +104,16 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
             {formatFileOf(progress.read, progress.total)}
           </span>
           {isRead ? (
-            <span className="flex w-20 shrink-0 justify-end">
+            <span className="flex shrink-0 justify-end @3xl:w-20">
               <ReadIcon />
             </span>
           ) : (
-            <ProgressBar {...progress} className="mt-2 w-20 shrink-0" />
+            <ProgressBar {...progress} className="mt-2 hidden w-20 shrink-0 @3xl:block" />
           )}
         </button>
       </div>
       {route.reason || route.flow ? (
-        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-2 pr-4 pb-1 pl-[38px]">
+        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-3 pr-4 pb-4 pl-[38px]">
           {route.reason ? (
             <p className="max-w-[720px] text-[14px] leading-[21px] text-foreground">
               <CodeText text={route.reason} />
@@ -122,13 +123,13 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
         </div>
       ) : null}
       {isOpen ? (
-        <div className="space-y-7 pt-4 pb-4">
+        <div className="space-y-5 pb-2">
           {groups.map(({ id, items }) => (
             <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
               <h3 className="mb-2 px-4">
                 <GroupTitle id={id} files={items} />
               </h3>
-              <ul className="space-y-2.5 px-2">
+              <ul className="space-y-2 px-2">
                 {items.map((file) => (
                   <RouteFileItem key={file.file.path} item={file} session={session} />
                 ))}
@@ -137,11 +138,11 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           ))}
         </div>
       ) : (
-        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-3 px-4 pt-3 pb-4">
+        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-3 px-4 pb-4">
           {groups.map(({ id, items }) => (
             <span key={id} className="block">
               <GroupTitle id={id} files={items} />
-              <span className="flex flex-wrap gap-x-3 pt-0.5 pl-[22px]">
+              <span className="flex flex-wrap gap-x-3 pt-1 pl-[22px]">
                 {items.map(({ file }) => (
                   <FileName key={file.path} file={file} name={names.get(file.path) ?? file.path} />
                 ))}
