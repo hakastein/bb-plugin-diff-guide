@@ -2,49 +2,12 @@
 
 const { Workflow, Step, Gate, limit, file } = require("lgtm");
 const r = require("./roles");
-const { addRepoChecks, addReviewLoop, cleanup } = require("./delivery");
+const { addRepoChecks, building, cleanup } = require("./delivery");
 
 exports.description =
   "One ticket on autopilot: design, tests, code, docs, LLaMer review, live QA, checks, and squash merge into main; the owner is asked only when stuck";
 
 exports.workflow = () => {
-  const build = new Workflow("build");
-  build.addStep(
-    "development",
-    new Step(
-      r.developer
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("tests"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-          b.addAttachment(task.lastAnswer("ci"));
-        })
-        .addOutcome("DONE", "the task is implemented and typecheck, tests, and build pass")
-        .addOutcome("TESTS_DO_NOT_FIT", "a test contradicts the design or cannot pass without a special case")
-        .addOutcome("DESIGN_DOES_NOT_FIT", "the design contradicts the codebase or leaves a choice open")
-    )
-  );
-  build.addStep(
-    "docs",
-    new Step(
-      r.writer
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("development"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-        })
-        .addOutcome("DONE", "documents match the code, or none describes what changed")
-    )
-  );
-  addReviewLoop(build);
-  build.setStartStep("development");
-  build.addTransition("development", "docs", "DONE");
-  build.addTransition("development", "retest", "TESTS_DO_NOT_FIT", limit(1));
-  build.addTransition("development", "stuck", "TESTS_DO_NOT_FIT");
-  build.addTransition("development", "redesign", "DESIGN_DOES_NOT_FIT", limit(1));
-  build.addTransition("development", "stuck", "DESIGN_DOES_NOT_FIT");
-  build.addTransition("docs", "review", "DONE");
-
   const release = new Workflow("release");
   release.addStep(
     "ci",
@@ -153,7 +116,7 @@ exports.workflow = () => {
         .addOutcome("DESIGN_DOES_NOT_FIT", "the design contradicts the codebase or cannot be tested as written")
     )
   );
-  wf.addStep("build", build);
+  wf.addStep("build", building());
   wf.addStep("release", release);
   wf.addStep(
     "stuck",

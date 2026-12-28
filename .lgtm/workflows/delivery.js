@@ -99,7 +99,37 @@ const testing = (respec) => {
   return wf;
 };
 
-const addReviewLoop = (wf) => {
+const building = () => {
+  const wf = new Workflow("build");
+  wf.addStep(
+    "development",
+    new Step(
+      r.developer
+        .slot((b, task) => {
+          b.addAttachment(task.lastAnswer("grilling"));
+          b.addAttachment(task.lastAnswer("design"));
+          b.addAttachment(task.lastAnswer("write-tests") || task.lastAnswer("tests"));
+          b.addAttachment(task.lastAnswer("root-cause"));
+          b.addAttachment(task.lastAnswer("ci"));
+        })
+        .addOutcome("DONE", "the task is implemented and typecheck, tests, and build pass")
+        .addOutcome("TESTS_DO_NOT_FIT", "a test contradicts the design or cannot pass without a special case")
+        .addOutcome("DESIGN_DOES_NOT_FIT", "the design contradicts the codebase or leaves a choice open")
+    )
+  );
+  wf.addStep(
+    "docs",
+    new Step(
+      r.writer
+        .slot((b, task) => {
+          b.addAttachment(task.lastAnswer("grilling"));
+          b.addAttachment(task.lastAnswer("design"));
+          b.addAttachment(task.lastAnswer("development"));
+          b.addAttachment(task.lastAnswer("root-cause"));
+        })
+        .addOutcome("DONE", "the documents match the code, or none describes what changed")
+    )
+  );
   wf.addStep(
     "review",
     new Step(
@@ -183,40 +213,6 @@ const addReviewLoop = (wf) => {
   wf.addTransition("open-findings", "qa", "MINOR_ONLY", limit(3));
   wf.addTransition("open-findings", "stuck", "MINOR_ONLY");
   wf.addTransition("open-findings", "stuck", "NEEDS_DECISION");
-};
-
-const building = () => {
-  const wf = new Workflow("build");
-  wf.addStep(
-    "development",
-    new Step(
-      r.developer
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("grilling"));
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("write-tests"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-          b.addAttachment(task.lastAnswer("ci"));
-        })
-        .addOutcome("DONE", "the task is implemented and typecheck, tests, and build pass")
-        .addOutcome("TESTS_DO_NOT_FIT", "a test contradicts the design or cannot pass without a special case")
-        .addOutcome("DESIGN_DOES_NOT_FIT", "the design contradicts the codebase or leaves a choice open")
-    )
-  );
-  wf.addStep(
-    "docs",
-    new Step(
-      r.writer
-        .slot((b, task) => {
-          b.addAttachment(task.lastAnswer("grilling"));
-          b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("development"));
-          b.addAttachment(task.lastAnswer("root-cause"));
-        })
-        .addOutcome("DONE", "the documents match the code, or none describes what changed")
-    )
-  );
-  addReviewLoop(wf);
   wf.setStartStep("development");
   wf.addTransition("development", "docs", "DONE");
   wf.addTransition("development", "retest", "TESTS_DO_NOT_FIT", limit(1));
@@ -475,4 +471,4 @@ const addDelivery = (wf, { respec = null } = {}) => {
   }
 };
 
-module.exports = { addDelivery, addReviewLoop, cleanup, addRepoChecks };
+module.exports = { addDelivery, building, cleanup, addRepoChecks };
