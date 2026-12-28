@@ -116,7 +116,7 @@ exports.workflow = () => {
         .addOutcome("DESIGN_DOES_NOT_FIT", "the design contradicts the codebase or cannot be tested as written")
     )
   );
-  wf.addStep("build", building());
+  wf.addStep("build", building("tests"));
   wf.addStep("release", release);
   wf.addStep(
     "stuck",

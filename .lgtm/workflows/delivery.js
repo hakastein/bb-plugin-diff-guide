@@ -99,7 +99,7 @@ const testing = (respec) => {
   return wf;
 };
 
-const building = () => {
+const building = (testsStep) => {
   const wf = new Workflow("build");
   wf.addStep(
     "development",
@@ -108,7 +108,7 @@ const building = () => {
         .slot((b, task) => {
           b.addAttachment(task.lastAnswer("grilling"));
           b.addAttachment(task.lastAnswer("design"));
-          b.addAttachment(task.lastAnswer("write-tests") || task.lastAnswer("tests"));
+          b.addAttachment(task.lastAnswer(testsStep));
           b.addAttachment(task.lastAnswer("root-cause"));
           b.addAttachment(task.lastAnswer("ci"));
         })
@@ -405,7 +405,7 @@ const addDelivery = (wf, { respec = null } = {}) => {
     )
   );
   wf.addStep("tests", testing(respec));
-  wf.addStep("build", building());
+  wf.addStep("build", building("write-tests"));
   wf.addStep("release", releasing(respec));
   wf.addStep(
     "stuck",
