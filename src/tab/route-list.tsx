@@ -8,7 +8,6 @@ import { CodeText } from "./components/code-text";
 import { FileName, LineDelta } from "./components/file-info";
 import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
 import { FILE_GROUP_TITLES, formatFileOf, nameFiles } from "./labels";
-import { TINTED } from "./components/tinted";
 import { toggleArea } from "./components/toggle-area";
 import { RouteFlow } from "./route-flow";
 import { RouteFileItem } from "./route-file";
@@ -16,8 +15,8 @@ import { groupFiles, type FileGroupId } from "./state/file-groups";
 import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
-const SURFACE =
-  "[--tint:var(--secondary)] has-[[data-toggle=route]:hover,[data-toggle=route]>button:focus-visible]:[--tint:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
+// `--secondary` is translucent in some themes, so the header covers the text under it with the page background too.
+const STICKY_HEADER = "sticky top-0 z-20 [background:linear-gradient(var(--secondary)_0_0),var(--background)]";
 
 interface RouteListProps {
   routes: readonly ReadingRoute[];
@@ -77,24 +76,26 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
       ref={card}
       aria-label={route.title}
       style={{ "--route-header": `${headerHeight}px` } as CSSProperties}
-      className={cn("group/route overflow-clip rounded-xl", TINTED, SURFACE)}
+      className="overflow-clip rounded-xl bg-secondary"
     >
-      <div ref={header} data-toggle="route" className={cn(isOpen && [TINTED, "sticky top-0 z-20"])}>
+      <div ref={header} className={isOpen ? STICKY_HEADER : undefined}>
         <button
           aria-expanded={isOpen}
           onClick={toggle}
-          className="group/toggle flex w-full cursor-pointer items-start gap-2 px-4 py-3 text-left focus-visible:outline-none"
+          className="group/toggle flex w-full cursor-pointer items-start gap-2 py-3 pr-4 pl-3 text-left focus-visible:outline-none"
         >
           <Icon
             name="ChevronRight"
             className={cn(
-              "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=route]:hover]/route:text-foreground group-focus-visible/toggle:text-ring",
+              "mt-[3px] mr-1 size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/toggle:text-foreground group-focus-visible/toggle:text-ring",
               isOpen && "rotate-90",
             )}
           />
           <span className="min-w-0 flex-1 text-[15px] leading-5 font-semibold text-foreground">
             {number ? <span className="mr-2 font-normal text-muted-foreground tabular-nums">{number}</span> : null}
-            <CodeText text={route.title} />
+            <span className="group-focus-visible/toggle:underline">
+              <CodeText text={route.title} />
+            </span>
           </span>
           {!isOpen && isEdited ? <EditedLabel /> : null}
           <LineDelta {...delta} />
@@ -111,7 +112,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
         </button>
       </div>
       {route.reason || route.flow ? (
-        <div {...toggleArea("route", toggle)} className="cursor-pointer space-y-3 pr-4 pb-4 pl-[38px]">
+        <div {...toggleArea(toggle)} className="cursor-pointer space-y-3 pr-4 pb-4 pl-[38px]">
           {route.reason ? (
             <p className="max-w-[720px] text-[14px] leading-[21px] text-foreground">
               <CodeText text={route.reason} />
@@ -120,13 +121,10 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           {route.flow ? <RouteFlow flow={route.flow} /> : null}
         </div>
       ) : null}
-      <div
-        {...(isOpen ? null : toggleArea("route", toggle))}
-        className={cn("space-y-5 px-2 pb-2", !isOpen && "cursor-pointer")}
-      >
+      <div {...(isOpen ? null : toggleArea(toggle))} className={cn("space-y-5 px-2 pb-2", !isOpen && "cursor-pointer")}>
         {groups.map(({ id, items }) => (
           <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
-            <h3 className="mb-2 px-2">
+            <h3 className="mb-2 px-1">
               <GroupTitle id={id} files={items} />
             </h3>
             {isOpen ? (
@@ -154,7 +152,7 @@ const GROUP_ICONS: Record<FileGroupId, string> = { code: "Code", tests: "Beaker"
 function GroupTitle({ id, files }: { id: FileGroupId; files: readonly RouteFile[] }) {
   return (
     <span className="flex items-center gap-2 text-[12px] leading-5 font-medium text-muted-foreground">
-      <Icon name={GROUP_ICONS[id]} aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
+      <Icon name={GROUP_ICONS[id]} aria-hidden className="mr-1 size-3.5 shrink-0 text-subtle-foreground" />
       {FILE_GROUP_TITLES[id]}
       <span className="font-normal tabular-nums">{files.length}</span>
       <LineDelta {...countDelta(files)} />

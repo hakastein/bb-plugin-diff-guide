@@ -63,11 +63,11 @@ function BlockCard({ block, number, session }: BlockCardProps) {
   return (
     <button
       onClick={() => openBlock(block.id)}
-      className="group/open flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] focus-visible:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] focus-visible:outline-none"
+      className="group/open flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left focus-visible:outline-none"
     >
       <span className="w-4 shrink-0 text-[15px] leading-5 text-muted-foreground tabular-nums">{number}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] leading-5 font-semibold text-foreground">
+        <span className="block text-[15px] leading-5 font-semibold text-foreground group-focus-visible/open:underline">
           <CodeText text={block.title} />
         </span>
         {block.summary ? (
@@ -90,7 +90,7 @@ function BlockCard({ block, number, session }: BlockCardProps) {
       )}
       <Icon
         name="ChevronRight"
-        className="mt-[3px] size-3.5 shrink-0 text-subtle-foreground group-focus-visible/open:text-ring"
+        className="mt-[3px] -mr-1 size-3.5 shrink-0 text-subtle-foreground group-hover/open:text-foreground group-focus-visible/open:text-ring"
       />
     </button>
   );

@@ -7,7 +7,6 @@ import { CodeText } from "./components/code-text";
 import { FileTitle, LineDelta } from "./components/file-info";
 import { NoteList } from "./components/note-list";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
-import { TINTED } from "./components/tinted";
 import { toggleArea } from "./components/toggle-area";
 import { ViewButtons } from "./components/view-buttons";
 import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
@@ -20,9 +19,6 @@ import { describeMove } from "./labels";
 import type { RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
-
-const SURFACE =
-  "[--tint:transparent] has-[[data-toggle=file]:hover,[data-toggle=file]>button:focus-visible]:[--tint:color-mix(in_oklab,var(--secondary)_45%,transparent)]";
 
 interface RouteFileItemProps {
   item: RouteFile;
@@ -64,12 +60,12 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   };
   return (
     <li>
-      <div ref={box} className={cn("group/file scroll-mt-(--route-header) overflow-clip rounded-md", TINTED, SURFACE)}>
+      <div ref={box} className="scroll-mt-(--route-header) overflow-clip rounded-md bg-background">
         <div
-          {...toggleArea("file", toggle)}
+          {...toggleArea(toggle)}
           className={cn(
             "flex cursor-pointer items-center pr-0.5",
-            opened && [TINTED, "sticky top-(--route-header) z-10"],
+            opened && "sticky top-(--route-header) z-10 bg-background",
           )}
         >
           <button
@@ -80,11 +76,11 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
             <Icon
               name="ChevronRight"
               className={cn(
-                "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=file]:hover]/file:text-foreground group-focus-visible/toggle:text-ring",
+                "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/toggle:text-foreground group-focus-visible/toggle:text-ring",
                 opened && "rotate-90",
               )}
             />
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 group-focus-visible/toggle:underline">
               <FileTitle file={file} />
               {move ? (
                 <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{move}</span>
@@ -97,7 +93,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
         {note && !opened ? (
-          <div {...toggleArea("file", toggle)} className="cursor-pointer pr-4 pb-3 pl-[30px]">
+          <div {...toggleArea(toggle)} className="cursor-pointer pr-4 pb-3 pl-[30px]">
             <p className="max-w-[760px] text-[13px] leading-5 text-foreground">
               <CodeText text={note} />
             </p>
@@ -106,7 +102,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
         {opened && notes ? (
           <>
             {notes.unplaced.length > 0 ? (
-              <div {...toggleArea("file", toggle)} className="cursor-pointer px-2 pb-3">
+              <div {...toggleArea(toggle)} className="cursor-pointer px-2 pb-3">
                 <NoteList notes={notes.unplaced} />
               </div>
             ) : null}
@@ -125,7 +121,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
             </LoadedDiff>
           </>
         ) : keyCode ? (
-          <div data-toggle="file" onClick={openFromCode} className="cursor-pointer">
+          <div onClick={openFromCode} className="cursor-pointer">
             <KeyCode session={session} piece={keyCode} />
           </div>
         ) : null}
