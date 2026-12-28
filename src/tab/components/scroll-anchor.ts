@@ -97,8 +97,11 @@ export class ScrollAnchor {
  * Walks down the content of `parent` to the first element that begins on the screen below the edge. What stands across
  * the edge can change its height under the headers and move everything after it, so it is only the last resort.
  * A sticky element over the edge is a stuck header, so the edge moves down to its bottom.
+ * Inside `data-places` we only look into an element without a `data-place`, because it cannot be found again when it is
+ * drawn anew.
  */
 function findFirst(parent: Element, walk: Walk): Element | null {
+  const isInPlaces = parent.closest("[data-places]") !== null;
   for (const child of parent.children) {
     const box = child.getBoundingClientRect();
     if (box.bottom <= walk.edge) continue;
@@ -107,9 +110,12 @@ function findFirst(parent: Element, walk: Walk): Element | null {
       continue;
     }
     if (box.top >= walk.bottom) return null;
-    if (box.top >= walk.edge) return child;
-    walk.covering = child;
-    const inner = child.hasAttribute("data-place") ? null : findFirst(child, walk);
+    const isNamed = child.hasAttribute("data-place");
+    if (isNamed || !isInPlaces) {
+      if (box.top >= walk.edge) return child;
+      walk.covering = child;
+    }
+    const inner = isNamed ? null : findFirst(child, walk);
     if (inner !== null) return inner;
   }
   return null;

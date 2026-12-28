@@ -16,9 +16,12 @@ import { groupFiles, type FileGroupId } from "./state/file-groups";
 import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
-const SURFACE = "bg-(--route-surface) [--route-surface:var(--secondary)]";
-// The color is inherited, so an element with open diffs in it must not have this, or every line would be restyled.
-const HOVER = "group/route hover:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
+const SURFACE = "bg-(--route-surface) [--route-surface:var(--secondary)] [--route-arrow:var(--subtle-foreground)]";
+// The colors are inherited, so an element with open diffs in it must not have this, or every line would be restyled.
+// The arrow is colored from here too: `group-hover` on it would make the browser restyle every line on hover for bb's own
+// `group-hover` rules, even after the card is opened and its `group` class is gone.
+const HOVER =
+  "hover:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] hover:[--route-arrow:var(--foreground)]";
 const STICKY_HEADER =
   "sticky top-0 z-20 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-linear-to-b after:from-(--route-surface) after:to-transparent";
 
@@ -95,7 +98,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           <Icon
             name="ChevronRight"
             className={cn(
-              "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/route:text-foreground",
+              "mt-[3px] size-3.5 shrink-0 text-(--route-arrow) transition-transform",
               isOpen && "rotate-90",
             )}
           />

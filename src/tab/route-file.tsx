@@ -20,9 +20,12 @@ import type { RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
 
-const SURFACE = "bg-(--file-surface) [--file-surface:var(--background)]";
-// The color is inherited, so an element with an open diff in it must not have this, or every line would be restyled.
-const HOVER = "group/file hover:[--file-surface:color-mix(in_oklab,var(--secondary)_45%,var(--background))]";
+const SURFACE = "bg-(--file-surface) [--file-surface:var(--background)] [--file-arrow:var(--subtle-foreground)]";
+// The colors are inherited, so an element with an open diff in it must not have this, or every line would be restyled.
+// The arrow is colored from here too: `group-hover` on it would make the browser restyle every line on hover for bb's own
+// `group-hover` rules, even after the card is opened and its `group` class is gone.
+const HOVER =
+  "hover:[--file-surface:color-mix(in_oklab,var(--secondary)_45%,var(--background))] hover:[--file-arrow:var(--foreground)]";
 
 interface RouteFileItemProps {
   item: RouteFile;
@@ -74,7 +77,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
             <Icon
               name="ChevronRight"
               className={cn(
-                "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/file:text-foreground",
+                "mt-[3px] size-3.5 shrink-0 text-(--file-arrow) transition-transform",
                 opened && "rotate-90",
               )}
             />
