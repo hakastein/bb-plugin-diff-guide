@@ -21,7 +21,7 @@ function measureLines(box: Element, columns: readonly Column[]): ColumnWidths {
 
 export function useSideScroll(root: RefObject<HTMLElement>, columns: readonly Column[], isEnabled: boolean) {
   const [widths, setWidths] = useState<ColumnWidths>({});
-  // A line is as wide as its cell at least, and a hidden viewer has no width at all.
+  // We measure afresh at each resize, because a line is at least as wide as its cell and a hidden viewer has no width.
   useEffect(() => {
     if (!isEnabled) return;
     const observer = new ResizeObserver(() => setWidths(measureLines(root.current, columns)));

@@ -112,7 +112,7 @@
   white-space: pre;
 }
 
-/* A wrapped line goes on two columns deeper than it begins, but no deeper than the middle of the cell. */
+/* A wrapped line goes on two characters deeper than it begins, but no deeper than the middle of the cell. */
 .diff-viewer[data-wrapped] .diff-code-line {
   text-indent: min(calc(var(--indent) * 1ch + 2ch), 50%) hanging;
   white-space: pre-wrap;

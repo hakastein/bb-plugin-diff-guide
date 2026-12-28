@@ -17,7 +17,7 @@ import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 const SURFACE = "bg-(--route-surface) [--route-surface:var(--secondary)]";
-// The color is inherited, so an element with open diffs in it must not have this: every line would be restyled.
+// The color is inherited, so an element with open diffs in it must not have this, or every line would be restyled.
 const HOVER = "group/route hover:[--route-surface:color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]";
 const STICKY_HEADER =
   "sticky top-0 z-20 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-linear-to-b after:from-(--route-surface) after:to-transparent";

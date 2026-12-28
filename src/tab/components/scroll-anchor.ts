@@ -1,6 +1,5 @@
 interface Place {
   element: Element;
-  /** Finds the element again when it was drawn anew: its names among `[data-place]` in this ancestor. */
   root: Element | null;
   names: readonly string[];
   /** Px from the scroller's top. */
@@ -19,10 +18,6 @@ interface Walk {
 // Headers stick at measured, fractional heights, so a stuck one can stand a part of a pixel below the edge.
 const STUCK_TOLERANCE = 1;
 
-/**
- * The one owner of the scroll position of a page. When the reader scrolls, it records what they see first below the
- * headers stuck at the top, and it puts that back whenever the content of the page changes its size.
- */
 export class ScrollAnchor {
   #place: Place | null = null;
   #height = 0;
@@ -32,6 +27,7 @@ export class ScrollAnchor {
   observe(content: HTMLElement): () => void {
     const observer = new ResizeObserver(this.#restore);
     observer.observe(content);
+    // We watch the scroller too, because its resize can change `scrollHeight` alone, and `#record` would stay silent.
     observer.observe(this.scroller);
     this.scroller.addEventListener("scroll", this.#record, { passive: true });
     return () => {

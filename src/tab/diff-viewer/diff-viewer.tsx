@@ -62,7 +62,7 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
   const { widths, widen, scrollBy, onScroll, register } = useSideScroll(root, columns, !isWrapped);
   const { reselect } = useCodeSelection({ root, scroller, diff, items, columns, scrollBy, onSelect: props.onSelect });
 
-  // The chunks get the same callbacks each time, because a new one would draw all of them again.
+  // A chunk that is not drawn again keeps the callbacks it has, so they reach the latest handlers through a ref.
   const handlers = { widen, reselect, onOpenFold: props.onOpenFold };
   const latest = useRef(handlers);
   latest.current = handlers;

@@ -15,7 +15,7 @@ import { markWords } from "./word-marks";
 
 const UNTERMINATED_MARK = " ⊘ нет перевода строки";
 const SIDES: readonly Side[] = ["old", "new"];
-/** Lines this far from the screen get their colors, in px. */
+/** A chunk gets its colors and word marks when it first comes this near the screen. */
 const MARGIN = "1500px 0px";
 
 export interface DiffChunkProps {
@@ -163,7 +163,10 @@ export const DiffChunk = memo(function DiffChunk(props: DiffChunkProps) {
   );
 }, isSameChunk);
 
-/** The entries are listed anew when a fold opens; the chunks away from it keep the keys of theirs. */
+/**
+ * We compare keys, because opening a fold lists all entries anew. We compare partners too, because the fold can hold
+ * the partner of a removed line that is already drawn, and the words of that line must then be marked.
+ */
 function isSameChunk({ entries: before, ...a }: DiffChunkProps, { entries: after, ...b }: DiffChunkProps): boolean {
   return (
     before.length === after.length &&

@@ -21,7 +21,7 @@ import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
 
 const SURFACE = "bg-(--file-surface) [--file-surface:var(--background)]";
-// The color is inherited, so an element with an open diff in it must not have this: every line would be restyled.
+// The color is inherited, so an element with an open diff in it must not have this, or every line would be restyled.
 const HOVER = "group/file hover:[--file-surface:color-mix(in_oklab,var(--secondary)_45%,var(--background))]";
 
 interface RouteFileItemProps {
