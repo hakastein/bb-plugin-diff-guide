@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { FileName, LineDelta } from "./components/file-info";
-import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { FILE_GROUP_TITLES, formatFileOf, nameFiles } from "./labels";
+import { EditedLabel, FileProgress } from "./components/progress";
+import { FILE_GROUP_TITLES, nameFiles } from "./labels";
 import { toggleArea } from "./components/toggle-area";
 import { RouteFlow } from "./route-flow";
 import { RouteFileItem } from "./route-file";
@@ -16,7 +16,7 @@ import type { ReadingRoute, RouteFile } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
 // `--secondary` is translucent in some themes, so the header covers the text under it with the page background too.
-const STICKY_HEADER = "sticky top-0 z-20 [background:linear-gradient(var(--secondary)_0_0),var(--background)]";
+const STICKY_HEADER = "sticky top-0 z-20 bg-background shadow-[inset_0_0_0_100vmax_var(--secondary)]";
 
 interface RouteListProps {
   routes: readonly ReadingRoute[];
@@ -58,7 +58,6 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   const { read } = session;
   const progress = read.count(route.files);
   const delta = countDelta(route.files);
-  const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = route.files.some((item) => read.isEdited(item));
   const groups = useMemo(() => groupFiles(route.files), [route.files]);
   const names = useMemo(() => nameFiles(route.files.map(({ file }) => file.path)), [route.files]);
@@ -99,16 +98,7 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           </span>
           {!isOpen && isEdited ? <EditedLabel /> : null}
           <LineDelta {...delta} />
-          <span className="shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums">
-            {formatFileOf(progress.read, progress.total)}
-          </span>
-          {isRead ? (
-            <span className="flex shrink-0 justify-end @3xl:w-20">
-              <ReadIcon />
-            </span>
-          ) : (
-            <ProgressBar {...progress} className="mt-2 hidden w-20 shrink-0 @3xl:block" />
-          )}
+          <FileProgress {...progress} />
         </button>
       </div>
       {route.reason || route.flow ? (

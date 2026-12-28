@@ -4,8 +4,8 @@ import { Icon } from "@/components/ui/icon";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
-import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { formatFileCount, formatFileOf } from "./labels";
+import { EditedLabel, FileProgress } from "./components/progress";
+import { formatFileCount } from "./labels";
 import { RouteList } from "./route-list";
 import type { ReadingBlock } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
@@ -58,7 +58,6 @@ function BlockCard({ block, number, session }: BlockCardProps) {
   const { read, openBlock } = session;
   const progress = read.count(block.files);
   const delta = countDelta(block.files);
-  const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = block.files.some((item) => read.isEdited(item));
   return (
     <button
@@ -78,16 +77,7 @@ function BlockCard({ block, number, session }: BlockCardProps) {
       </span>
       {isEdited ? <EditedLabel /> : null}
       <LineDelta {...delta} />
-      <span className="shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums">
-        {formatFileOf(progress.read, progress.total)}
-      </span>
-      {isRead ? (
-        <span className="flex shrink-0 justify-end @3xl:w-20">
-          <ReadIcon />
-        </span>
-      ) : (
-        <ProgressBar {...progress} className="mt-2 hidden w-20 shrink-0 @3xl:block" />
-      )}
+      <FileProgress {...progress} />
       <Icon
         name="ChevronRight"
         className="mt-[3px] -mr-1 size-3.5 shrink-0 text-subtle-foreground group-hover/open:text-foreground group-focus-visible/open:text-ring"
