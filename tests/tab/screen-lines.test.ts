@@ -7,7 +7,7 @@ import {
   type DiffItem,
 } from "../../src/tab/diff/diff-items";
 import type { CodeNote, PlacedNotes } from "../../src/tab/diff/place-notes";
-import { layOutLines, type Entry } from "../../src/tab/diff-viewer/screen-lines";
+import { groupEntries, layOutLines, type Entry } from "../../src/tab/diff-viewer/screen-lines";
 import { readFile } from "./read-file";
 
 const { rows } = readFile([" a", "-b", "-c", "-d", "+e", " f", "+g"]);
@@ -159,3 +159,32 @@ it.each(["unified", "split"] as const)(
     expect(after!.slice(-7)).toEqual(before!.slice(-7));
   },
 );
+
+it("gives the entries in their order chunk by chunk, also when a note is for the cell on the far side of a border", () => {
+  const file = readFile([
+    ...Array.from({ length: 45 }, (_, i) => ` same ${i}`),
+    ...Array.from({ length: 3 }, (_, i) => `-old ${i}`),
+    ...Array.from({ length: 9 }, (_, i) => `+new ${i}`),
+  ]).rows;
+  const items = [{ rows: { from: 0, to: file.length - 1 } }];
+  const { entries } = layOutLines(file, items, "split", [placedAt(50, note("a"))]);
+  const chunks = [...groupEntries(entries).values()];
+
+  expect(chunks).toHaveLength(2);
+  expect(chunks.flat()).toEqual(entries);
+});
+
+it.each(["unified", "split"] as const)("leaves the chunks away from an opened fold as they are (%s)", (style) => {
+  const folded = listChangedRows(LONG);
+  const fold = toDiffItems(LONG, folded).flatMap((item) => ("fold" in item ? [item.fold] : []))[0]!;
+  const opened = new Set([...folded, ...listOpenedRows(LONG, fold, "start")]);
+  const [before, after] = [folded, opened].map((shown) => {
+    const chunks = groupEntries(layOutLines(LONG, toDiffItems(LONG, shown), style).entries);
+    return new Map([...chunks].map(([chunk, entries]) => [chunk, entries.map((entry) => entry.key)]));
+  });
+
+  // Rows 7-106 open; the lines around row 300 are in chunks 5 and 6.
+  expect([...before!.keys()]).toEqual([0, 5, 6]);
+  expect([...after!.keys()]).toEqual([0, 1, 2, 5, 6]);
+  expect([after!.get(5), after!.get(6)]).toEqual([before!.get(5), before!.get(6)]);
+});

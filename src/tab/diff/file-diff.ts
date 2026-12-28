@@ -31,3 +31,8 @@ export function readFileDiff(file: ChangedFile, patch: string, key: string): Fil
   }
   return { key, file, text, rows: listRows(file), unterminated };
 }
+
+/** Whether `row` is the last line of a side that has no line break at its end. */
+export function isUnterminated(diff: FileDiff, row: Row, side: Side): boolean {
+  return false;
+}

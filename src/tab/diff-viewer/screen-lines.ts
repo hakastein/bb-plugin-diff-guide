@@ -61,6 +61,11 @@ export function layOutLines(
   return { entries, partners };
 }
 
+/** Splits entries by the rows they stand at, so that opening a fold leaves the chunks away from it as they are. */
+export function groupEntries(entries: readonly Entry[]): Map<number, Entry[]> {
+  return new Map();
+}
+
 function toNoteEntry(notes: NoteRow): Entry {
   return { key: `notes ${notes.row}`, notes };
 }
