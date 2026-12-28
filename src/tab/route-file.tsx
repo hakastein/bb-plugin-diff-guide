@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MouseEvent } from "react";
+import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
@@ -6,15 +6,15 @@ import { countDelta, selectFileLines } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { FileTitle, LineDelta } from "./components/file-info";
 import { NoteList } from "./components/note-list";
+import { useScrollAnchor } from "./components/page-scroller";
 import { EditedLabel, ReadCheckbox } from "./components/progress";
 import { toggleArea } from "./components/toggle-area";
 import { ViewButtons } from "./components/view-buttons";
-import { InlineDiff, type LineAnchor } from "./diff/inline-diff";
+import type { RowAnchor } from "./diff-viewer/diff-viewer";
+import { FoldedDiff } from "./diff/folded-diff";
 import { KeyCode } from "./diff/key-code";
 import { LoadedDiff } from "./diff/loaded-diff";
-import { readRowLine } from "./diff/paint-rows";
 import { placeNotes } from "./diff/place-notes";
-import { findFocus } from "./diff/route-focus";
 import { describeMove } from "./labels";
 import type { RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
@@ -30,10 +30,13 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   const { file, note, keyCode } = item;
   const box = useRef<HTMLDivElement>(null!);
   const style = useDiffStyle(box);
-  const [opened, setOpened] = useState<{ anchor: LineAnchor | null } | null>(null);
-  const focus = useMemo(() => findFocus(item), [item]);
+  const scrollAnchor = useScrollAnchor();
+  const [opened, setOpened] = useState<{ anchor: RowAnchor | null } | null>(null);
   const isOpened = opened !== null;
-  const notes = useMemo(() => (isOpened ? placeNotes(file, plan.routes) : null), [isOpened, file, plan.routes]);
+  const notes = useMemo(
+    () => (isOpened ? placeNotes(file, plan.routes, item.route) : null),
+    [isOpened, file, plan.routes, item.route],
+  );
   const whole = selectFileLines(file, [{ file: file.path, lines: null }]);
   const shown = opened ? whole : item;
   const delta = countDelta([shown]);
@@ -43,21 +46,16 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   const close = () => {
     flushSync(() => setOpened(null));
     box.current.scrollIntoView({ block: "nearest" });
+    // What the anchor keeps may stand below the closed card, and putting it back would push the card under the headers.
+    scrollAnchor?.holdAbove(box.current);
   };
   const toggle = () => (opened ? close() : setOpened({ anchor: null }));
   const toggleRead = (checked: boolean) => {
     setRead([item], checked);
     if (checked && opened !== null) close();
   };
-  const openFromCode = ({ nativeEvent, currentTarget }: MouseEvent) => {
-    const root = currentTarget.querySelector("diffs-container")?.shadowRoot;
-    const [selected] = (root && document.getSelection()?.getComposedRanges({ shadowRoots: [root] })) ?? [];
-    if (selected && !selected.collapsed) return;
-    const [pressed] = nativeEvent.composedPath();
-    const row = pressed instanceof Element ? pressed.closest("[data-line]") : null;
-    const line = row && readRowLine(row)?.changed;
-    setOpened({ anchor: line ? { line, top: row.getBoundingClientRect().top } : null });
-  };
+  // The `group` class is on the button and not on the card, because Chromium would restyle every line of the diffs in the
+  // card on hover for bb's `group-hover` rules.
   return (
     <li>
       <div ref={box} className="scroll-mt-(--route-header) overflow-clip rounded-md bg-background">
@@ -108,21 +106,22 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
             ) : null}
             <LoadedDiff session={session} file={file}>
               {(diff) => (
-                <InlineDiff
-                  session={session}
-                  file={file}
-                  diff={diff}
-                  diffStyle={style.diffStyle}
-                  focus={focus}
-                  anchor={opened.anchor}
-                  notes={notes}
-                />
+                <div className="overflow-clip bg-background">
+                  <FoldedDiff
+                    session={session}
+                    diff={diff}
+                    layout={style.diffStyle}
+                    notes={notes}
+                    routeLines={item.lines}
+                    anchor={opened.anchor}
+                  />
+                </div>
               )}
             </LoadedDiff>
           </>
         ) : keyCode ? (
-          <div onClick={openFromCode} className="cursor-pointer">
-            <KeyCode session={session} piece={keyCode} />
+          <div className="cursor-pointer">
+            <KeyCode session={session} piece={keyCode} onPress={(anchor) => setOpened({ anchor })} />
           </div>
         ) : null}
       </div>

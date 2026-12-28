@@ -1,37 +1,25 @@
 import { FILE_HEADERS_ONLY, formatPatch } from "diff";
-import type { SelectedLineRange } from "@pierre/diffs";
-import type { ChangedFile } from "../../domain/diff";
-import { listRows, toHunk, type FileText, type Row } from "./diff-rows";
-import { SHOWN_CONTEXT } from "./parse-file-patch";
+import { listShownRows, type SelectedCode } from "./code-span";
+import type { DiffItem } from "./diff-items";
+import { toHunk } from "./diff-rows";
+import type { FileDiff } from "./file-diff";
 import { getPatchNames } from "./patch-names";
 
-const COLUMN_SIGNS = { unified: "+- ", additions: "+ ", deletions: "- " };
-
-export interface QuotedCode {
-  lines: SelectedLineRange;
-  column?: keyof typeof COLUMN_SIGNS;
-  fragment?: string | null;
-}
-
-/**
- * Selected lines of a diff as a git patch in a Markdown code block; null when the file has no such lines.
- */
+/** The shown ones of the selected lines as a git patch in a Markdown code block; null when there are none. */
 export function quoteLines(
-  file: ChangedFile,
-  text: FileText,
-  { lines: range, column = "unified", fragment = null }: QuotedCode,
+  diff: Pick<FileDiff, "file" | "rows" | "text">,
+  items: readonly DiffItem[],
+  { column, rows, fragment }: SelectedCode,
 ): string | null {
-  const rows = listRows(file);
-  const ends = [findRow(rows, range.start, range.side), findRow(rows, range.end, range.endSide ?? range.side)] as const;
-  if (ends.includes(-1)) return null;
-  const hunks = splitByFolds(rows, Math.min(...ends), Math.max(...ends)).map((hunk) =>
+  const hunks = listShownRows(diff, items, column, rows).map((run) =>
     toHunk(
-      hunk.filter(({ sign }) => COLUMN_SIGNS[column].includes(sign)),
-      text,
+      run.map((index) => diff.rows[index]!),
+      diff.text,
     ),
   );
+  if (hunks.length === 0) return null;
   const patch = formatPatch(
-    { ...getPatchNames(file), oldHeader: undefined, newHeader: undefined, hunks },
+    { ...getPatchNames(diff.file), oldHeader: undefined, newHeader: undefined, hunks },
     FILE_HEADERS_ONLY,
   );
   const fence = findFence(patch, 3);
@@ -47,29 +35,4 @@ function toInlineCode(code: string): string {
 /** Backticks that the code does not close. */
 function findFence(code: string, length: number): string {
   return "`".repeat(Math.max(length, ...[...code.matchAll(/`+/g)].map(([ticks]) => ticks.length + 1)));
-}
-
-function findRow(rows: readonly Row[], line: number, side: SelectedLineRange["side"]): number {
-  return rows.findIndex((row) =>
-    side === "deletions" ? row.sign !== "+" && row.old === line : row.sign !== "-" && row.new === line,
-  );
-}
-
-/** Leaves out the folded lines between the ends; an end that is far from any change has been unfolded. */
-function splitByFolds(rows: readonly Row[], first: number, last: number): Row[][] {
-  const isShown = (index: number) =>
-    rows.slice(Math.max(0, index - SHOWN_CONTEXT), index + SHOWN_CONTEXT + 1).some(({ sign }) => sign !== " ");
-  const parts: { isShown: boolean; rows: Row[] }[] = [];
-  for (const [offset, row] of rows.slice(first, last + 1).entries()) {
-    const shown = isShown(first + offset);
-    const part = parts.at(-1);
-    if (part?.isShown === shown) part.rows.push(row);
-    else parts.push({ isShown: shown, rows: [row] });
-  }
-  const hunks: Row[][] = [[]];
-  for (const [index, part] of parts.entries()) {
-    if (part.isShown || index === 0 || index === parts.length - 1) hunks.at(-1)?.push(...part.rows);
-    else hunks.push([]);
-  }
-  return hunks;
 }

@@ -53,15 +53,17 @@ Commands work on the latest guide of the current thread; `--guide <id>` picks an
 
 Click the guide's card in the chat, or open the **Гайд по диффу** tab in the thread's side panel. The tab has two sections: **Гайд** leads through the routes, and **Файлы** shows every changed file in its folder, with a search by name. The color of a file's name says what happened to it: green for a new file, blue for an edited or renamed one, red for a deleted one.
 
-A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups, each with its number of changed lines: code, tests and documentation. A click anywhere on a closed route opens its files, each with its whole path: what was done in it, with its key code below. A click on the title or the text of an open route closes it. Files work the same way: a click on a file or its code opens all changes of that file in place, the page stays where it is, and a click on the header closes the file.
+A guide without blocks is one page: the overview and the routes. A route always shows its title, its text, its flowchart and its files. The files are listed by name in three groups, each with its number of changed lines: code, tests and documentation. A click anywhere on a closed route opens its files, each with its whole path: what was done in it, with its key code below. A click on the title or the text of an open route closes it. Files work the same way: a click on a file or its code opens the diff of that file in place, the page stays where it is, and a click on the header closes the file.
 
 The files of a route are grouped into code, tests and documentation. The path decides: `tests/`, `spec/`, `*.test.ts` and `*Test.php` are tests, `docs/` and `*.md` are documentation.
 
-In an open file the text of every route stands in the diff, above the code it is about: the key code of the route in this file, marked with a stripe on the left, or else its longest edit. In a file shared by several routes, other edits of a route carry its title; edits shorter than three lines carry none.
+In an open file the texts of the routes stand in the diff, each above the code it is about: the key code of the route in this file, marked with a stripe on the left, or else its longest edit. In a file shared by several routes, other edits of a route carry its title; edits shorter than three lines carry none.
 
 A guide with blocks starts with the overview and the cards of the blocks. A click on a card opens the page of that block: its summary and only its routes. The title of the guide at the top of the page leads back to the place you left.
 
-When a route opens a file that has other changes too, the changed lines outside the route are dimmed. The lines of the route and the unchanged code stay bright. **Файлы** dims nothing.
+The diff of a file shows each change with three unchanged lines around it and folds the rest of the unchanged code. When only a part of the changes belongs to the open route, the tab folds the changes of the other routes too. A separator always hides at least three lines of the diff: a shorter run is shown instead. The tab calls a route «этап», so a separator such as **12 строк изменений · 2 других этапа** stands in place of the changes of other routes. It says how many added and removed lines it hides and how many other routes they belong to; the lines of **Не разложено** count as one route. The text of another route and the stripe of its key code appear when you open the separator that hides its code. If the code that the text stands above is not folded, both are there from the start, even when other changes of that route are folded further down. When the key code of the open route is folded, for example because it now belongs to another route, the text of the open route stands above that separator and moves to its code when you open it. **Файлы** shows the changes and the texts of all routes.
+
+A click on a separator opens the lines it hides, and closing the file folds them again. Only a separator of more than 100 unchanged lines opens in parts: a click on its label opens 100 lines at each end that borders on shown code, an arrow opens 100 lines at one end, and Shift+click on the label opens all of them.
 
 The buttons above the code wrap long lines and switch between one column and two: the old code on the left, the new code on the right. Two columns are the default where the code is at least 760 px wide; your choice is kept in the browser.
 
@@ -77,7 +79,7 @@ The tab opens the latest guide with something left to read. It does not list gui
 
 When the code or the guide changes, the tab says so and keeps the screen as it is until **Обновить** is pressed. Steps and read marks then move with their code. If lines of a route in a file were edited, added or deleted, the file is unread in that route again and is labelled **изменён** there. Its marks in the other routes stay. Changes that no step contains are in **Не разложено** at the end of the guide, below the routes or the cards of the blocks.
 
-Select any text or code and press **Add to chat** to quote it in the message to the agent. The quote of code is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column.
+Select any text or code and press **Add to chat** to quote it in the message to the agent. The quote of code is a git patch with the path and the line numbers, and several quotes add up in one draft. In two columns a selection stays in its column, and the quote holds the lines of that column. Folded lines inside the selection are left out of the quote.
 
 ## Develop
 
@@ -91,13 +93,15 @@ bb plugin install .
 bb plugin dev
 ```
 
-| Directory                         | Holds                                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/domain`                      | Guides, blocks, routes, steps, pieces of code and the rules they follow                         |
-| `src/application`                 | What can be done with a guide, and the interfaces it needs: storage, diffs, read marks, time    |
-| `src/infrastructure`              | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree |
-| `src/cli`                         | The `bb diff-guide` commands                                                                    |
-| `src/rpc`                         | What the tab asks of the server                                                                 |
-| `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` draws the code                     |
-| `skills`                          | How an agent writes a guide                                                                     |
-| `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                          |
+| Directory                         | Holds                                                                                                                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/domain`                      | Guides, blocks, routes, steps, pieces of code and the rules they follow                                                                                                            |
+| `src/application`                 | What can be done with a guide, and the interfaces it needs: storage, diffs, read marks, time                                                                                       |
+| `src/infrastructure`              | SQLite storage on Drizzle, reading diffs with git, calls to the machine that holds the worktree                                                                                    |
+| `src/cli`                         | The `bb diff-guide` commands                                                                                                                                                       |
+| `src/rpc`                         | What the tab asks of the server                                                                                                                                                    |
+| `src/tab`                         | The side panel tab: `state` loads and tracks reading, `diff` chooses the lines to show and to fold and places the notes, `highlight` colors the code, `diff-viewer` draws the diff |
+| `skills`                          | How an agent writes a guide                                                                                                                                                        |
+| `server.ts`, `host.ts`, `app.tsx` | Put the parts together                                                                                                                                                             |
+
+`src/tab/diff-viewer` draws the diff itself. Every shown line is in the page, and the browser does the wrapping and the layout. The lines are drawn in chunks of 50 rows of the diff, and a chunk gets its colors and the marks on changed words when it first comes near the screen. The viewer also draws the texts of the routes between the lines. The rest of the tab works with the plugin's own types.

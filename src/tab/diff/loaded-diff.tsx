@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
-import type { FileDiffMetadata } from "@pierre/diffs";
 import { hasChangedLines, type ChangedFile } from "../../domain/diff";
 import { Notice } from "../components/notice";
 import { describeError, describeUnchangedFile } from "../labels";
 import { getDiffKey, useFileDiff } from "../state/use-file-diff";
 import type { ReadingSession } from "../state/use-reading-session";
+import type { FileDiff } from "./file-diff";
 
 interface LoadedDiffProps {
   session: ReadingSession;
   file: ChangedFile;
-  children(diff: FileDiffMetadata): ReactNode;
+  children(diff: FileDiff): ReactNode;
 }
 
 export function LoadedDiff(props: LoadedDiffProps) {

@@ -1,8 +1,8 @@
-import { Virtualizer } from "@pierre/diffs/react";
 import { Icon } from "@/components/ui/icon";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
+import { PageScroller } from "./components/page-scroller";
 import { formatFileOf } from "./labels";
 import { RouteList } from "./route-list";
 import type { ReadingBlock } from "./state/reading-plan";
@@ -32,7 +32,7 @@ export function BlockPage({ block, session }: BlockPageProps) {
         <Icon name="ChevronRight" className="size-3.5 shrink-0 text-subtle-foreground" />
         <span className="min-w-0 truncate font-medium text-foreground">{block.title}</span>
       </nav>
-      <Virtualizer className="min-h-0 flex-1 overflow-y-auto">
+      <PageScroller>
         <div className="px-4 py-6 @4xl:px-8">
           <h1 className="max-w-[720px] text-[20px] leading-7 font-medium text-balance text-foreground">
             <CodeText text={block.title} />
@@ -53,7 +53,7 @@ export function BlockPage({ block, session }: BlockPageProps) {
           ) : null}
           <RouteList routes={block.routes} session={session} />
         </div>
-      </Virtualizer>
+      </PageScroller>
     </div>
   );
 }

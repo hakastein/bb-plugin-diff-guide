@@ -3,11 +3,12 @@ import { countDelta } from "../domain/route-files";
 import { FileTitle, LineDelta } from "./components/file-info";
 import { NoteList } from "./components/note-list";
 import { Notice } from "./components/notice";
+import { PageScroller } from "./components/page-scroller";
 import { ReadCheckbox } from "./components/progress";
 import { Split } from "./components/split";
 import { UnreadList } from "./components/unread-list";
 import { ViewButtons } from "./components/view-buttons";
-import { DiffView } from "./diff/diff-view";
+import { FoldedDiff } from "./diff/folded-diff";
 import { LoadedDiff } from "./diff/loaded-diff";
 import { placeNotes } from "./diff/place-notes";
 import { FileTree } from "./file-tree";
@@ -80,14 +81,11 @@ function FilePane({ session, item, listButton }: FilePaneProps) {
       ) : null}
       <LoadedDiff session={session} file={file}>
         {(diff) => (
-          <DiffView
-            key={file.path}
-            session={session}
-            file={file}
-            diff={diff}
-            diffStyle={style.diffStyle}
-            notes={notes}
-          />
+          <PageScroller key={file.path}>
+            <div className="pb-24">
+              <FoldedDiff session={session} diff={diff} layout={style.diffStyle} notes={notes} />
+            </div>
+          </PageScroller>
         )}
       </LoadedDiff>
     </div>

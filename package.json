@@ -47,12 +47,12 @@
     "drizzle-orm": "^0.45.4",
     "execa": "^10.2.1",
     "react-resizable-panels": "^4.28.1",
+    "shiki": "^4.8.2",
     "usehooks-ts": "^3.1.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@pierre/diffs": "~1.7.2",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

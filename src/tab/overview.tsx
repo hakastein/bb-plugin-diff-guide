@@ -1,9 +1,9 @@
-import { Virtualizer } from "@pierre/diffs/react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
+import { PageScroller } from "./components/page-scroller";
 import { EditedLabel, FileProgress } from "./components/progress";
 import { formatFileCount } from "./labels";
 import { RouteList } from "./route-list";
@@ -16,7 +16,7 @@ export function Overview({ session }: { session: ReadingSession }) {
   const delta = countDelta(files);
   const hasBlocks = blocks.length > 0;
   return (
-    <Virtualizer className="min-h-0 flex-1 overflow-y-auto">
+    <PageScroller>
       <div className="px-4 py-6 @4xl:px-8">
         <h1 className="max-w-[720px] text-[20px] leading-7 font-medium text-balance text-foreground">{guide.title}</h1>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-5 text-subtle-foreground">
@@ -44,7 +44,7 @@ export function Overview({ session }: { session: ReadingSession }) {
         ) : null}
         <RouteList routes={ungrouped} session={session} className={hasBlocks ? "mt-4" : undefined} />
       </div>
-    </Virtualizer>
+    </PageScroller>
   );
 }
 
