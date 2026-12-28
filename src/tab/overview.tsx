@@ -4,8 +4,8 @@ import { Icon } from "@/components/ui/icon";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { LineDelta } from "./components/file-info";
-import { EditedLabel, ProgressBar, ReadIcon } from "./components/progress";
-import { formatFileCount, formatFileOf } from "./labels";
+import { EditedLabel, FileProgress } from "./components/progress";
+import { formatFileCount } from "./labels";
 import { RouteList } from "./route-list";
 import type { ReadingBlock } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
@@ -58,37 +58,30 @@ function BlockCard({ block, number, session }: BlockCardProps) {
   const { read, openBlock } = session;
   const progress = read.count(block.files);
   const delta = countDelta(block.files);
-  const isRead = progress.total > 0 && progress.read === progress.total;
   const isEdited = block.files.some((item) => read.isEdited(item));
   return (
     <button
       onClick={() => openBlock(block.id)}
-      className="flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))]"
+      className="group/open flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left focus-visible:outline-none"
     >
-      <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
+      <span className="w-4 shrink-0 text-[15px] leading-5 text-muted-foreground tabular-nums">{number}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px] leading-5 font-medium text-foreground">
+        <span className="block text-[15px] leading-5 font-semibold text-foreground group-focus-visible/open:underline">
           <CodeText text={block.title} />
         </span>
         {block.summary ? (
-          <span className="mt-0.5 block max-w-[720px] text-[13px] leading-5 text-subtle-foreground">
+          <span className="mt-3 block max-w-[720px] text-[14px] leading-[21px] text-foreground">
             <CodeText text={block.summary} />
           </span>
         ) : null}
       </span>
       {isEdited ? <EditedLabel /> : null}
       <LineDelta {...delta} />
-      <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
-        {formatFileOf(progress.read, progress.total)}
-      </span>
-      {isRead ? (
-        <span className="flex w-20 shrink-0 justify-end">
-          <ReadIcon />
-        </span>
-      ) : (
-        <ProgressBar {...progress} className="mt-2 w-20 shrink-0" />
-      )}
-      <Icon name="ChevronRight" className="mt-[3px] size-3.5 shrink-0 text-subtle-foreground" />
+      <FileProgress {...progress} />
+      <Icon
+        name="ChevronRight"
+        className="mt-[3px] -mr-1 size-3.5 shrink-0 text-subtle-foreground group-hover/open:text-foreground group-focus-visible/open:text-ring"
+      />
     </button>
   );
 }

@@ -20,9 +20,6 @@ import type { RouteFile } from "./state/reading-plan";
 import { useDiffStyle } from "./state/use-diff-style";
 import type { ReadingSession } from "./state/use-reading-session";
 
-const SURFACE =
-  "bg-(--file-surface) [--file-surface:var(--background)] has-[[data-toggle=file]:hover]:[--file-surface:color-mix(in_oklab,var(--secondary)_45%,var(--background))]";
-
 interface RouteFileItemProps {
   item: RouteFile;
   session: ReadingSession;
@@ -63,27 +60,27 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
   };
   return (
     <li>
-      <div ref={box} className={cn("group/file scroll-mt-(--route-header) overflow-clip rounded-md", SURFACE)}>
+      <div ref={box} className="scroll-mt-(--route-header) overflow-clip rounded-md bg-background">
         <div
-          {...toggleArea("file", toggle)}
+          {...toggleArea(toggle)}
           className={cn(
-            "flex cursor-pointer items-center bg-(--file-surface) pr-2",
-            opened && "sticky top-(--route-header) z-10",
+            "flex cursor-pointer items-center pr-0.5",
+            opened && "sticky top-(--route-header) z-10 bg-background",
           )}
         >
           <button
             aria-expanded={opened !== null}
             onClick={toggle}
-            className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-md px-2 py-[5px] text-left focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+            className="group/toggle flex min-w-0 flex-1 cursor-pointer items-start gap-2 p-2 text-left focus-visible:outline-none"
           >
             <Icon
               name="ChevronRight"
               className={cn(
-                "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-has-[[data-toggle=file]:hover]/file:text-foreground",
+                "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/toggle:text-foreground group-focus-visible/toggle:text-ring",
                 opened && "rotate-90",
               )}
             />
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 group-focus-visible/toggle:underline">
               <FileTitle file={file} />
               {move ? (
                 <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{move}</span>
@@ -96,7 +93,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
           <ReadCheckbox checked={isRead} onChange={toggleRead} className="self-stretch" />
         </div>
         {note && !opened ? (
-          <div {...toggleArea("file", toggle)} className="cursor-pointer py-2 pr-4 pl-[30px]">
+          <div {...toggleArea(toggle)} className="cursor-pointer pr-4 pb-3 pl-[30px]">
             <p className="max-w-[760px] text-[13px] leading-5 text-foreground">
               <CodeText text={note} />
             </p>
@@ -105,7 +102,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
         {opened && notes ? (
           <>
             {notes.unplaced.length > 0 ? (
-              <div {...toggleArea("file", toggle)} className="cursor-pointer px-2 py-2">
+              <div {...toggleArea(toggle)} className="cursor-pointer px-2 pb-3">
                 <NoteList notes={notes.unplaced} />
               </div>
             ) : null}
@@ -124,7 +121,7 @@ export function RouteFileItem({ item, session }: RouteFileItemProps) {
             </LoadedDiff>
           </>
         ) : keyCode ? (
-          <div data-toggle="file" onClick={openFromCode} className="cursor-pointer">
+          <div onClick={openFromCode} className="cursor-pointer">
             <KeyCode session={session} piece={keyCode} />
           </div>
         ) : null}
