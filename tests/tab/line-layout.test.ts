@@ -44,6 +44,15 @@ describe("wrapLine", () => {
     expect(wrapLine("😀".repeat(5), 6, widthOf)).toEqual([8]);
   });
 
+  it.each([
+    ["a combining mark", "\u26A0\uFE0F", 4],
+    ["a flag", "\u{1F1E9}\u{1F1EA}", 8],
+    ["a skin tone", "\u{1F44D}\u{1F3FD}", 8],
+    ["a zero width joiner", "\u{1F469}\u200D\u{1F4BB}", 10],
+  ])("measures a character of several code points whole and never cuts it: %s", (_, char, thirdCharacter) => {
+    expect(wrapLine(char.repeat(3), 10, take({ [char]: 5 }))).toEqual([thirdCharacter]);
+  });
+
   it("fits a character that ends at the edge of the column, however the sum of fractions rounds", () => {
     const widthOf = take({ "①": 1.4 });
 
@@ -81,6 +90,10 @@ describe("wrapLine", () => {
 describe("measureColumns", () => {
   it("adds the widths of the characters and makes a tab reach the next multiple of 4", () => {
     expect(measureColumns("①①①\tb", take({ "①": 1.5 }))).toBe(9);
+  });
+
+  it("adds the width of a character of several code points once", () => {
+    expect(measureColumns("\u26A0\uFE0F".repeat(2), take({ "\u26A0\uFE0F": 5 }))).toBe(10);
   });
 
   it("goes past a tab stop that is nearer than half a column, as the browser does", () => {
