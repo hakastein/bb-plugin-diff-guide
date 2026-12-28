@@ -12,9 +12,9 @@ export type ScreenLine = Record<Side, number | null>;
 export type NoteRow = { row: number } & ({ cells: Record<Side, CodeNote[]> } | { overFold: CodeNote[] });
 
 /**
- * What the viewer stacks from top to bottom: a pair of cells, a single cell, a fold, or notes. `key` names its rows and
- * the routes of its notes, so it stays the same when a fold opens elsewhere. `row` is the first row of its line or fold; notes have that of what
- * they stand above.
+ * What the viewer stacks from top to bottom: a pair of cells, a single cell, a fold, or notes. `key` names its rows, so
+ * it stays the same when a fold opens elsewhere. It names the routes of notes too, because a fold can add a note to a row
+ * that already has one. `row` is the first row of its line or fold; notes have that of what they stand above.
  */
 export type Entry = { key: string; row: number } & ({ line: ScreenLine } | { fold: Fold } | { notes: NoteRow });
 

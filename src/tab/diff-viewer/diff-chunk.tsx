@@ -165,8 +165,9 @@ export const DiffChunk = memo(function DiffChunk(props: DiffChunkProps) {
 
 /**
  * We compare keys, because opening a fold lists all entries anew. We compare partners too, because the fold can hold
- * the partner of a removed line that is already drawn, and the words of that line must then be marked. It can also bring
- * the note of a key line that is already drawn, and that line must then get its stripe.
+ * the partner of a removed line that is already drawn, and the words of that line must then be marked. We compare which
+ * lines are key lines, because the fold can bring the note of a line that is already drawn, and that line must then get
+ * its stripe.
  */
 function isSameChunk({ entries: before, ...a }: DiffChunkProps, { entries: after, ...b }: DiffChunkProps): boolean {
   const isSameKey = (row: number | null) => row === null || a.keyRows.has(row) === b.keyRows.has(row);
