@@ -65,20 +65,20 @@ function BlockCard({ block, number, session }: BlockCardProps) {
       onClick={() => openBlock(block.id)}
       className="group/open flex w-full cursor-pointer items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] focus-visible:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--secondary))] focus-visible:outline-none"
     >
-      <span className="w-4 shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">{number}</span>
+      <span className="w-4 shrink-0 text-[15px] leading-5 text-muted-foreground tabular-nums">{number}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px] leading-5 font-medium text-foreground">
+        <span className="block text-[15px] leading-5 font-semibold text-foreground">
           <CodeText text={block.title} />
         </span>
         {block.summary ? (
-          <span className="mt-0.5 block max-w-[720px] text-[13px] leading-5 text-subtle-foreground">
+          <span className="mt-3 block max-w-[720px] text-[14px] leading-[21px] text-foreground">
             <CodeText text={block.summary} />
           </span>
         ) : null}
       </span>
       {isEdited ? <EditedLabel /> : null}
       <LineDelta {...delta} />
-      <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
+      <span className="shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums">
         {formatFileOf(progress.read, progress.total)}
       </span>
       {isRead ? (

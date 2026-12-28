@@ -93,12 +93,12 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
             )}
           />
           <span className="min-w-0 flex-1 text-[15px] leading-5 font-semibold text-foreground">
-            {number ? <span className="mr-2 font-normal text-subtle-foreground tabular-nums">{number}</span> : null}
+            {number ? <span className="mr-2 font-normal text-muted-foreground tabular-nums">{number}</span> : null}
             <CodeText text={route.title} />
           </span>
           {!isOpen && isEdited ? <EditedLabel /> : null}
           <LineDelta {...delta} />
-          <span className="shrink-0 text-[13px] leading-5 text-subtle-foreground tabular-nums">
+          <span className="shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums">
             {formatFileOf(progress.read, progress.total)}
           </span>
           {isRead ? (
@@ -120,37 +120,31 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
           {route.flow ? <RouteFlow flow={route.flow} /> : null}
         </div>
       ) : null}
-      {isOpen ? (
-        <div className="space-y-5 pb-2">
-          {groups.map(({ id, items }) => (
-            <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
-              <h3 className="mb-2 px-4">
-                <GroupTitle id={id} files={items} />
-              </h3>
-              <ul className="space-y-2 px-2">
+      <div
+        {...(isOpen ? null : toggleArea("route", toggle))}
+        className={cn("space-y-5 px-2 pb-2", !isOpen && "cursor-pointer")}
+      >
+        {groups.map(({ id, items }) => (
+          <section key={id} aria-label={FILE_GROUP_TITLES[id]}>
+            <h3 className="mb-2 px-2">
+              <GroupTitle id={id} files={items} />
+            </h3>
+            {isOpen ? (
+              <ul className="space-y-2">
                 {items.map((file) => (
                   <RouteFileItem key={file.file.path} item={file} session={session} />
                 ))}
               </ul>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <div {...toggleArea("route", toggle)} className="cursor-pointer px-2 pb-2">
-          <div className="space-y-3 rounded-md bg-background px-2 py-2.5">
-            {groups.map(({ id, items }) => (
-              <span key={id} className="block">
-                <GroupTitle id={id} files={items} />
-                <span className="flex flex-wrap gap-x-3 pt-1 pl-[22px]">
-                  {items.map(({ file }) => (
-                    <FileName key={file.path} file={file} name={names.get(file.path) ?? file.path} />
-                  ))}
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+            ) : (
+              <p className="flex flex-wrap gap-x-4 rounded-md bg-background py-2 pr-2 pl-[30px]">
+                {items.map(({ file }) => (
+                  <FileName key={file.path} file={file} name={names.get(file.path) ?? file.path} />
+                ))}
+              </p>
+            )}
+          </section>
+        ))}
+      </div>
     </section>
   );
 }
@@ -162,7 +156,7 @@ function GroupTitle({ id, files }: { id: FileGroupId; files: readonly RouteFile[
     <span className="flex items-center gap-2 text-[12px] leading-5 font-medium text-muted-foreground">
       <Icon name={GROUP_ICONS[id]} aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
       {FILE_GROUP_TITLES[id]}
-      <span className="font-normal text-subtle-foreground tabular-nums">{files.length}</span>
+      <span className="font-normal tabular-nums">{files.length}</span>
       <LineDelta {...countDelta(files)} />
     </span>
   );
