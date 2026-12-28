@@ -6,6 +6,7 @@ export interface Fold {
   first: number;
   last: number;
   changedLines: number;
+  routes: number;
 }
 
 /** What a diff shows from top to bottom: a run of its rows or a fold. Rows are named by their place in the diff. */
@@ -49,13 +50,21 @@ export function listOpenedRows(rows: readonly Row[], { first, last, changedLines
   return [...start, ...end];
 }
 
-/** Folds everything but `shown`. A separator is higher than a row, so a single unchanged row is never folded. */
-export function toDiffItems(rows: readonly Row[], shown: ReadonlySet<number>): DiffItem[] {
+/**
+ * Folds everything but `shown`. A separator is higher than a row, so a single unchanged row is never folded. `owned`
+ * holds the changed lines of each route.
+ */
+export function toDiffItems(
+  rows: readonly Row[],
+  shown: ReadonlySet<number>,
+  owned: readonly (readonly ChangedLine[])[] = [],
+): DiffItem[] {
   const items: DiffItem[] = [];
   for (const { isShown, from, to } of listRuns(rows, (index) => shown.has(index))) {
     const last = items.at(-1);
     const changedLines = isShown ? 0 : listLines({ from, to }).filter((index) => isChanged(rows, index)).length;
-    if (!isShown && (to > from || changedLines > 0)) items.push({ fold: { first: from, last: to, changedLines } });
+    if (!isShown && (to > from || changedLines > 0))
+      items.push({ fold: { first: from, last: to, changedLines, routes: 0 } });
     else if (last && "rows" in last) last.rows.to = to;
     else items.push({ rows: { from, to } });
   }

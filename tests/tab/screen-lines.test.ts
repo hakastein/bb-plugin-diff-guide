@@ -40,7 +40,7 @@ it("pairs only lines that are shown together", () => {
 it("puts a fold between the lines it separates", () => {
   const items: DiffItem[] = [
     { rows: { from: 0, to: 1 } },
-    { fold: { first: 2, last: 3, changedLines: 2 } },
+    { fold: { first: 2, last: 3, changedLines: 2, routes: 1 } },
     { rows: { from: 4, to: 6 } },
   ];
   const { entries } = layOutLines(rows, items, "split");
@@ -88,26 +88,32 @@ it("puts the notes of both sides of a line in one place and keeps the pairs", ()
   expect([...partners]).toEqual([[1, 4], [4, 1]]); // prettier-ignore
 });
 
-it("puts the notes of folded lines above the separator, one per route, and at their rows once it is open", () => {
-  const file = readFile([
-    "+own",
-    ...Array.from({ length: 8 }, (_, i) => ` same ${i}`),
-    "+one",
-    "+two",
-    "+three",
-    ...Array.from({ length: 3 }, (_, i) => ` after ${i}`),
-  ]).rows;
+/** Row 0 is changed by the open route, rows 9-11 by others; rows 4-14 are folded in the open route. */
+const SHARED = readFile([
+  "+own",
+  ...Array.from({ length: 8 }, (_, i) => ` same ${i}`),
+  "+one",
+  "+two",
+  "+three",
+  ...Array.from({ length: 3 }, (_, i) => ` after ${i}`),
+]).rows;
+
+function foldAndOpen() {
+  const shown = listRouteRows(SHARED, ["+1"]);
+  const folded = toDiffItems(SHARED, shown);
+  const fold = folded.flatMap((item) => ("fold" in item ? [item.fold] : []))[0]!;
+  return { folded, opened: toDiffItems(SHARED, new Set([...shown, ...listOpenedRows(SHARED, fold, "all")])) };
+}
+
+it("puts notes without `opensWith` above the separator, one per route, and at their rows once it is open", () => {
   const placed = [
     placedAt(9, note("b", null)),
     placedAt(10, note("b"), note("c", null)),
     placedAt(11, note("b", null)),
   ];
-  const shown = listRouteRows(file, ["+1"]);
-  const folded = toDiffItems(file, shown);
-  const fold = folded.flatMap((item) => ("fold" in item ? [item.fold] : []))[0]!;
-  const opened = toDiffItems(file, new Set([...shown, ...listOpenedRows(file, fold, "all")]));
+  const { folded, opened } = foldAndOpen();
   const listBelowOwn = (items: readonly DiffItem[]) =>
-    listEntries(layOutLines(file, items, "unified", placed).entries).slice(4);
+    listEntries(layOutLines(SHARED, items, "unified", placed).entries).slice(4);
 
   expect(listBelowOwn(folded)).toEqual([
     { row: expect.any(Number), overFold: [note("b"), note("c", null)] },
@@ -128,6 +134,35 @@ it("puts the notes of folded lines above the separator, one per route, and at th
     [13, 13],
     [14, 14], // prettier-ignore
   ]);
+});
+
+const listNotes = (items: readonly DiffItem[], placed: readonly PlacedNotes[]) =>
+  layOutLines(SHARED, items, "unified", placed).entries.flatMap((entry) => {
+    if (!("notes" in entry)) return [];
+    const { notes } = entry;
+    const shown = "overFold" in notes ? notes.overFold : [...notes.cells.old, ...notes.cells.new];
+    return [{ key: entry.key, isOverFold: "overFold" in notes, routes: shown.map(({ route }) => route) }];
+  });
+
+it("shows a note only once the row it opens with is open, wherever the note stands", () => {
+  const atShownRow = placedAt(2, { ...note("b"), opensWith: 9 });
+  const atFoldedRow = placedAt(10, { ...note("c"), opensWith: 10 });
+  const placed = [atShownRow, placedAt(9, note("a")), atFoldedRow];
+  const { folded, opened } = foldAndOpen();
+
+  expect(listNotes(folded, placed)).toMatchObject([{ isOverFold: true, routes: ["a"] }]);
+  expect(listNotes(folded, [atShownRow, atFoldedRow])).toEqual([]);
+  expect(listNotes(opened, placed)).toMatchObject([{ routes: ["b"] }, { routes: ["a"] }, { routes: ["c"] }]);
+});
+
+it("changes the key of the notes of a row when another note joins them", () => {
+  const placed = [placedAt(2, note("a"), { ...note("b"), opensWith: 9 })];
+  const { folded, opened } = foldAndOpen();
+  const [before] = listNotes(folded, placed);
+  const [after] = listNotes(opened, placed);
+
+  expect([before!.routes, after!.routes]).toEqual([["a"], ["a", "b"]]);
+  expect(after!.key).not.toBe(before!.key);
 });
 
 /** Rows 3 and 300 are changed; rows 7-296 are folded. */

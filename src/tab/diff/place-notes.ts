@@ -10,6 +10,8 @@ export interface CodeNote {
   title: string | null;
   /** Null where only the title of the route stands. */
   text: string | null;
+  /** The folded row that brings the note of another route than the open one. */
+  opensWith?: number;
 }
 
 /** Notes that stand above `row`; in two columns, in the column of `side`. */
@@ -27,7 +29,7 @@ export interface FileNotes {
 
 const TITLED_LINES = 3;
 
-export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[]): FileNotes {
+export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], openRoute?: string): FileNotes {
   const rows = listRows(file);
   const owners = listOwners(routes, file.path);
   const starts: { index: number; note: CodeNote; isOld?: boolean }[] = [];

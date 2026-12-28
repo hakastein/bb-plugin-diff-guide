@@ -31,7 +31,7 @@ it("shows a line instead of a separator that hides nothing else", () => {
 
 it("opens a long fold by a hundred lines at the pressed end", () => {
   const { rows } = readFile(same(500));
-  const long = { first: 10, last: 400, changedLines: 0 };
+  const long = { first: 10, last: 400, changedLines: 0, routes: 0 };
 
   expect(listOpenedRows(rows, long, "start")).toEqual(listLines({ from: 10, to: 109 }));
   expect(listOpenedRows(rows, long, "end")).toEqual(listLines({ from: 301, to: 400 }));
@@ -42,7 +42,7 @@ it("opens a long fold by a hundred lines at the pressed end", () => {
     ].flatMap(listLines),
   );
   expect(listOpenedRows(rows, long, "all")).toEqual(listLines({ from: 10, to: 400 }));
-  expect(listOpenedRows(rows, { first: 10, last: 40, changedLines: 0 }, "start")).toEqual(
+  expect(listOpenedRows(rows, { first: 10, last: 40, changedLines: 0, routes: 0 }, "start")).toEqual(
     listLines({ from: 10, to: 40 }),
   );
 });
@@ -77,6 +77,13 @@ describe("a file shared by routes", () => {
     expect(folds.map(({ changedLines }) => changedLines)).toEqual([1, 3, 2]);
   });
 
+  it("counts the routes of a fold, each once, and a shared line for both of its routes", () => {
+    const owned: ChangedLine[][] = [own, ["+3", "-11", "-12", "+14", "-30"], ["+3", "-30"], ["+33"]];
+    const items = toDiffItems(rows, listRouteRows(rows, own), owned);
+
+    expect(items.flatMap((item) => ("fold" in item ? [item.fold.routes] : []))).toEqual([2, 1, 3]);
+  });
+
   it.each(["start", "end", "both", "all"] as const)("opens the changes of a fold at once with %s", (part) => {
     expect(show(own, ...listOpenedRows(rows, folds[1]!, part)).map(describeItem)).toEqual([
       ...["0-1", "fold 2-2", "3-6", "fold 7-9", "10-18", "fold 19-24", "25-31", "fold 32-35"],
@@ -101,9 +108,12 @@ it.each([
     { kind },
   );
 
-  expect(toDiffItems(rows, listRouteRows(rows, [`${sign}3`, `${sign}4`, `${sign}5`]))).toEqual([
-    { fold: { first: 0, last: 1, changedLines: 2 } },
+  const mark = (...lines: number[]) => lines.map((line): ChangedLine => `${sign}${line}`);
+  const own = mark(3, 4, 5);
+
+  expect(toDiffItems(rows, listRouteRows(rows, own), [own, mark(1, 2, 6, 7, 8, 9)])).toEqual([
+    { fold: { first: 0, last: 1, changedLines: 2, routes: 1 } },
     { rows: { from: 2, to: 4 } },
-    { fold: { first: 5, last: 8, changedLines: 4 } },
+    { fold: { first: 5, last: 8, changedLines: 4, routes: 1 } },
   ]);
 });
