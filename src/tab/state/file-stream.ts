@@ -1,11 +1,7 @@
-import type { ChangedFile } from "../../domain/diff";
+import { hasChangedLines, type ChangedFile } from "../../domain/diff";
+import { listChangedRows, toDiffItems } from "../diff/diff-items";
+import { listRows } from "../diff/diff-rows";
 import type { DiffStyle } from "./use-diff-style";
-
-export interface FileSectionRect {
-  path: string;
-  /** Distance from the scroller's top edge in px. */
-  bottom: number;
-}
 
 export interface FileSectionBounds {
   path: string;
@@ -15,31 +11,77 @@ export interface FileSectionBounds {
   bottom: number;
 }
 
-export const ACTIVE_EDGE_TOLERANCE = 1;
+/** Ignore subpixel remnants of a scrolled-past section still touching the top edge. */
+const ACTIVE_EDGE_TOLERANCE = 1;
+const MOUNT_MARGIN = 1200;
+const UNMOUNT_MARGIN = 2400;
+const LINE_HEIGHT = 22;
+const FOLD_HEIGHT = 38;
+const NOTE_ROW_HEIGHT = 34;
 
-export function resolveFilePath(_files: readonly { file: { path: string } }[], _path: string | null): string | null {
-  return "";
+export function resolveFilePath(files: readonly { file: { path: string } }[], path: string | null): string | null {
+  if (path !== null && files.some(({ file }) => file.path === path)) return path;
+  return files[0]?.file.path ?? null;
 }
 
-export function findActiveFile(sections: readonly FileSectionRect[], tolerance = ACTIVE_EDGE_TOLERANCE): string | null {
+export function findActiveFile(sections: readonly FileSectionBounds[]): string | null {
   if (sections.length === 0) return null;
-  return (sections.find(({ bottom }) => bottom > tolerance) ?? sections.at(-1)!).path;
+  return (sections.find(({ bottom }) => bottom > ACTIVE_EDGE_TOLERANCE) ?? sections.at(-1)!).path;
 }
 
 export function selectMountedFiles(
-  _sections: readonly FileSectionBounds[],
-  _viewportHeight: number,
-  _mounted: ReadonlySet<string>,
-  _pinnedPath?: string | null,
+  sections: readonly FileSectionBounds[],
+  viewportHeight: number,
+  mounted: ReadonlySet<string>,
+  pinnedPath: string | null = null,
 ): ReadonlySet<string> {
-  return new Set(["__stub__"]);
+  const next = new Set<string>();
+  for (const { path, top, bottom } of sections) {
+    const isPinned = pinnedPath !== null && path === pinnedPath;
+    const isNear = bottom >= -MOUNT_MARGIN && top <= viewportHeight + MOUNT_MARGIN;
+    const isKept = mounted.has(path) && bottom >= -UNMOUNT_MARGIN && top <= viewportHeight + UNMOUNT_MARGIN;
+    if (isPinned || isNear || isKept) next.add(path);
+  }
+  if (next.size === mounted.size && [...next].every((path) => mounted.has(path))) return mounted;
+  return next;
 }
 
 export function estimateDiffHeight(
-  _file: ChangedFile,
-  _layout: DiffStyle,
-  _placedNoteRows?: number,
-  _openedRows?: ReadonlySet<number>,
+  file: ChangedFile,
+  layout: DiffStyle,
+  placedNoteRows = 0,
+  openedRows?: ReadonlySet<number>,
 ): number {
-  return -1;
+  if (!hasChangedLines(file)) return 0;
+  const rows = listRows(file);
+  const changed = listChangedRows(rows);
+  const shown = openedRows && openedRows.size > 0 ? changed.union(openedRows) : changed;
+  const items = toDiffItems(rows, shown);
+  const isPaired = layout === "split" && file.kind !== "added" && file.kind !== "deleted";
+  let lines = 0;
+  let folds = 0;
+  for (const item of items) {
+    if ("fold" in item) {
+      folds += 1;
+      continue;
+    }
+    if (!isPaired) {
+      lines += item.rows.to - item.rows.from + 1;
+      continue;
+    }
+    let removed = 0;
+    let added = 0;
+    for (let index = item.rows.from; index <= item.rows.to; index++) {
+      const { sign } = rows[index]!;
+      if (sign === "-") removed += 1;
+      else if (sign === "+") added += 1;
+      else {
+        lines += Math.max(removed, added) + 1;
+        removed = 0;
+        added = 0;
+      }
+    }
+    lines += Math.max(removed, added);
+  }
+  return lines * LINE_HEIGHT + folds * FOLD_HEIGHT + placedNoteRows * NOTE_ROW_HEIGHT;
 }

@@ -34,6 +34,10 @@
   tab-size: 4;
 }
 
+.diff-viewer .diff-chunk {
+  contain: layout style;
+}
+
 .diff-viewer .diff-line {
   display: grid;
   grid-template-columns: repeat(var(--columns), calc(var(--number-width) + 3ch) minmax(0, 1fr));
@@ -176,4 +180,12 @@
 
 .diff-scroll-bars > div > div {
   height: 1px;
+}
+
+::highlight(diff-search) {
+  background-color: light-dark(rgb(234 179 8 / 0.35), rgb(250 204 21 / 0.3));
+}
+
+::highlight(diff-search-active) {
+  background-color: light-dark(rgb(249 115 22 / 0.55), rgb(251 146 60 / 0.5));
 }

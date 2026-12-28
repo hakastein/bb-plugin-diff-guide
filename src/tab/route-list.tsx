@@ -1,12 +1,11 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { flushSync } from "react-dom";
 import { useResizeObserver } from "usehooks-ts";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { countDelta } from "../domain/route-files";
 import { CodeText } from "./components/code-text";
 import { FileName, LineDelta } from "./components/file-info";
-import { useScrollAnchor } from "./components/page-scroller";
+import { collapseCard, useScrollAnchor } from "./components/page-scroller";
 import { EditedLabel, FileProgress } from "./components/progress";
 import { FILE_GROUP_TITLES, nameFiles } from "./labels";
 import { toggleArea } from "./components/toggle-area";
@@ -69,11 +68,8 @@ function RouteCard({ route, number, session, isOpen, onToggle }: RouteCardProps)
   useResizeObserver({ ref: header, box: "border-box", onResize: ({ height = 0 }) => setHeaderHeight(height) });
 
   const toggle = () => {
-    flushSync(onToggle);
-    if (!isOpen) return;
-    card.current.scrollIntoView({ block: "nearest" });
-    // What the anchor keeps may stand below the closed card, and putting it back would push the card under the headers.
-    scrollAnchor?.holdAbove(card.current);
+    if (isOpen) collapseCard(card.current, scrollAnchor, onToggle);
+    else onToggle();
   };
   // The `group` class is on the button and not on the card, because Chromium would restyle every line of the diffs in the
   // card on hover for bb's `group-hover` rules.

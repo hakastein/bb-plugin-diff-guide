@@ -50,8 +50,8 @@ export class ScrollAnchor {
     this.#restore();
   }
 
-  scrollTo(element: Element): void {
-    this.#place = { ...this.#toPlace(element), y: 0 };
+  scrollTo(element: Element, y = 0): void {
+    this.#place = { ...this.#toPlace(element), y };
     this.#pinned = true;
     this.#restore();
   }
