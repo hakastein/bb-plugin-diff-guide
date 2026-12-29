@@ -2,10 +2,10 @@
 
 const { Workflow, Step, Gate, limit, file } = require("lgtm");
 const r = require("./roles");
-const { addRepoChecks, building, cleanup } = require("./delivery");
+const { addDesignReview, addRepoChecks, building, cleanup } = require("./delivery");
 
 exports.description =
-  "One ticket on autopilot: design, tests, code, docs, LLaMer review, live QA, checks, and squash merge into main; the owner is asked only when stuck";
+  "One ticket on autopilot: design, design review, tests, code, docs, LLaMer review, live QA, checks, and squash merge into main; the owner is asked only when stuck";
 
 exports.workflow = () => {
   const release = new Workflow("release");
@@ -94,6 +94,7 @@ exports.workflow = () => {
             "Design within `main`'s architecture and name the test layer for each acceptance criterion. Work that belongs to a neighbouring ticket stays there, and `main` must work after this ticket alone."
           );
           b.addAttachment(task.lastAnswer("design"));
+          b.addAttachment(task.answers("design-review"));
           b.addAttachment(task.lastAnswer("tests"));
           b.addAttachment(task.lastAnswer("development"));
           b.addAttachment(task.answers("root-cause"));
@@ -125,6 +126,7 @@ exports.workflow = () => {
         "The task cannot go on by itself: a design question, a finding needing a decision, or an exhausted limit. Say which, what every round tried, and the latest root cause."
       );
       b.addAttachment(task.lastAnswer("design"));
+      b.addAttachment(task.answers("design-review"));
       b.addAttachment(task.answers("development"));
       b.addAttachment(task.answers("root-cause"));
       b.addAttachment(task.lastAnswer("open-findings"));
@@ -144,8 +146,7 @@ exports.workflow = () => {
   wf.setStartStep("prepare");
 
   wf.addTransition("prepare", "design", "DONE");
-  wf.addTransition("design", "tests", "TESTS");
-  wf.addTransition("design", "build", "NO_TESTS");
+  addDesignReview(wf);
   wf.addTransition("design", "stuck", "NEEDS_DECISION");
   wf.addTransition("tests", "build", "DONE");
   wf.addTransition("tests", "design", "DESIGN_DOES_NOT_FIT", limit(1));
