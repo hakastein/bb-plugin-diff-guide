@@ -5,7 +5,7 @@ import { FileTree } from "../file-tree";
 import type { PlannedFile } from "../state/reading-plan";
 import { isFileRead } from "../state/use-reading-session";
 
-export interface FilesSidebarProps {
+interface FilesSidebarProps {
   files: readonly PlannedFile[];
   activePath: string;
   read: ReadMarks;

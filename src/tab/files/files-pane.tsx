@@ -14,7 +14,7 @@ import { FilesSearch } from "./files-search";
 import { SectionRegistry, SectionRegistryContext } from "./section-registry";
 import { useOpenedFolds } from "./use-opened-folds";
 
-export interface FilesPaneProps {
+interface FilesPaneProps {
   stream: RefObject<FileStreamHandle | null>;
   plan: ReadingPlan;
   read: ReadMarks;

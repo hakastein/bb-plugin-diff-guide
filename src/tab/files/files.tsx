@@ -8,7 +8,7 @@ import { resolveFilePath } from "./file-window";
 import { FilesPane } from "./files-pane";
 import { FilesSidebar } from "./files-sidebar";
 
-export interface FilesProps {
+interface FilesProps {
   session: ReadingSession;
   lastFile: RefObject<string | null>;
   screenRef: RefObject<HTMLDivElement | null>;

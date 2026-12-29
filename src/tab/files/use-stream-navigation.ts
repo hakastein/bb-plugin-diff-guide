@@ -5,21 +5,18 @@ import type { ScrollAnchor } from "../components/scroll-anchor";
 import { isSameMatchLine, type DiffMatch } from "./diff-search";
 import { findCodeLine, revealMatchHorizontally } from "./search-highlights";
 import type { SectionRegistry } from "./section-registry";
-import type { CollapsedFiles } from "./use-collapsed-files";
 import type { MountedWindow } from "./use-mounted-window";
 
-export interface StreamNavigation {
+interface StreamNavigation {
   readonly pendingPath: string | null;
   openFile(path: string): void;
   jumpToMatch(match: DiffMatch): void;
-  cancelPending(path: string): void;
 }
 
-export interface UseStreamNavigationOptions {
+interface UseStreamNavigationOptions {
   fileByPath: ReadonlyMap<string, ChangedFile>;
   scrollAnchor: ScrollAnchor;
   registry: SectionRegistry;
-  collapsed: CollapsedFiles;
   mountedWindow: MountedWindow;
   initialPath: string | null;
   isWrapped: boolean;
@@ -36,7 +33,6 @@ export function useStreamNavigation({
   fileByPath,
   scrollAnchor,
   registry,
-  collapsed,
   mountedWindow,
   initialPath,
   isWrapped,
@@ -50,13 +46,9 @@ export function useStreamNavigation({
   const fileByPathRef = useRef(fileByPath);
   fileByPathRef.current = fileByPath;
 
-  const { ref: collapsedRef, expand: expandCollapsed } = collapsed;
-  const { sync, markExpanded } = mountedWindow;
-
-  const cancelPending = useCallback((path: string) => {
-    if (lastJumped.current?.path === path) lastJumped.current = null;
-    setPendingMatch((current) => (current?.path === path ? null : current));
-  }, []);
+  const { collapsed, expand, sync } = mountedWindow;
+  const collapsedRef = useRef(collapsed);
+  collapsedRef.current = collapsed;
 
   const scrollToMatch = useCallback(
     (match: DiffMatch) => {
@@ -78,14 +70,13 @@ export function useStreamNavigation({
       flushSync(() => {
         lastJumped.current = null;
         setPendingMatch(null);
-        expandCollapsed(path);
-        markExpanded(path);
+        expand(path);
       });
       const element = registry.getSection(path);
       if (element) scrollAnchor.scrollTo(element, 0);
       sync(false, path);
     },
-    [expandCollapsed, markExpanded, registry, scrollAnchor, sync],
+    [expand, registry, scrollAnchor, sync],
   );
 
   const jumpToMatch = useCallback(
@@ -99,10 +90,7 @@ export function useStreamNavigation({
         section !== undefined &&
         (file === undefined || !hasChangedLines(file) || line !== null);
       if (!isLineMounted) {
-        if (collapsedRef.current.has(match.path)) {
-          expandCollapsed(match.path);
-          markExpanded(match.path);
-        }
+        if (collapsedRef.current.has(match.path)) expand(match.path);
         setPendingMatch(match);
         return;
       }
@@ -119,7 +107,7 @@ export function useStreamNavigation({
       }
       scrollToMatch(match);
     },
-    [onActiveChange, registry, collapsedRef, scrollAnchor, scrollToMatch, expandCollapsed, markExpanded],
+    [onActiveChange, registry, scrollAnchor, scrollToMatch, expand],
   );
 
   useLayoutEffect(() => {
@@ -138,15 +126,15 @@ export function useStreamNavigation({
 
   // Scroll after commit because jumpToMatch runs from effects, where flushSync cannot expand or mount the diff.
   useLayoutEffect(() => {
-    if (pendingMatch === null || collapsed.collapsed.has(pendingMatch.path)) return;
+    if (lastJumped.current !== null && collapsed.has(lastJumped.current.path)) lastJumped.current = null;
+    if (pendingMatch === null) return;
     setPendingMatch(null);
-    scrollToMatch(pendingMatch);
-  }, [pendingMatch, collapsed.collapsed, scrollToMatch]);
+    if (!collapsed.has(pendingMatch.path)) scrollToMatch(pendingMatch);
+  }, [pendingMatch, collapsed, scrollToMatch]);
 
   return {
     pendingPath: pendingMatch?.path ?? null,
     openFile,
     jumpToMatch,
-    cancelPending,
   };
 }

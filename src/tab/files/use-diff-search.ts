@@ -9,7 +9,7 @@ import { usePreloadDiffs } from "./use-preload-diffs";
 
 const EMPTY_MATCHES: readonly DiffMatch[] = [];
 
-export interface DiffSearchInput {
+interface DiffSearchInput {
   plan: ReadingPlan;
   openedFolds: ReadonlyMap<string, ReadonlySet<number>>;
   getCurrentPath(): string | null;
@@ -17,7 +17,7 @@ export interface DiffSearchInput {
   onJumpToMatch(match: DiffMatch): void;
 }
 
-export interface DiffSearchState {
+interface DiffSearchState {
   isOpen: boolean;
   query: string;
   matches: readonly DiffMatch[];

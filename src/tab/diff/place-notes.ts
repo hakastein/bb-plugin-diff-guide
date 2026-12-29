@@ -37,17 +37,10 @@ const EMPTY_NOTES: FileNotes = {
   waitingKeyRows: Object.freeze([]),
 };
 
-function hasRouteTitle(owners: readonly { route: ReadingRoute; item: RouteFile }[]): boolean {
-  return owners.length > 1;
-}
-
-function hasAnyNote(owners: readonly { route: ReadingRoute; item: RouteFile }[]): boolean {
-  return owners.some(({ item }) => item.note !== null);
-}
-
 export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], openRoute?: string): FileNotes {
   const owners = listOwners(routes, file.path);
-  if (!hasRouteTitle(owners) && !hasAnyNote(owners)) return EMPTY_NOTES;
+  const hasTitle = owners.length > 1;
+  if (!hasTitle && owners.every(({ item }) => item.note === null)) return EMPTY_NOTES;
   const rows = listRows(file);
   const starts: { index: number; note: CodeNote; isOld?: boolean }[] = [];
   const unplaced: CodeNote[] = [];
@@ -58,9 +51,8 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], o
   const openLines = new Set(open?.item.lines);
   const changes = toDiffItems(rows, listChangedRows(rows));
 
-  const showTitle = hasRouteTitle(owners);
   for (const { route, item } of owners) {
-    const title = showTitle ? route.title : null;
+    const title = hasTitle ? route.title : null;
     const runs = findRuns(rows, item);
     const { noteAt, key, others } = findPlaces(rows, changes, item, runs);
     const unshared = runs.flat().filter((row) => !openLines.has(getChangedLine(rows[row]!)!));

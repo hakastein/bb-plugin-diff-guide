@@ -1,6 +1,6 @@
-import { memo, useCallback, useImperativeHandle, useMemo, type RefObject } from "react";
+import { memo, useImperativeHandle, useMemo, type RefObject } from "react";
 import type { ReadMarks } from "../../domain/read-marks";
-import { collapseCard, useScrollAnchor } from "../components/page-scroller";
+import { useScrollAnchor } from "../components/page-scroller";
 import type { ScrollAnchor } from "../components/scroll-anchor";
 import { EMPTY_ROWS } from "../diff/diff-items";
 import type { ReadingPlan } from "../state/reading-plan";
@@ -11,7 +11,6 @@ import type { DiffMatch } from "./diff-search";
 import { FileSection, type FileSectionActions } from "./file-section";
 import { fileKey } from "./file-window";
 import { useSectionRegistry } from "./section-registry";
-import { useCollapsedFiles } from "./use-collapsed-files";
 import { useMountedWindow } from "./use-mounted-window";
 import type { OpenedFolds } from "./use-opened-folds";
 import { useStreamNavigation } from "./use-stream-navigation";
@@ -21,7 +20,7 @@ export interface FileStreamHandle {
   jumpToMatch(match: DiffMatch): void;
 }
 
-export interface FileStreamProps {
+interface FileStreamProps {
   ref: RefObject<FileStreamHandle | null>;
   plan: ReadingPlan;
   read: ReadMarks;
@@ -58,22 +57,21 @@ function ActiveFileStream({
   const registry = useSectionRegistry();
   const fileByPath = useMemo(() => new Map(plan.files.map((item) => [item.file.path, item.file])), [plan.files]);
 
-  const collapsed = useCollapsedFiles(plan.files, read);
   const mountedWindow = useMountedWindow({
     files: plan.files,
     fileByPath,
+    initialRead: read,
     scrollAnchor,
     registry,
-    collapsed,
     layout,
     isWrapped,
     onActiveChange,
+    onClearFoldRows: folds.clearRows,
   });
   const navigation = useStreamNavigation({
     fileByPath,
     scrollAnchor,
     registry,
-    collapsed,
     mountedWindow,
     initialPath,
     isWrapped,
@@ -89,41 +87,14 @@ function ActiveFileStream({
     [navigation.openFile, navigation.jumpToMatch],
   );
 
-  const { collapse: collapseState, expand: expandState } = collapsed;
-  const { markCollapsed, markExpanded } = mountedWindow;
-  const { cancelPending } = navigation;
-  const { clearRows, openRows } = folds;
-
-  const collapseFile = useCallback(
-    (path: string) => {
-      const apply = () => {
-        const file = fileByPath.get(path);
-        if (file !== undefined) clearRows(file);
-        markCollapsed(path);
-        cancelPending(path);
-        collapseState(path);
-      };
-      const section = registry.getSection(path);
-      if (section !== undefined) collapseCard(section, scrollAnchor, apply);
-      else apply();
-    },
-    [fileByPath, clearRows, markCollapsed, cancelPending, collapseState, registry, scrollAnchor],
-  );
-
-  const expandFile = useCallback(
-    (path: string) => {
-      const section = registry.getSection(path);
-      // Anchor at this file before it grows so it expands downward instead of pushing itself above the screen.
-      if (section !== undefined) scrollAnchor.holdAbove(section);
-      expandState(path);
-      markExpanded(path);
-    },
-    [registry, scrollAnchor, expandState, markExpanded],
-  );
-
   const actions = useMemo<FileSectionActions>(
-    () => ({ setRead, collapse: collapseFile, expand: expandFile, openFoldRows: openRows }),
-    [setRead, collapseFile, expandFile, openRows],
+    () => ({
+      setRead,
+      collapse: mountedWindow.collapse,
+      expand: mountedWindow.expand,
+      openFoldRows: folds.openRows,
+    }),
+    [setRead, mountedWindow.collapse, mountedWindow.expand, folds.openRows],
   );
 
   return (
@@ -143,7 +114,7 @@ function ActiveFileStream({
             isRead={isFileRead(read, item)}
             isEdited={item.parts.some((part) => read.isEdited(part))}
             layout={layout}
-            isCollapsed={collapsed.isCollapsed(path)}
+            isCollapsed={mountedWindow.collapsed.has(path)}
             isMounted={isMounted}
             measuredHeight={mountedWindow.getMeasuredHeight(item.file)}
             openedRows={folds.map.get(key) ?? EMPTY_ROWS}

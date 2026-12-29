@@ -20,7 +20,7 @@ export interface FileSectionActions {
   openFoldRows(file: ChangedFile, added: readonly number[]): void;
 }
 
-export interface FileSectionProps {
+interface FileSectionProps {
   item: PlannedFile;
   plan: ReadingPlan;
   isWrapped: boolean;

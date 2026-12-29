@@ -7,7 +7,7 @@ import type { SectionRegistry } from "./section-registry";
 import { useDiffSearch } from "./use-diff-search";
 import { useSearchShortcuts } from "./use-search-shortcuts";
 
-export interface FilesSearchProps {
+interface FilesSearchProps {
   plan: ReadingPlan;
   openedFolds: ReadonlyMap<string, ReadonlySet<number>>;
   getCurrentPath(): string | null;
