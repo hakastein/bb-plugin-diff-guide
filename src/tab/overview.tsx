@@ -1,4 +1,3 @@
-import { memo } from "react";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { countDelta } from "../domain/route-files";
@@ -11,53 +10,43 @@ import { RouteList } from "./route-list";
 import type { ReadingBlock } from "./state/reading-plan";
 import type { ReadingSession } from "./state/use-reading-session";
 
-interface OverviewProps {
-  session: ReadingSession;
-  isVisible: boolean;
+export function Overview({ session }: { session: ReadingSession }) {
+  const { plan } = session;
+  const { guide, blocks, ungrouped, files } = plan;
+  const delta = countDelta(files);
+  const hasBlocks = blocks.length > 0;
+  return (
+    <PageScroller>
+      <div className="px-4 py-6 @4xl:px-8">
+        <h1 className="max-w-[720px] text-[20px] leading-7 font-medium text-balance text-foreground">{guide.title}</h1>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-5 text-subtle-foreground">
+          <span>{formatFileCount(files.length)}</span>
+          {delta.added > 0 || delta.removed > 0 ? (
+            <>
+              <span>·</span>
+              <LineDelta {...delta} />
+            </>
+          ) : null}
+          <span>·</span>
+          <span>относительно {guide.base}</span>
+        </p>
+        {guide.overview ? (
+          <Markdown content={guide.overview} className="mt-5 max-w-[720px] text-[14px] leading-6" />
+        ) : null}
+        {hasBlocks ? (
+          <ul aria-label="Блоки" className="mt-8 space-y-2">
+            {blocks.map((block, index) => (
+              <li key={block.id}>
+                <BlockCard block={block} number={index + 1} session={session} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <RouteList routes={ungrouped} session={session} className={hasBlocks ? "mt-4" : undefined} />
+      </div>
+    </PageScroller>
+  );
 }
-
-export const Overview = memo(
-  function Overview({ session }: OverviewProps) {
-    const { plan } = session;
-    const { guide, blocks, ungrouped, files } = plan;
-    const delta = countDelta(files);
-    const hasBlocks = blocks.length > 0;
-    return (
-      <PageScroller>
-        <div className="px-4 py-6 @4xl:px-8">
-          <h1 className="max-w-[720px] text-[20px] leading-7 font-medium text-balance text-foreground">
-            {guide.title}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-5 text-subtle-foreground">
-            <span>{formatFileCount(files.length)}</span>
-            {delta.added > 0 || delta.removed > 0 ? (
-              <>
-                <span>·</span>
-                <LineDelta {...delta} />
-              </>
-            ) : null}
-            <span>·</span>
-            <span>относительно {guide.base}</span>
-          </p>
-          {guide.overview ? (
-            <Markdown content={guide.overview} className="mt-5 max-w-[720px] text-[14px] leading-6" />
-          ) : null}
-          {hasBlocks ? (
-            <ul aria-label="Блоки" className="mt-8 space-y-2">
-              {blocks.map((block, index) => (
-                <li key={block.id}>
-                  <BlockCard block={block} number={index + 1} session={session} />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <RouteList routes={ungrouped} session={session} className={hasBlocks ? "mt-4" : undefined} />
-        </div>
-      </PageScroller>
-    );
-  },
-  (_, next) => !next.isVisible,
-);
 
 interface BlockCardProps {
   block: ReadingBlock;

@@ -54,22 +54,32 @@ interface FileTreeProps {
   onOpen(path: string): void;
 }
 
+function sameEntries(prev: readonly GitStatusEntry[], files: readonly PlannedFile[]): boolean {
+  return (
+    prev.length === files.length &&
+    files.every(({ file }, index) => prev[index]!.path === file.path && prev[index]!.status === file.kind)
+  );
+}
+
+function useStableEntries(files: readonly PlannedFile[]): GitStatusEntry[] {
+  const prevRef = useRef<GitStatusEntry[]>([]);
+  const entries = useMemo(
+    () =>
+      sameEntries(prevRef.current, files)
+        ? prevRef.current
+        : files.map(({ file }): GitStatusEntry => ({ path: file.path, status: file.kind })),
+    [files],
+  );
+  useEffect(() => {
+    prevRef.current = entries;
+  }, [entries]);
+  return entries;
+}
+
 export const FileTree = memo(function FileTree({ files, activePath, read, onOpen }: FileTreeProps) {
   const { mode } = useCodeTheme();
   const byPath = useMemo(() => new Map(files.map((item) => [item.file.path, item])), [files]);
-  const entriesRef = useRef<GitStatusEntry[]>([]);
-  const entries = useMemo((): GitStatusEntry[] => {
-    const prev = entriesRef.current;
-    if (
-      prev.length === files.length &&
-      files.every(({ file }, index) => prev[index]!.path === file.path && prev[index]!.status === file.kind)
-    ) {
-      return prev;
-    }
-    const next = files.map(({ file }): GitStatusEntry => ({ path: file.path, status: file.kind }));
-    entriesRef.current = next;
-    return next;
-  }, [files]);
+  const entries = useStableEntries(files);
   const visibleActivePath = activePath !== null && byPath.has(activePath) ? activePath : null;
   /** The tree keeps the callbacks it was created with. */
   const latest = useRef({ byPath, read, visibleActivePath, onOpen });

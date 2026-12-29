@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { Side } from "../../domain/piece";
 import type { DiffMatch } from "./diff-search";
 import type { SectionRegistry } from "./section-registry";
@@ -9,12 +9,31 @@ const CODE_LINE_SELECTOR = ".diff-code-line";
 const MAX_HIGHLIGHTED_MATCHES = 1000;
 const HORIZONTAL_REVEAL_MARGIN = 24;
 
+type MountedLines = Map<string, Map<string, HTMLElement>>;
+
 export function findCodeLine(section: Element, row: number, side: Side): HTMLElement | null {
   return section.querySelector<HTMLElement>(`${CODE_LINE_SELECTOR}[data-row="${row}"][data-side="${side}"]`);
 }
 
 function supportsHighlights(): boolean {
   return typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined";
+}
+
+function lineKey(row: number | string | undefined, side: Side | string | undefined): string {
+  return `${row}\0${side}`;
+}
+
+function collectMountedLines(registry: SectionRegistry): MountedLines {
+  const map: MountedLines = new Map();
+  for (const [path, section] of registry.entries()) {
+    if (section.querySelector(".diff-viewer") === null) continue;
+    const lines = new Map<string, HTMLElement>();
+    for (const element of section.querySelectorAll<HTMLElement>(CODE_LINE_SELECTOR)) {
+      lines.set(lineKey(element.dataset.row, element.dataset.side), element);
+    }
+    map.set(path, lines);
+  }
+  return map;
 }
 
 /** Builds a DOM range covering character offsets `[start, end)` across the text nodes of a code line. */
@@ -68,117 +87,101 @@ export function revealMatchHorizontally(line: HTMLElement, match: DiffMatch): vo
   }
 }
 
+function applyAllHighlights(isOpen: boolean, matches: readonly DiffMatch[], getLines: () => MountedLines): void {
+  if (!supportsHighlights()) return;
+  if (!isOpen || matches.length === 0) {
+    CSS.highlights.delete(ALL_MATCHES_HIGHLIGHT);
+    return;
+  }
+  const mountedLines = getLines();
+  if (mountedLines.size === 0) {
+    CSS.highlights.delete(ALL_MATCHES_HIGHLIGHT);
+    return;
+  }
+  const ranges: Range[] = [];
+  let lastPath = "";
+  let lines: Map<string, HTMLElement> | undefined;
+  for (const match of matches) {
+    if (match.path !== lastPath) {
+      lastPath = match.path;
+      lines = mountedLines.get(lastPath);
+    }
+    if (lines === undefined) continue;
+    const line = lines.get(lineKey(match.row, match.side));
+    if (line === undefined) continue;
+    const range = createLineRange(line, match.start, match.end);
+    if (range === null) continue;
+    ranges.push(range);
+    if (ranges.length >= MAX_HIGHLIGHTED_MATCHES) break;
+  }
+  if (ranges.length > 0) CSS.highlights.set(ALL_MATCHES_HIGHLIGHT, new Highlight(...ranges));
+  else CSS.highlights.delete(ALL_MATCHES_HIGHLIGHT);
+}
+
+function applyActiveHighlight(isOpen: boolean, activeMatch: DiffMatch | null, getLines: () => MountedLines): void {
+  if (!supportsHighlights()) return;
+  if (!isOpen || activeMatch === null) {
+    CSS.highlights.delete(ACTIVE_MATCH_HIGHLIGHT);
+    return;
+  }
+  const line = getLines().get(activeMatch.path)?.get(lineKey(activeMatch.row, activeMatch.side)) ?? null;
+  const range = line ? createLineRange(line, activeMatch.start, activeMatch.end) : null;
+  if (range === null) {
+    CSS.highlights.delete(ACTIVE_MATCH_HIGHLIGHT);
+    return;
+  }
+  const highlight = new Highlight(range);
+  highlight.priority = 1;
+  CSS.highlights.set(ACTIVE_MATCH_HIGHLIGHT, highlight);
+}
+
 export function useSearchHighlights(
-  scroller: HTMLElement | null,
+  rootRef: RefObject<HTMLElement | null>,
   registry: SectionRegistry,
   isOpen: boolean,
   matches: readonly DiffMatch[],
   activeMatch: DiffMatch | null,
 ): void {
-  const stateRef = useRef({ isOpen, matches, activeMatch, registry });
-  stateRef.current = { isOpen, matches, activeMatch, registry };
+  const latestRef = useRef({ isOpen, matches, activeMatch });
+  latestRef.current = { isOpen, matches, activeMatch };
 
-  const mountedLinesRef = useRef(new Map<string, Map<string, HTMLElement>>());
-  const cacheValidRef = useRef(false);
-
-  const getMountedLines = (): Map<string, Map<string, HTMLElement>> => {
-    if (cacheValidRef.current) return mountedLinesRef.current;
-    const map = mountedLinesRef.current;
-    map.clear();
-    for (const [path, section] of stateRef.current.registry.entries()) {
-      if (section.querySelector(".diff-viewer") === null) continue;
-      const lines = new Map<string, HTMLElement>();
-      for (const element of section.querySelectorAll<HTMLElement>(CODE_LINE_SELECTOR)) {
-        lines.set(`${element.dataset.row}\0${element.dataset.side}`, element);
-      }
-      map.set(path, lines);
-    }
-    cacheValidRef.current = true;
-    return map;
-  };
-
-  const applyAll = () => {
-    if (!supportsHighlights()) return;
-    const { isOpen: open, matches: currentMatches } = stateRef.current;
-    if (!open || currentMatches.length === 0) {
-      CSS.highlights.delete(ALL_MATCHES_HIGHLIGHT);
-      return;
-    }
-    const mountedLines = getMountedLines();
-    if (mountedLines.size === 0) {
-      CSS.highlights.delete(ALL_MATCHES_HIGHLIGHT);
-      return;
-    }
-    const ranges: Range[] = [];
-    let lastPath = "";
-    let lines: Map<string, HTMLElement> | undefined;
-    for (const match of currentMatches) {
-      if (match.path !== lastPath) {
-        lastPath = match.path;
-        lines = mountedLines.get(lastPath);
-      }
-      if (lines === undefined) continue;
-      const line = lines.get(`${match.row}\0${match.side}`);
-      if (line === undefined) continue;
-      const range = createLineRange(line, match.start, match.end);
-      if (range === null) continue;
-      ranges.push(range);
-      if (ranges.length >= MAX_HIGHLIGHTED_MATCHES) break;
-    }
-    if (ranges.length > 0) CSS.highlights.set(ALL_MATCHES_HIGHLIGHT, new Highlight(...ranges));
-    else CSS.highlights.delete(ALL_MATCHES_HIGHLIGHT);
-  };
-
-  const applyActive = () => {
-    if (!supportsHighlights()) return;
-    const { isOpen: open, activeMatch: currentActive } = stateRef.current;
-    if (!open || currentActive === null) {
-      CSS.highlights.delete(ACTIVE_MATCH_HIGHLIGHT);
-      return;
-    }
-    const line = getMountedLines().get(currentActive.path)?.get(`${currentActive.row}\0${currentActive.side}`) ?? null;
-    const range = line ? createLineRange(line, currentActive.start, currentActive.end) : null;
-    if (range === null) {
-      CSS.highlights.delete(ACTIVE_MATCH_HIGHLIGHT);
-      return;
-    }
-    const highlight = new Highlight(range);
-    highlight.priority = 1;
-    CSS.highlights.set(ACTIVE_MATCH_HIGHLIGHT, highlight);
-  };
+  const cachedLinesRef = useRef<MountedLines | null>(null);
+  const getLines = useCallback(() => {
+    if (cachedLinesRef.current === null) cachedLinesRef.current = collectMountedLines(registry);
+    return cachedLinesRef.current;
+  }, [registry]);
 
   // Re-attach ranges imperatively after diffs mount or Shiki replaces text nodes with token spans.
   useEffect(() => {
-    cacheValidRef.current = false;
-    if (!isOpen) {
-      mountedLinesRef.current.clear();
-      return;
-    }
-    if (scroller === null || !supportsHighlights()) return;
+    cachedLinesRef.current = null;
+    if (!isOpen) return;
+    const root = rootRef.current;
+    if (root === null || !supportsHighlights()) return;
     let frame = 0;
     const observer = new MutationObserver(() => {
-      cacheValidRef.current = false;
+      cachedLinesRef.current = null;
       if (frame !== 0) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        applyAll();
-        applyActive();
+        const latest = latestRef.current;
+        applyAllHighlights(latest.isOpen, latest.matches, getLines);
+        applyActiveHighlight(latest.isOpen, latest.activeMatch, getLines);
       });
     });
-    observer.observe(scroller, { childList: true, subtree: true });
+    observer.observe(root, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       if (frame !== 0) cancelAnimationFrame(frame);
     };
-  }, [isOpen, scroller, registry]);
+  }, [isOpen, rootRef, getLines]);
 
   useEffect(() => {
-    applyAll();
-  }, [isOpen, matches, registry]);
+    applyAllHighlights(isOpen, matches, getLines);
+  }, [isOpen, matches, getLines]);
 
   useEffect(() => {
-    applyActive();
-  }, [isOpen, activeMatch, registry]);
+    applyActiveHighlight(isOpen, activeMatch, getLines);
+  }, [isOpen, activeMatch, getLines]);
 
   useEffect(
     () => () => {

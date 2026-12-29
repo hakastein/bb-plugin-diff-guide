@@ -1,6 +1,6 @@
-import { memo, useCallback, useImperativeHandle, useMemo, useRef, type RefObject } from "react";
+import { memo, useCallback, useImperativeHandle, useMemo, type RefObject } from "react";
 import type { ReadMarks } from "../../domain/read-marks";
-import { useScrollAnchor } from "../components/page-scroller";
+import { collapseCard, useScrollAnchor } from "../components/page-scroller";
 import type { ScrollAnchor } from "../components/scroll-anchor";
 import { EMPTY_ROWS } from "../diff/diff-items";
 import type { ReadingPlan } from "../state/reading-plan";
@@ -11,7 +11,7 @@ import type { DiffMatch } from "./diff-search";
 import { FileSection, type FileSectionActions } from "./file-section";
 import { fileKey } from "./file-window";
 import { useSectionRegistry } from "./section-registry";
-import { useCollapsedFiles, type CollapseCallbacks } from "./use-collapsed-files";
+import { useCollapsedFiles } from "./use-collapsed-files";
 import { useMountedWindow } from "./use-mounted-window";
 import type { OpenedFolds } from "./use-opened-folds";
 import { useStreamNavigation } from "./use-stream-navigation";
@@ -21,7 +21,7 @@ export interface FileStreamHandle {
   jumpToMatch(match: DiffMatch): void;
 }
 
-interface FileStreamProps {
+export interface FileStreamProps {
   ref: RefObject<FileStreamHandle | null>;
   plan: ReadingPlan;
   read: ReadMarks;
@@ -57,10 +57,9 @@ function ActiveFileStream({
 }: ActiveFileStreamProps) {
   const registry = useSectionRegistry();
   const fileByPath = useMemo(() => new Map(plan.files.map((item) => [item.file.path, item.file])), [plan.files]);
-  const collapseCallbacks = useRef<CollapseCallbacks>({ onCollapse() {}, onExpand() {} });
 
-  const collapsed = useCollapsedFiles(plan.files, read, scrollAnchor, registry, collapseCallbacks);
-  const window = useMountedWindow({
+  const collapsed = useCollapsedFiles(plan.files, read);
+  const mountedWindow = useMountedWindow({
     files: plan.files,
     fileByPath,
     scrollAnchor,
@@ -75,23 +74,11 @@ function ActiveFileStream({
     scrollAnchor,
     registry,
     collapsed,
-    window,
+    mountedWindow,
     initialPath,
     isWrapped,
     onActiveChange,
   });
-
-  collapseCallbacks.current = {
-    onCollapse(path) {
-      const file = fileByPath.get(path);
-      if (file !== undefined) folds.clearRows(file);
-      window.markCollapsed(path);
-      navigation.cancelPending(path);
-    },
-    onExpand(path) {
-      window.markExpanded(path);
-    },
-  };
 
   useImperativeHandle(
     ref,
@@ -102,14 +89,41 @@ function ActiveFileStream({
     [navigation.openFile, navigation.jumpToMatch],
   );
 
-  const { collapse, expand } = collapsed;
-  const setCollapsed = useCallback(
-    (path: string, isCollapsed: boolean) => (isCollapsed ? collapse(path) : expand(path)),
-    [collapse, expand],
+  const { collapse: collapseState, expand: expandState } = collapsed;
+  const { markCollapsed, markExpanded } = mountedWindow;
+  const { cancelPending } = navigation;
+  const { clearRows, openRows } = folds;
+
+  const collapseFile = useCallback(
+    (path: string) => {
+      const apply = () => {
+        const file = fileByPath.get(path);
+        if (file !== undefined) clearRows(file);
+        markCollapsed(path);
+        cancelPending(path);
+        collapseState(path);
+      };
+      const section = registry.getSection(path);
+      if (section !== undefined) collapseCard(section, scrollAnchor, apply);
+      else apply();
+    },
+    [fileByPath, clearRows, markCollapsed, cancelPending, collapseState, registry, scrollAnchor],
   );
+
+  const expandFile = useCallback(
+    (path: string) => {
+      const section = registry.getSection(path);
+      // Anchor at this file before it grows so it expands downward instead of pushing itself above the screen.
+      if (section !== undefined) scrollAnchor.holdAbove(section);
+      expandState(path);
+      markExpanded(path);
+    },
+    [registry, scrollAnchor, expandState, markExpanded],
+  );
+
   const actions = useMemo<FileSectionActions>(
-    () => ({ setRead, setCollapsed, openFoldRows: folds.openRows }),
-    [setRead, setCollapsed, folds.openRows],
+    () => ({ setRead, collapse: collapseFile, expand: expandFile, openFoldRows: openRows }),
+    [setRead, collapseFile, expandFile, openRows],
   );
 
   return (
@@ -118,19 +132,20 @@ function ActiveFileStream({
         const { path } = item.file;
         const key = fileKey(item.file);
         // Keep a pending search target mounted even if ResizeObserver or scroll calls syncWindow before commit.
-        const isMounted = window.isMounted(path) || navigation.pendingPath === path;
+        const isMounted = mountedWindow.isMounted(path) || navigation.pendingPath === path;
         return (
           <FileSection
             key={path}
             item={item}
             plan={plan}
+            // Pass false to unmounted placeholders so wrap toggles skip them via memo(FileSection).
             isWrapped={isMounted && isWrapped}
             isRead={isFileRead(read, item)}
             isEdited={item.parts.some((part) => read.isEdited(part))}
             layout={layout}
             isCollapsed={collapsed.isCollapsed(path)}
             isMounted={isMounted}
-            measuredHeight={window.getMeasuredHeight(item.file)}
+            measuredHeight={mountedWindow.getMeasuredHeight(item.file)}
             openedRows={folds.map.get(key) ?? EMPTY_ROWS}
             actions={actions}
           />

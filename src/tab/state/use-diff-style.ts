@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useState, type RefObject } from "react";
 import { useLocalStorage, useResizeObserver } from "usehooks-ts";
 
 export type DiffStyle = "unified" | "split";
@@ -13,16 +13,17 @@ const MIN_WIDTH_FOR_SPLIT = 760;
 
 export function useDiffStyle(pane: RefObject<HTMLElement>): DiffStyleState {
   const [chosen, setDiffStyle] = useLocalStorage<DiffStyle | null>("diff-guide.diff-style", null);
+  // Null until the pane is measured so callers can avoid mounting diffs in the wrong layout first.
   const [isWide, setWide] = useState<boolean | null>(null);
-  useLayoutEffect(() => {
-    const width = pane.current?.clientWidth;
+  const applyWidth = useCallback((width: number | undefined) => {
     if (width !== undefined && width > 0) setWide(width >= MIN_WIDTH_FOR_SPLIT);
-  }, [pane]);
+  }, []);
+  useLayoutEffect(() => {
+    applyWidth(pane.current?.clientWidth);
+  }, [pane, applyWidth]);
   useResizeObserver({
     ref: pane,
-    onResize: ({ width }) => {
-      if (width !== undefined && width > 0) setWide(width >= MIN_WIDTH_FOR_SPLIT);
-    },
+    onResize: ({ width }) => applyWidth(width),
   });
   return {
     diffStyle: chosen ?? (isWide ? "split" : "unified"),

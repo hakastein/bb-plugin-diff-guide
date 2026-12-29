@@ -15,7 +15,7 @@ export interface MountedWindow {
   markCollapsed(path: string): void;
 }
 
-interface UseMountedWindowOptions {
+export interface UseMountedWindowOptions {
   files: readonly PlannedFile[];
   fileByPath: ReadonlyMap<string, ChangedFile>;
   scrollAnchor: ScrollAnchor;

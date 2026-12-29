@@ -22,19 +22,32 @@ export interface PlacedNotes {
 }
 
 export interface FileNotes {
-  placed: PlacedNotes[];
-  unplaced: CodeNote[];
+  placed: readonly PlacedNotes[];
+  unplaced: readonly CodeNote[];
   keyRows: ReadonlySet<number>;
   /** Key lines of other routes than the open one that are shown before their note is. */
   waitingKeyRows: readonly { opensWith: number; rows: readonly number[] }[];
 }
 
 const TITLED_LINES = 3;
-const EMPTY_NOTES: FileNotes = { placed: [], unplaced: [], keyRows: new Set(), waitingKeyRows: [] };
+const EMPTY_NOTES: FileNotes = {
+  placed: Object.freeze([]),
+  unplaced: Object.freeze([]),
+  keyRows: new Set(),
+  waitingKeyRows: Object.freeze([]),
+};
+
+function hasRouteTitle(owners: readonly { route: ReadingRoute; item: RouteFile }[]): boolean {
+  return owners.length > 1;
+}
+
+function hasAnyNote(owners: readonly { route: ReadingRoute; item: RouteFile }[]): boolean {
+  return owners.some(({ item }) => item.note !== null);
+}
 
 export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], openRoute?: string): FileNotes {
   const owners = listOwners(routes, file.path);
-  if (owners.length === 0 || (owners.length === 1 && owners[0]!.item.note === null)) return EMPTY_NOTES;
+  if (!hasRouteTitle(owners) && !hasAnyNote(owners)) return EMPTY_NOTES;
   const rows = listRows(file);
   const starts: { index: number; note: CodeNote; isOld?: boolean }[] = [];
   const unplaced: CodeNote[] = [];
@@ -45,8 +58,9 @@ export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], o
   const openLines = new Set(open?.item.lines);
   const changes = toDiffItems(rows, listChangedRows(rows));
 
+  const showTitle = hasRouteTitle(owners);
   for (const { route, item } of owners) {
-    const title = owners.length > 1 ? route.title : null;
+    const title = showTitle ? route.title : null;
     const runs = findRuns(rows, item);
     const { noteAt, key, others } = findPlaces(rows, changes, item, runs);
     const unshared = runs.flat().filter((row) => !openLines.has(getChangedLine(rows[row]!)!));

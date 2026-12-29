@@ -12,18 +12,24 @@ export interface StreamNavigation {
   readonly pendingPath: string | null;
   openFile(path: string): void;
   jumpToMatch(match: DiffMatch): void;
-  cancelPending(path?: string): void;
+  cancelPending(path: string): void;
 }
 
-interface UseStreamNavigationOptions {
+export interface UseStreamNavigationOptions {
   fileByPath: ReadonlyMap<string, ChangedFile>;
   scrollAnchor: ScrollAnchor;
   registry: SectionRegistry;
   collapsed: CollapsedFiles;
-  window: MountedWindow;
+  mountedWindow: MountedWindow;
   initialPath: string | null;
   isWrapped: boolean;
   onActiveChange(path: string): void;
+}
+
+function isLineInViewport(scroller: HTMLElement, line: HTMLElement): boolean {
+  const scrollerRect = scroller.getBoundingClientRect();
+  const lineRect = line.getBoundingClientRect();
+  return lineRect.top >= scrollerRect.top && lineRect.bottom <= scrollerRect.bottom;
 }
 
 export function useStreamNavigation({
@@ -31,7 +37,7 @@ export function useStreamNavigation({
   scrollAnchor,
   registry,
   collapsed,
-  window,
+  mountedWindow,
   initialPath,
   isWrapped,
   onActiveChange,
@@ -44,15 +50,10 @@ export function useStreamNavigation({
   const fileByPathRef = useRef(fileByPath);
   fileByPathRef.current = fileByPath;
 
-  const { ref: collapsedRef, expandForJump } = collapsed;
-  const { sync } = window;
+  const { ref: collapsedRef, expand: expandCollapsed } = collapsed;
+  const { sync, markExpanded } = mountedWindow;
 
-  const cancelPending = useCallback((path?: string) => {
-    if (path === undefined) {
-      lastJumped.current = null;
-      setPendingMatch(null);
-      return;
-    }
+  const cancelPending = useCallback((path: string) => {
     if (lastJumped.current?.path === path) lastJumped.current = null;
     setPendingMatch((current) => (current?.path === path ? null : current));
   }, []);
@@ -75,14 +76,16 @@ export function useStreamNavigation({
   const openFile = useCallback(
     (path: string) => {
       flushSync(() => {
-        cancelPending();
-        expandForJump(path);
+        lastJumped.current = null;
+        setPendingMatch(null);
+        expandCollapsed(path);
+        markExpanded(path);
       });
       const element = registry.getSection(path);
       if (element) scrollAnchor.scrollTo(element, 0);
       sync(false, path);
     },
-    [cancelPending, expandForJump, registry, scrollAnchor, sync],
+    [expandCollapsed, markExpanded, registry, scrollAnchor, sync],
   );
 
   const jumpToMatch = useCallback(
@@ -95,24 +98,28 @@ export function useStreamNavigation({
         !collapsedRef.current.has(match.path) &&
         section !== undefined &&
         (file === undefined || !hasChangedLines(file) || line !== null);
-      if (isLineMounted) {
-        setPendingMatch(null);
-        if (line !== null && lastJumped.current !== null && isSameMatchLine(lastJumped.current, match)) {
-          const scrollerRect = scrollAnchor.scroller.getBoundingClientRect();
-          const lineRect = line.getBoundingClientRect();
-          if (lineRect.top >= scrollerRect.top && lineRect.bottom <= scrollerRect.bottom) {
-            lastJumped.current = match;
-            if (!isWrappedRef.current) revealMatchHorizontally(line, match);
-            return;
-          }
+      if (!isLineMounted) {
+        if (collapsedRef.current.has(match.path)) {
+          expandCollapsed(match.path);
+          markExpanded(match.path);
         }
-        scrollToMatch(match);
+        setPendingMatch(match);
         return;
       }
-      if (collapsedRef.current.has(match.path)) expandForJump(match.path);
-      setPendingMatch(match);
+      setPendingMatch(null);
+      const isSameVisibleLine =
+        line !== null &&
+        lastJumped.current !== null &&
+        isSameMatchLine(lastJumped.current, match) &&
+        isLineInViewport(scrollAnchor.scroller, line);
+      if (isSameVisibleLine) {
+        lastJumped.current = match;
+        if (!isWrappedRef.current) revealMatchHorizontally(line, match);
+        return;
+      }
+      scrollToMatch(match);
     },
-    [onActiveChange, registry, collapsedRef, scrollAnchor, scrollToMatch, expandForJump],
+    [onActiveChange, registry, collapsedRef, scrollAnchor, scrollToMatch, expandCollapsed, markExpanded],
   );
 
   useLayoutEffect(() => {

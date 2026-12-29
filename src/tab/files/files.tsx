@@ -8,7 +8,7 @@ import { resolveFilePath } from "./file-window";
 import { FilesPane } from "./files-pane";
 import { FilesSidebar } from "./files-sidebar";
 
-interface FilesProps {
+export interface FilesProps {
   session: ReadingSession;
   lastFile: RefObject<string | null>;
   screenRef: RefObject<HTMLDivElement | null>;
@@ -23,6 +23,7 @@ export function Files({ session, lastFile, screenRef }: FilesProps) {
   const stream = useRef<FileStreamHandle | null>(null);
 
   const currentPath = resolveFilePath(plan.files, activePath);
+  const getCurrentPath = useCallback(() => resolveFilePath(plan.files, lastFile.current), [plan.files, lastFile]);
 
   const onActiveChange = useCallback(
     (path: string) => {
@@ -65,7 +66,7 @@ export function Files({ session, lastFile, screenRef }: FilesProps) {
           isWrapped={isWrapped}
           toggleWrap={toggleWrap}
           initialPath={initialPath}
-          lastFile={lastFile}
+          getCurrentPath={getCurrentPath}
           screenRef={screenRef}
           listButton={listButton}
           onActiveChange={onActiveChange}

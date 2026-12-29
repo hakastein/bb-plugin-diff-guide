@@ -4,7 +4,7 @@ import { hasChangedLines } from "../../domain/diff";
 import type { ReadingPlan } from "../state/reading-plan";
 import { getCachedDiff } from "../state/use-file-diff";
 import { findMatchesInFile, isSameMatch, pickInitialMatch, stepMatchIndex, type DiffMatch } from "./diff-search";
-import { fileKey, resolveFilePath } from "./file-window";
+import { fileKey } from "./file-window";
 import { usePreloadDiffs } from "./use-preload-diffs";
 
 const EMPTY_MATCHES: readonly DiffMatch[] = [];
@@ -12,7 +12,7 @@ const EMPTY_MATCHES: readonly DiffMatch[] = [];
 export interface DiffSearchInput {
   plan: ReadingPlan;
   openedFolds: ReadonlyMap<string, ReadonlySet<number>>;
-  lastFile: RefObject<string | null>;
+  getCurrentPath(): string | null;
   screenRef: RefObject<HTMLDivElement | null>;
   onJumpToMatch(match: DiffMatch): void;
 }
@@ -34,7 +34,7 @@ export interface DiffSearchState {
 export function useDiffSearch({
   plan,
   openedFolds,
-  lastFile,
+  getCurrentPath,
   screenRef,
   onJumpToMatch,
 }: DiffSearchInput): DiffSearchState {
@@ -69,12 +69,11 @@ export function useDiffSearch({
   useEffect(() => {
     if (!isOpen || query.length === 0 || jumpRequest === 0 || matches.length === 0) return;
     setJumpRequest(0);
-    const currentPath = resolveFilePath(plan.files, lastFile.current);
-    const nextIndex = pickInitialMatch(matches, orderedPaths, currentPath);
+    const nextIndex = pickInitialMatch(matches, orderedPaths, getCurrentPath());
     const match = matches[nextIndex] ?? null;
     setActiveMatch(match);
     if (match !== null) onJumpToMatchRef.current(match);
-  }, [isOpen, query, jumpRequest, matches, orderedPaths, plan.files, lastFile]);
+  }, [isOpen, query, jumpRequest, matches, orderedPaths, getCurrentPath]);
 
   const setQuery = useCallback((nextQuery: string) => {
     setQueryState(nextQuery);
@@ -86,16 +85,15 @@ export function useDiffSearch({
     (direction: 1 | -1) => {
       if (matches.length === 0) return;
       setJumpRequest(0);
-      const currentPath = resolveFilePath(plan.files, lastFile.current);
       const nextIndex =
         activeIndex === -1 && direction === 1
-          ? pickInitialMatch(matches, orderedPaths, currentPath)
+          ? pickInitialMatch(matches, orderedPaths, getCurrentPath())
           : stepMatchIndex(matches.length, activeIndex, direction);
       const match = matches[nextIndex] ?? null;
       setActiveMatch(match);
       if (match !== null) onJumpToMatchRef.current(match);
     },
-    [matches, activeIndex, orderedPaths, plan.files, lastFile],
+    [matches, activeIndex, orderedPaths, getCurrentPath],
   );
 
   const open = useCallback(

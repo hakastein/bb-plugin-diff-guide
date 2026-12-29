@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { OpenGuide } from "../application/guide-reader";
 import type { GuideSummary } from "../rpc/contract";
@@ -12,7 +12,7 @@ import { Overview } from "./overview";
 import { describeError } from "./labels";
 import { useGuideChanges } from "./state/use-guide-changes";
 import { useOpenGuide, useThreadGuides } from "./state/use-guides";
-import { useReadingSession } from "./state/use-reading-session";
+import { useReadingSession, type ReadingSession } from "./state/use-reading-session";
 
 interface GuideTabProps {
   threadId: string | null;
@@ -51,6 +51,14 @@ interface GuideScreenProps extends GuideChoice {
   reload(): void;
 }
 
+// Skip re-rendering the hidden overview on read-mark or view toggles until it becomes visible again.
+const FrozenOverview = memo(
+  function FrozenOverview({ session }: { session: ReadingSession; isVisible: boolean }) {
+    return <Overview session={session} />;
+  },
+  (_, next) => !next.isVisible,
+);
+
 function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps) {
   const session = useReadingSession(opened);
   const activeBlock =
@@ -73,7 +81,7 @@ function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps
       <div className="relative flex min-h-0 flex-1 flex-col">
         {/* Stays laid out under blocks and files, so that the reader comes back to the same place. */}
         <div className={cn("absolute inset-0 flex flex-col", !isOverviewVisible && "invisible")}>
-          <Overview session={session} isVisible={isOverviewVisible} />
+          <FrozenOverview session={session} isVisible={isOverviewVisible} />
         </div>
         {session.section === "guide" && activeBlock !== null ? (
           <div className="absolute inset-0 flex flex-col">

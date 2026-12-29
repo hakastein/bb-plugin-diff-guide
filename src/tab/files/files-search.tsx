@@ -1,34 +1,32 @@
-import { createContext, memo, useContext, type ReactNode, type RefObject } from "react";
-import { useScroller } from "../components/page-scroller";
+import { memo, type RefObject } from "react";
 import type { ReadingPlan } from "../state/reading-plan";
 import type { DiffMatch } from "./diff-search";
 import { DiffFindBar } from "./diff-find-bar";
 import { useSearchHighlights } from "./search-highlights";
-import { useSectionRegistry } from "./section-registry";
-import { useDiffSearch, type DiffSearchState } from "./use-diff-search";
+import type { SectionRegistry } from "./section-registry";
+import { useDiffSearch } from "./use-diff-search";
 import { useSearchShortcuts } from "./use-search-shortcuts";
 
-const EMPTY_MATCHES: readonly DiffMatch[] = [];
-const FilesSearchContext = createContext<DiffSearchState | null>(null);
-
-interface FilesSearchProviderProps {
+export interface FilesSearchProps {
   plan: ReadingPlan;
   openedFolds: ReadonlyMap<string, ReadonlySet<number>>;
-  lastFile: RefObject<string | null>;
+  getCurrentPath(): string | null;
   screenRef: RefObject<HTMLDivElement | null>;
+  scrollerHostRef: RefObject<HTMLDivElement | null>;
+  registry: SectionRegistry;
   onJumpToMatch(match: DiffMatch): void;
-  children: ReactNode;
 }
 
-export const FilesSearchProvider = memo(function FilesSearchProvider({
+export const FilesSearch = memo(function FilesSearch({
   plan,
   openedFolds,
-  lastFile,
+  getCurrentPath,
   screenRef,
+  scrollerHostRef,
+  registry,
   onJumpToMatch,
-  children,
-}: FilesSearchProviderProps) {
-  const search = useDiffSearch({ plan, openedFolds, lastFile, screenRef, onJumpToMatch });
+}: FilesSearchProps) {
+  const search = useDiffSearch({ plan, openedFolds, getCurrentPath, screenRef, onJumpToMatch });
 
   useSearchShortcuts({
     screenRef,
@@ -38,12 +36,9 @@ export const FilesSearchProvider = memo(function FilesSearchProvider({
     onStep: search.step,
   });
 
-  return <FilesSearchContext value={search}>{children}</FilesSearchContext>;
-});
+  useSearchHighlights(scrollerHostRef, registry, search.isOpen, search.matches, search.activeMatch);
 
-export function FilesFindBar() {
-  const search = useContext(FilesSearchContext);
-  if (search === null || !search.isOpen) return null;
+  if (!search.isOpen) return null;
   return (
     <DiffFindBar
       query={search.query}
@@ -56,18 +51,4 @@ export function FilesFindBar() {
       inputRef={search.inputRef}
     />
   );
-}
-
-export function FilesSearchHighlights() {
-  const search = useContext(FilesSearchContext);
-  const scroller = useScroller();
-  const registry = useSectionRegistry();
-  useSearchHighlights(
-    scroller,
-    registry,
-    search?.isOpen ?? false,
-    search?.matches ?? EMPTY_MATCHES,
-    search?.activeMatch ?? null,
-  );
-  return null;
-}
+});

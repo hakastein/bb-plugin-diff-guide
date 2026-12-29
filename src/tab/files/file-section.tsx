@@ -15,11 +15,12 @@ import { useSectionRegistry } from "./section-registry";
 
 export interface FileSectionActions {
   setRead: SetRead;
-  setCollapsed(path: string, isCollapsed: boolean): void;
+  collapse(path: string): void;
+  expand(path: string): void;
   openFoldRows(file: ChangedFile, added: readonly number[]): void;
 }
 
-interface FileSectionProps {
+export interface FileSectionProps {
   item: PlannedFile;
   plan: ReadingPlan;
   isWrapped: boolean;
@@ -79,10 +80,10 @@ export const FileSection = memo(function FileSection({
   lastReserved.current = reserved;
   const reservedHeight = reserved?.height;
 
-  const toggle = () => actions.setCollapsed(file.path, !isCollapsed);
+  const toggle = () => (isCollapsed ? actions.expand(file.path) : actions.collapse(file.path));
   const toggleRead = (checked: boolean) => {
     actions.setRead(item.parts, checked);
-    if (checked && !isCollapsed) actions.setCollapsed(file.path, true);
+    if (checked && !isCollapsed) actions.collapse(file.path);
   };
 
   return (
