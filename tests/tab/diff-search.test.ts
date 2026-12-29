@@ -3,10 +3,12 @@ import {
   findMatchesInFile,
   isFindNextShortcut,
   isFindShortcut,
+  isSameMatch,
+  isSameMatchLine,
   pickInitialMatch,
   stepMatchIndex,
   type DiffMatch,
-} from "../../src/tab/state/diff-search";
+} from "../../src/tab/files/diff-search";
 import { readFile } from "./read-file";
 
 describe("findMatchesInFile", () => {
@@ -65,6 +67,83 @@ describe("findMatchesInFile", () => {
 
   it("returns no matches for an empty query", () => {
     expect(findMatchesInFile(diff, "")).toEqual([]);
+  });
+
+  it("returns accurate matches across repeated queries and openedRows transitions on the same diff", () => {
+    const baseToken = [
+      { path: "src/app.ts", row: 5, side: "new", start: 4, end: 9 },
+      { path: "src/app.ts", row: 7, side: "old", start: 4, end: 9 },
+      { path: "src/app.ts", row: 7, side: "old", start: 14, end: 19 },
+      { path: "src/app.ts", row: 8, side: "new", start: 4, end: 9 },
+    ];
+    const row0Match = { path: "src/app.ts", row: 0, side: "new", start: 7, end: 12 };
+    const row13Match = { path: "src/app.ts", row: 13, side: "new", start: 5, end: 10 };
+
+    expect(findMatchesInFile(diff, "token")).toEqual(baseToken);
+    expect(findMatchesInFile(diff, "ctx")).toEqual([
+      { path: "src/app.ts", row: 4, side: "new", start: 0, end: 3 },
+      { path: "src/app.ts", row: 5, side: "new", start: 0, end: 3 },
+      { path: "src/app.ts", row: 6, side: "new", start: 0, end: 3 },
+    ]);
+    expect(findMatchesInFile(diff, "TOKEN")).toEqual(baseToken);
+
+    expect(findMatchesInFile(diff, "token", new Set([0, 12, 13, 14]))).toEqual([row0Match, ...baseToken, row13Match]);
+    expect(findMatchesInFile(diff, "token", new Set([0]))).toEqual([row0Match, ...baseToken]);
+    expect(findMatchesInFile(diff, "token", new Set())).toEqual(baseToken);
+    expect(findMatchesInFile(diff, "token")).toEqual(baseToken);
+
+    // Cold diff queried with openedRows first must not cache the opened rows as base visible rows.
+    const cold = readFile(
+      [
+        " folded token",
+        " folded 1",
+        " folded 2",
+        " folded 3",
+        " ctx 1",
+        " ctx Token",
+        " ctx 3",
+        "-old TOKEN and token",
+        "+new token",
+        " after 1",
+        " after 2",
+        " after 3",
+        " tail 1",
+        " tail token",
+        " tail 3",
+      ],
+      { path: "src/app.ts" },
+    );
+    expect(findMatchesInFile(cold, "token", new Set([0, 12, 13, 14]))).toEqual([row0Match, ...baseToken, row13Match]);
+    expect(findMatchesInFile(cold, "token")).toEqual(baseToken);
+  });
+});
+
+describe("isSameMatch and isSameMatchLine", () => {
+  const base: DiffMatch = { path: "src/app.ts", row: 7, side: "old", start: 4, end: 9 };
+  const candidates: Record<string, DiffMatch> = {
+    identical: { ...base },
+    "different start": { ...base, start: 14 },
+    "different end": { ...base, end: 10 },
+    "different start and end": { ...base, start: 14, end: 19 },
+    "different path": { ...base, path: "src/other.ts" },
+    "different row": { ...base, row: 8 },
+    "different side": { ...base, side: "new" },
+  };
+
+  it("isSameMatch compares path, row, side, start and end", () => {
+    const matched = Object.entries(candidates)
+      .filter(([, candidate]) => isSameMatch(base, candidate))
+      .map(([name]) => name);
+
+    expect(matched).toEqual(["identical"]);
+  });
+
+  it("isSameMatchLine compares path, row and side while ignoring start and end", () => {
+    const matched = Object.entries(candidates)
+      .filter(([, candidate]) => isSameMatchLine(base, candidate))
+      .map(([name]) => name);
+
+    expect(matched).toEqual(["identical", "different start", "different end", "different start and end"]);
   });
 });
 

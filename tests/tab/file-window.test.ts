@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   estimateDiffHeight,
   findActiveFile,
   resolveFilePath,
+  resolveReservedHeight,
   selectMountedFiles,
   type FileSectionBounds,
-} from "../../src/tab/state/file-stream";
+  type ReservedHeight,
+} from "../../src/tab/files/file-window";
 import { changedFile, newFile } from "../builders";
 
 const fileItems = (...paths: string[]) => paths.map((path) => ({ file: { path } }));
@@ -168,5 +170,83 @@ describe("estimateDiffHeight", () => {
   it("returns 0 for a file with no changed lines", () => {
     const empty = changedFile("rename.ts", { kind: "renamed", oldPath: "was.ts", oldLines: 0, newLines: 0 });
     expect(estimateDiffHeight(empty, "unified")).toBe(0);
+  });
+});
+
+describe("resolveReservedHeight", () => {
+  const previous: ReservedHeight = { version: "v1", height: 300 };
+
+  it.each<[string, { isCollapsed: boolean; needsDiff: boolean; isMounted: boolean }]>([
+    ["the file is collapsed", { isCollapsed: true, needsDiff: true, isMounted: false }],
+    ["the file has no changed lines", { isCollapsed: false, needsDiff: false, isMounted: true }],
+  ])("returns null without calling estimate when %s", (_case, flags) => {
+    const estimate = vi.fn(() => 280);
+
+    expect(
+      resolveReservedHeight({
+        version: "v1",
+        ...flags,
+        measuredHeight: 420,
+        previous,
+        estimate,
+      }),
+    ).toBeNull();
+    expect(estimate).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, number]>([
+    ["a positive height", 420],
+    ["zero", 0],
+  ])("prefers measuredHeight (%s) over previous and skips estimate", (_case, measuredHeight) => {
+    const estimate = vi.fn(() => 280);
+
+    expect(
+      resolveReservedHeight({
+        version: "v1",
+        isCollapsed: false,
+        needsDiff: true,
+        isMounted: false,
+        measuredHeight,
+        previous,
+        estimate,
+      }),
+    ).toEqual({ version: "v1", height: measuredHeight });
+    expect(estimate).not.toHaveBeenCalled();
+  });
+
+  it("freezes previous without calling estimate when offscreen with the same version", () => {
+    const estimate = vi.fn(() => 280);
+
+    const result = resolveReservedHeight({
+      version: "v1",
+      isCollapsed: false,
+      needsDiff: true,
+      isMounted: false,
+      measuredHeight: undefined,
+      previous,
+      estimate,
+    });
+
+    expect(result).toBe(previous);
+    expect(estimate).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, { version: string; isMounted: boolean; previous: ReservedHeight | null }]>([
+    ["first open with no previous height", { version: "v1", isMounted: false, previous: null }],
+    ["file version changed while offscreen", { version: "v2", isMounted: false, previous }],
+    ["mounted without a measured height", { version: "v1", isMounted: true, previous }],
+  ])("calls estimate when %s", (_case, state) => {
+    const estimate = vi.fn(() => 280);
+
+    expect(
+      resolveReservedHeight({
+        ...state,
+        isCollapsed: false,
+        needsDiff: true,
+        measuredHeight: undefined,
+        estimate,
+      }),
+    ).toEqual({ version: state.version, height: 280 });
+    expect(estimate).toHaveBeenCalledTimes(1);
   });
 });
