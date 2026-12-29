@@ -51,8 +51,8 @@ export function useDiffSearch({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQueryState] = useState("");
   const [activeMatch, setActiveMatch] = useState<DiffMatch | null>(null);
+  const [jumpRequest, setJumpRequest] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const pendingInitialJump = useRef(false);
 
   const currentPathRef = useRef(currentPath);
   currentPathRef.current = currentPath;
@@ -78,28 +78,24 @@ export function useDiffSearch({
   const resolvedActiveMatch = activeIndex >= 0 ? matches[activeIndex]! : null;
 
   useEffect(() => {
-    if (!isOpen || query.length === 0) {
-      pendingInitialJump.current = false;
-      return;
-    }
-    if (!pendingInitialJump.current || matches.length === 0) return;
-    pendingInitialJump.current = false;
+    if (!isOpen || query.length === 0 || jumpRequest === 0 || matches.length === 0) return;
+    setJumpRequest(0);
     const nextIndex = pickInitialMatch(matches, orderedPaths, currentPathRef.current);
     const match = matches[nextIndex] ?? null;
     setActiveMatch(match);
     if (match !== null) onJumpToMatchRef.current(match);
-  }, [isOpen, query, matches, orderedPaths]);
+  }, [isOpen, query, jumpRequest, matches, orderedPaths]);
 
   const setQuery = useCallback((nextQuery: string) => {
     setQueryState(nextQuery);
     setActiveMatch(null);
-    pendingInitialJump.current = nextQuery.length > 0;
+    setJumpRequest((count) => (nextQuery.length > 0 ? count + 1 : 0));
   }, []);
 
   const step = useCallback(
     (direction: 1 | -1) => {
       if (matches.length === 0) return;
-      pendingInitialJump.current = false;
+      setJumpRequest(0);
       const nextIndex =
         activeIndex === -1 && direction === 1
           ? pickInitialMatch(matches, orderedPaths, currentPathRef.current)
@@ -111,22 +107,29 @@ export function useDiffSearch({
     [matches, activeIndex, orderedPaths],
   );
 
+  const hasQuery = query.length > 0;
+
   const open = useCallback(() => {
     if (plan.files.length === 0) return;
     const seed = readFindSeed(screenRef.current);
-    if (seed !== null) {
-      setQueryState(seed);
-      pendingInitialJump.current = true;
-    }
-    flushSync(() => setIsOpen(true));
+    flushSync(() => {
+      if (seed !== null) {
+        setQueryState(seed);
+        setActiveMatch(null);
+        setJumpRequest((count) => count + 1);
+      } else if (!isOpen && hasQuery) {
+        setJumpRequest((count) => count + 1);
+      }
+      setIsOpen(true);
+    });
     inputRef.current?.focus({ preventScroll: true });
     inputRef.current?.select();
-  }, [plan.files.length, screenRef]);
+  }, [plan.files.length, screenRef, isOpen, hasQuery]);
 
   const close = useCallback(() => {
     setIsOpen(false);
     setActiveMatch(null);
-    pendingInitialJump.current = false;
+    setJumpRequest(0);
     screenRef.current?.focus({ preventScroll: true });
   }, [screenRef]);
 

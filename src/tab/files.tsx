@@ -239,6 +239,7 @@ function FileStream({
     () => new Set(hideRead(plan.files, (item) => isFileRead(read, item)).hidden.map(({ file }) => file.path)),
   );
   const [mounted, setMounted] = useState<ReadonlySet<string>>(() => new Set());
+  const [pendingMatch, setPendingMatch] = useState<DiffMatch | null>(null);
   const collapsedRef = useRef(collapsed);
   collapsedRef.current = collapsed;
   const mountedRef = useRef(mounted);
@@ -248,7 +249,6 @@ function FileStream({
   const bodies = useRef(new Map<string, HTMLElement>());
   const measuredHeights = useRef(new Map<string, number>());
   const initialTarget = useRef<string | null>(initialPath);
-  const pendingMatch = useRef<DiffMatch | null>(null);
   const isWrappedRef = useRef(isWrapped);
   isWrappedRef.current = isWrapped;
   const didToggleMount = useRef(false);
@@ -270,16 +270,18 @@ function FileStream({
   const setFileCollapsed = useCallback(
     (path: string, isCollapsed: boolean) => {
       const file = fileByPathRef.current.get(path);
-      if (isCollapsed && file !== undefined) {
-        measuredHeights.current.delete(fileKey(file));
-        onClearFoldRows(file);
+      if (isCollapsed) {
+        if (file !== undefined) {
+          measuredHeights.current.delete(fileKey(file));
+          onClearFoldRows(file);
+        }
+        setPendingMatch((current) => (current?.path === path ? null : current));
       }
       setCollapsed((paths) => {
         if (paths.has(path) === isCollapsed) return paths;
         const next = new Set(paths);
         if (isCollapsed) next.add(path);
         else next.delete(path);
-        collapsedRef.current = next;
         return next;
       });
       if (isCollapsed) {
@@ -287,7 +289,6 @@ function FileStream({
           if (!paths.has(path)) return paths;
           const next = new Set(paths);
           next.delete(path);
-          mountedRef.current = next;
           return next;
         });
       } else if (file !== undefined && hasChangedLines(file)) {
@@ -295,7 +296,6 @@ function FileStream({
           if (paths.has(path)) return paths;
           const next = new Set(paths);
           next.add(path);
-          mountedRef.current = next;
           return next;
         });
       }
@@ -363,8 +363,10 @@ function FileStream({
     ref,
     () => ({
       openFile(path) {
-        pendingMatch.current = null;
-        flushSync(() => setFileCollapsed(path, false));
+        flushSync(() => {
+          setPendingMatch(null);
+          setFileCollapsed(path, false);
+        });
         const element = sections.current.get(path);
         if (element && scrollAnchor) scrollAnchor.scrollTo(element, 0);
         syncWindow(false, path);
@@ -372,22 +374,21 @@ function FileStream({
       jumpToMatch(match) {
         onActiveChange(match.path);
         const file = fileByPathRef.current.get(match.path);
-        const needsMount =
-          collapsed.has(match.path) ||
-          collapsedRef.current.has(match.path) ||
-          (file !== undefined &&
-            hasChangedLines(file) &&
-            (!mounted.has(match.path) || !mountedRef.current.has(match.path)));
-        if (needsMount) {
-          pendingMatch.current = match;
-          setFileCollapsed(match.path, false);
+        const section = sections.current.get(match.path);
+        const isLineMounted =
+          !collapsedRef.current.has(match.path) &&
+          section !== undefined &&
+          (file === undefined || !hasChangedLines(file) || findCodeLine(section, match.row, match.side) !== null);
+        if (isLineMounted) {
+          setPendingMatch(null);
+          scrollToMatch(match);
           return;
         }
-        pendingMatch.current = null;
-        scrollToMatch(match);
+        if (collapsedRef.current.has(match.path)) setFileCollapsed(match.path, false);
+        setPendingMatch(match);
       },
     }),
-    [collapsed, mounted, scrollAnchor, setFileCollapsed, syncWindow, onActiveChange, scrollToMatch],
+    [scrollAnchor, setFileCollapsed, syncWindow, onActiveChange, scrollToMatch],
   );
 
   useLayoutEffect(() => {
@@ -405,13 +406,12 @@ function FileStream({
     syncWindow(false);
   }, [scrollAnchor, syncWindow]);
 
-  // Scroll after commit because jumpToMatch runs from effects, where flushSync defers expanding or mounting the diff.
+  // Scroll after commit because jumpToMatch runs from effects, where flushSync cannot expand or mount the diff.
   useLayoutEffect(() => {
-    const match = pendingMatch.current;
-    if (match === null) return;
-    pendingMatch.current = null;
-    scrollToMatch(match);
-  }, [collapsed, mounted, scrollToMatch]);
+    if (pendingMatch === null || collapsed.has(pendingMatch.path)) return;
+    setPendingMatch(null);
+    scrollToMatch(pendingMatch);
+  }, [pendingMatch, collapsed, scrollToMatch]);
 
   useEffect(() => {
     if (scrollAnchor === null) return;
@@ -464,7 +464,8 @@ function FileStream({
             setRead={setRead}
             layout={layout}
             isCollapsed={collapsed.has(path)}
-            isMounted={mounted.has(path)}
+            // Keep a pending search target mounted even if ResizeObserver or scroll calls syncWindow before commit.
+            isMounted={mounted.has(path) || pendingMatch?.path === path}
             measuredHeight={measuredHeights.current.get(key)}
             openedRows={openedFolds.get(key) ?? EMPTY_ROWS}
             onSetCollapsed={setFileCollapsed}
