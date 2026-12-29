@@ -5,7 +5,7 @@ import type { GuideSummary } from "../rpc/contract";
 import { ChangesBar } from "./components/changes-bar";
 import { Notice } from "./components/notice";
 import { TextSelection } from "./components/text-selection";
-import { Files } from "./files";
+import { Files } from "./files/files";
 import { Header } from "./header";
 import { BlockPage } from "./block-page";
 import { Overview } from "./overview";
@@ -59,6 +59,8 @@ function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps
   const screen = useRef<HTMLDivElement>(null);
   const lastFile = useRef<string | null>(null);
 
+  const isOverviewVisible = session.section === "guide" && activeBlock === null;
+
   return (
     <div
       ref={screen}
@@ -70,13 +72,8 @@ function GuideScreen({ opened, isUpdating, reload, ...choice }: GuideScreenProps
       <ChangesBar found={found} isUpdating={isUpdating} onUpdate={reload} />
       <div className="relative flex min-h-0 flex-1 flex-col">
         {/* Stays laid out under blocks and files, so that the reader comes back to the same place. */}
-        <div
-          className={cn(
-            "absolute inset-0 flex flex-col",
-            (session.section !== "guide" || activeBlock !== null) && "invisible",
-          )}
-        >
-          <Overview session={session} />
+        <div className={cn("absolute inset-0 flex flex-col", !isOverviewVisible && "invisible")}>
+          <Overview session={session} isVisible={isOverviewVisible} />
         </div>
         {session.section === "guide" && activeBlock !== null ? (
           <div className="absolute inset-0 flex flex-col">

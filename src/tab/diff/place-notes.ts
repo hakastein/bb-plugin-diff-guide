@@ -30,10 +30,12 @@ export interface FileNotes {
 }
 
 const TITLED_LINES = 3;
+const EMPTY_NOTES: FileNotes = { placed: [], unplaced: [], keyRows: new Set(), waitingKeyRows: [] };
 
 export function placeNotes(file: ChangedFile, routes: readonly ReadingRoute[], openRoute?: string): FileNotes {
-  const rows = listRows(file);
   const owners = listOwners(routes, file.path);
+  if (owners.length === 0 || (owners.length === 1 && owners[0]!.item.note === null)) return EMPTY_NOTES;
+  const rows = listRows(file);
   const starts: { index: number; note: CodeNote; isOld?: boolean }[] = [];
   const unplaced: CodeNote[] = [];
   const keyRows = new Set<number>();

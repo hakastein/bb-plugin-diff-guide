@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
 import type { FileTreeOptions, FileTreeRowDecoration, GitStatusEntry } from "@pierre/trees";
 import { FileTree as Tree, useFileTree } from "@pierre/trees/react";
 import { experimental_useCodeTheme as useCodeTheme } from "@get-bb/plugin-sdk/app";
@@ -54,11 +54,22 @@ interface FileTreeProps {
   onOpen(path: string): void;
 }
 
-export function FileTree({ files, activePath, read, onOpen }: FileTreeProps) {
+export const FileTree = memo(function FileTree({ files, activePath, read, onOpen }: FileTreeProps) {
   const { mode } = useCodeTheme();
-  const byPath = new Map(files.map((item) => [item.file.path, item]));
-  const key = JSON.stringify(files.map(({ file }): GitStatusEntry => ({ path: file.path, status: file.kind })));
-  const entries = useMemo((): GitStatusEntry[] => JSON.parse(key), [key]);
+  const byPath = useMemo(() => new Map(files.map((item) => [item.file.path, item])), [files]);
+  const entriesRef = useRef<GitStatusEntry[]>([]);
+  const entries = useMemo((): GitStatusEntry[] => {
+    const prev = entriesRef.current;
+    if (
+      prev.length === files.length &&
+      files.every(({ file }, index) => prev[index]!.path === file.path && prev[index]!.status === file.kind)
+    ) {
+      return prev;
+    }
+    const next = files.map(({ file }): GitStatusEntry => ({ path: file.path, status: file.kind }));
+    entriesRef.current = next;
+    return next;
+  }, [files]);
   const visibleActivePath = activePath !== null && byPath.has(activePath) ? activePath : null;
   /** The tree keeps the callbacks it was created with. */
   const latest = useRef({ byPath, read, visibleActivePath, onOpen });
@@ -131,7 +142,7 @@ export function FileTree({ files, activePath, read, onOpen }: FileTreeProps) {
       style={{ ...COLORS, colorScheme: mode }}
     />
   );
-}
+});
 
 function decorateRow(item: PlannedFile, read: ReadMarks): FileTreeRowDecoration | null {
   const { read: done, total } = read.count(item.parts);

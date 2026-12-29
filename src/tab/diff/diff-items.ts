@@ -102,7 +102,7 @@ function addContext(rows: readonly Row[], isPicked: (index: number) => boolean):
     if (!isPicked(index)) continue;
     const from = Math.max(0, index - SHOWN_CONTEXT);
     const to = Math.min(rows.length - 1, index + SHOWN_CONTEXT);
-    for (const near of listLines({ from, to })) {
+    for (let near = from; near <= to; near++) {
       if (near === index || !isChanged(rows, near)) shown.add(near);
     }
   }
