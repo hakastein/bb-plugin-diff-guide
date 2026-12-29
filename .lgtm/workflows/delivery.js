@@ -9,6 +9,7 @@ const withRespec = (gate, respec) =>
   respec ? gate.addOutcome(RESPEC, "the spec is wrong; the owner's remarks go to a new grilling with the architect") : gate;
 
 const sentByQa = (task) => task.history.filter((h) => h.step === "review" || h.step === "qa").at(-1)?.step === "qa";
+const needsTests = (task) => task.history.filter((h) => h.step === "design").at(-1)?.outcome === "TESTS";
 
 const addRepoChecks = (b) => {
   b.addCommand("npm", ["run", "typecheck"]);
@@ -136,11 +137,21 @@ const building = (testsStep) => {
       r.llamer
         .slot((b, task) => {
           addRepoChecks(b);
-          b.addAttachment(task.lastAnswer("review"));
+          b.addAttachment(task.answers("review"));
           b.addAttachment(task.lastAnswer("root-cause"));
         })
         .addOutcome("PASS", "LLaMer found nothing, checks pass, and no earlier finding is still open")
-        .addOutcome("NEEDS_FIX", "LLaMer reported findings of any severity, checks failed, or an earlier finding is still open")
+        .addOutcome("NEEDS_FIX", "LLaMer reported findings of any severity, checks failed, or an earlier finding is still open"),
+      r.reviewer
+        .slot((b, task) => {
+          b.addInstruction("Assignment: pass: architecture, over the whole branch on every round");
+          b.addAttachment(task.lastAnswer("grilling"));
+          b.addAttachment(task.lastAnswer("design"));
+          b.addAttachment(task.answers("root-cause"));
+        })
+        .as("architecture")
+        .addOutcome("PASS", "no findings")
+        .addOutcome("NEEDS_FIX", "at least one finding, BLOCKING or MINOR")
     )
   );
   wf.addStep(
@@ -196,8 +207,8 @@ const building = (testsStep) => {
     )
   );
   ["verified", "retest", "redesign", "stuck"].forEach((e) => wf.addExit(e));
-  wf.addTransition("review", "qa", "PASS");
-  wf.addTransition("review", "root-cause", "NEEDS_FIX");
+  wf.addTransition("review", "qa", (res) => res.all("PASS"), "PASS");
+  wf.addTransition("review", "root-cause", (res) => res.any("NEEDS_FIX"), "NEEDS_FIX");
   wf.addTransition("qa", "verified", "PASS");
   wf.addTransition("qa", "root-cause", "NEEDS_FIX");
   wf.addTransition("root-cause", "verified", "PASS", sentByQa);
@@ -354,6 +365,29 @@ const cleanup = (meaning, { reinstallPlugin = false } = {}) =>
       .addOutcome("DONE", meaning)
   );
 
+const addDesignReview = (wf) => {
+  wf.addStep(
+    "design-review",
+    new Step(
+      r.reviewer
+        .slot((b, task) => {
+          b.addInstruction("Assignment: pass: design");
+          b.addAttachment(task.lastAnswer("grilling"));
+          b.addAttachment(task.lastAnswer("design"));
+        })
+        .as("design")
+        .addOutcome("PASS", "module boundaries, dependency DAG, encapsulation, state ownership and scale hold")
+        .addOutcome("NEEDS_FIX", "at least one architectural or maintainability finding in the design")
+    )
+  );
+  wf.addTransition("design", "design-review", "TESTS");
+  wf.addTransition("design", "design-review", "NO_TESTS");
+  wf.addTransition("design-review", "tests", "PASS", needsTests);
+  wf.addTransition("design-review", "build", "PASS", "PASS (no new tests)");
+  wf.addTransition("design-review", "design", "NEEDS_FIX", limit(3));
+  wf.addTransition("design-review", "stuck", "NEEDS_FIX");
+};
+
 const addDelivery = (wf, { respec = null } = {}) => {
   wf.setWorktree(".worktrees/{id}");
   wf.addStep(
@@ -383,6 +417,7 @@ const addDelivery = (wf, { respec = null } = {}) => {
           );
           b.addAttachment(task.lastAnswer("grilling"));
           b.addAttachment(task.lastAnswer("design"));
+          b.addAttachment(task.answers("design-review"));
           b.addAttachment(task.lastAnswer("write-tests"));
           b.addAttachment(task.lastAnswer("development"));
           b.addAttachment(task.answers("root-cause"));
@@ -417,6 +452,7 @@ const addDelivery = (wf, { respec = null } = {}) => {
         );
         b.addAttachment(task.lastAnswer("grilling"));
         b.addAttachment(task.lastAnswer("design"));
+        b.addAttachment(task.answers("design-review"));
         b.addAttachment(task.answers("development"));
         b.addAttachment(task.answers("root-cause"));
         b.addAttachment(task.lastAnswer("open-findings"));
@@ -437,8 +473,7 @@ const addDelivery = (wf, { respec = null } = {}) => {
   wf.addExit("abandoned");
 
   wf.addTransition("prepare", "design", "DONE");
-  wf.addTransition("design", "tests", "TESTS");
-  wf.addTransition("design", "build", "NO_TESTS");
+  addDesignReview(wf);
   wf.addTransition("design", "design-decision", "NEEDS_DECISION");
   wf.addTransition("design-decision", "design", "DECIDED");
   wf.addTransition("design-decision", "cleanup-abandoned", "ABANDONED");
@@ -472,4 +507,4 @@ const addDelivery = (wf, { respec = null } = {}) => {
   }
 };
 
-module.exports = { addDelivery, building, cleanup, addRepoChecks };
+module.exports = { addDelivery, addDesignReview, building, cleanup, addRepoChecks };

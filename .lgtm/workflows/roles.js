@@ -11,6 +11,7 @@ const architect = new Role("architect", (b) => {
   b.addInstruction(
     "This repository is the public bb plugin `bb-plugin-diff-guide` (TypeScript, React, Drizzle SQLite, Vitest). For UI changes (`src/tab/`, `components/`, `app.tsx`), follow bb's git-diff UI conventions and reuse existing interaction patterns instead of inventing extra controls. Keep public-repo hygiene: no internal company names, private tracker keys, or local home paths."
   );
+  b.addSkill("software-design");
   b.addSkill("test-design");
   b.addSkill("domain-naming");
   b.addSkill("codebase-design");
@@ -59,6 +60,7 @@ const developer = new Role("developer", (b) => {
   b.addInstruction(
     "Run `npm run typecheck`, `npm test`, and `npm run build` (`bb plugin build`) before reporting DONE. If `src/infrastructure/persistence/schema.ts` changed, generate the Drizzle migration with `npm run migration -- --name <what_changes>`. When changing plugin SDK wiring (`host.ts`, `server.ts`, `app.tsx`), follow bb's `bb-plugin-authoring` skill. Documentation (`README.md`, `docs/`) is updated at the `docs` step; code comments are yours."
   );
+  b.addSkill("software-design");
   b.addSkill("domain-naming");
   b.addSkill("owner-engineering-defaults");
   b.addSkill("writing-code-comments");
@@ -74,12 +76,19 @@ const writer = new Role("writer", (b) => {
   b.addSkill("writing-code-comments");
 });
 
+const reviewer = new Role("reviewer", (b) => {
+  b.addInstruction(file("reviewer.md"));
+  b.addSkill("software-design");
+  b.addSkill("test-design");
+  b.addSkill("domain-naming");
+});
+
 const llamer = new Role("llamer", (b, task) => {
   b.addInstruction(
     `Run LLaMer once, in Worktree, and report its result; judging and fixing the findings is the work of other steps. Fetch the remote first. Command: llamer --config "${task.repo}/.lgtm/llamer.json" --head HEAD <range> --task "${task.taskFile}"`
   );
   b.addInstruction(
-    "The range is what no round has read yet. With no earlier review answer in Attachments it is `--exclude origin/main`. With one it is `--base <head of the latest review answer>`, or the first form when `main` was merged into the task branch after that head."
+    "The range is what no round has read yet. With no earlier LLaMer answer in Attachments it is `--exclude origin/main`. With one it is `--base <head of the latest LLaMer answer>`, or the first form when `main` was merged into the task branch after that head."
   );
   b.addInstruction(
     "With an earlier `root-cause` answer in Attachments, read the code at HEAD yourself at the place of each finding that answer sent to a fix. Append any that is still present to your answer after the YAML output, as a YAML comment line `# still open: <finding>`. Append the reviewed head as `# head: <sha>`."
@@ -107,6 +116,7 @@ const qa = new Role("qa", (b) => {
 });
 
 const rootCauseAnalyst = new Role("root-cause-analyst", (b) => {
+  b.addSkill("software-design");
   b.addSkill("test-design");
   b.addSkill("codebase-design");
   b.addSkill("owner-engineering-defaults");
@@ -130,6 +140,7 @@ module.exports = {
   guide,
   developer,
   writer,
+  reviewer,
   llamer,
   qa,
   rootCauseAnalyst,
