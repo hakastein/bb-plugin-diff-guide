@@ -132,7 +132,12 @@ function Viewer({ scrollAnchor, ...props }: DiffViewerProps & { scrollAnchor: Sc
       {isWrapped ? null : (
         <div className="diff-scroll-bars">
           {columns.map((column) => (
-            <div key={column} ref={register(column)} onScroll={(event) => onScroll(column, event.currentTarget)}>
+            <div
+              key={column}
+              data-column={column}
+              ref={register(column)}
+              onScroll={(event) => onScroll(column, event.currentTarget)}
+            >
               <div style={{ width: `calc(${widths[column] ?? 0}px + 2ch)` }} />
             </div>
           ))}

@@ -15,6 +15,7 @@ export type DiffItem = { rows: LineRange } | { fold: Fold };
 /** `start` and `end` open a step of rows at that end of a fold, `both` at the two of them. */
 export type FoldPart = "start" | "end" | "both" | "all";
 
+export const EMPTY_ROWS: ReadonlySet<number> = new Set();
 export const SHOWN_CONTEXT = 3;
 export const OPEN_STEP = 100;
 const MIN_FOLDED = 3;
@@ -101,7 +102,7 @@ function addContext(rows: readonly Row[], isPicked: (index: number) => boolean):
     if (!isPicked(index)) continue;
     const from = Math.max(0, index - SHOWN_CONTEXT);
     const to = Math.min(rows.length - 1, index + SHOWN_CONTEXT);
-    for (const near of listLines({ from, to })) {
+    for (let near = from; near <= to; near++) {
       if (near === index || !isChanged(rows, near)) shown.add(near);
     }
   }

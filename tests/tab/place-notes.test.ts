@@ -420,3 +420,36 @@ it("keeps the notes of all routes under the header of a file without changed lin
 
   expect(readNotes(renamed, routes, "b").unplaced).toEqual([note("a"), note("b")]);
 });
+
+it("returns empty notes when no route owns the file or its sole route has no note", () => {
+  const empty = { placed: [], unplaced: [], keyRows: new Set(), waitingKeyRows: [] };
+
+  expect(placeNotes(file, [])).toEqual(empty);
+
+  const guide = createGuide();
+  guide.addRoute({ id: "a", title: "a" });
+  guide.route("a").addStep({ title: "Step", pieces: [wholeFile("a.ts")] });
+  const { routes } = buildReadingPlan({ guide: guide.toState(), files: [file] });
+
+  expect(placeNotes(file, routes)).toEqual(empty);
+});
+
+it("still places route titles when multiple routes share a file without notes", () => {
+  const shared = changedFile("a.ts", {
+    added: [
+      { from: 10, to: 14 },
+      { from: 40, to: 44 },
+    ],
+  });
+  const guide = createGuide();
+  guide.addRoute({ id: "a", title: "a" });
+  guide.route("a").addStep({ title: "Step", pieces: [lines(10, 14)] });
+  guide.addRoute({ id: "b", title: "b" });
+  guide.route("b").addStep({ title: "Step", pieces: [lines(40, 44)] });
+  const { routes } = buildReadingPlan({ guide: guide.toState(), files: [shared] });
+
+  expect(readNotes(shared, routes).placed).toEqual([
+    { above: "+10", side: "new", notes: [note("a", null)] },
+    { above: "+40", side: "new", notes: [note("b", null)] },
+  ]);
+});

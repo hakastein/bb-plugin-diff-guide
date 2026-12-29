@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRpc } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { ReadMarks, type ReadMark } from "../../domain/read-marks";
@@ -20,24 +20,27 @@ export function useReadMarks(guideId: string, saved: readonly ReadMark[]): { rea
     setState(next);
   }, [saved]);
 
-  const setRead: SetRead = (items, isRead) => {
-    if (items.length === 0) return;
-    const previous = latest.current;
-    const optimistic = previous.set(items, isRead);
-    latest.current = optimistic;
-    setState(optimistic);
-    const seen = items.map(({ route, file, lines }) => ({ route, file: file.path, version: file.version, lines }));
-    rpc.call("setRead", { id: guideId, items: seen, isRead }).catch((error: unknown) => {
-      setState((current) => {
-        const restored = current.restore(items, previous);
-        latest.current = restored;
-        return restored;
+  const setRead = useCallback<SetRead>(
+    (items, isRead) => {
+      if (items.length === 0) return;
+      const previous = latest.current;
+      const optimistic = previous.set(items, isRead);
+      latest.current = optimistic;
+      setState(optimistic);
+      const seen = items.map(({ route, file, lines }) => ({ route, file: file.path, version: file.version, lines }));
+      rpc.call("setRead", { id: guideId, items: seen, isRead }).catch((error: unknown) => {
+        setState((current) => {
+          const restored = current.restore(items, previous);
+          latest.current = restored;
+          return restored;
+        });
+        toast.error("Отметка не сохранена", {
+          id: "diff-guide-marks",
+          description: isUnavailable(error) ? "Код изменился — нажмите «Обновить»" : describeError(error),
+        });
       });
-      toast.error("Отметка не сохранена", {
-        id: "diff-guide-marks",
-        description: isUnavailable(error) ? "Код изменился — нажмите «Обновить»" : describeError(error),
-      });
-    });
-  };
+    },
+    [rpc, guideId],
+  );
   return { read, setRead };
 }

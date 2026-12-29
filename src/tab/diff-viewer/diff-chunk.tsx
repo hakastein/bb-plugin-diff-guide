@@ -116,7 +116,7 @@ export const DiffChunk = memo(function DiffChunk(props: DiffChunkProps) {
     );
   };
   return (
-    <div ref={box}>
+    <div ref={box} className="diff-chunk">
       {entries.map((entry) => {
         if ("line" in entry) {
           const { old, new: added } = entry.line;

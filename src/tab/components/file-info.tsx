@@ -1,5 +1,10 @@
+import type { ReactNode } from "react";
+import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
 import type { ChangedFile } from "../../domain/diff";
-import { FILE_COLORS, getFileName, getFolder } from "../labels";
+import { describeMove, FILE_COLORS, getFileName, getFolder } from "../labels";
+import { EditedLabel, ReadCheckbox } from "./progress";
+import { toggleArea } from "./toggle-area";
 
 type NamedFile = Pick<ChangedFile, "path" | "kind">;
 
@@ -36,5 +41,64 @@ export function LineDelta({ added, removed }: { added: number; removed: number }
       {added > 0 ? <span className="text-diff-added">+{added}</span> : null}
       {removed > 0 ? <span className="text-diff-removed">−{removed}</span> : null}
     </span>
+  );
+}
+
+export interface FileHeaderProps {
+  file: ChangedFile;
+  delta: { added: number; removed: number };
+  isExpanded: boolean;
+  isEdited: boolean;
+  isRead: boolean;
+  onToggle(): void;
+  onToggleRead(checked: boolean): void;
+  actions?: ReactNode;
+  className?: string;
+  buttonClassName?: string;
+}
+
+export function FileHeader({
+  file,
+  delta,
+  isExpanded,
+  isEdited,
+  isRead,
+  onToggle,
+  onToggleRead,
+  actions,
+  className,
+  buttonClassName,
+}: FileHeaderProps) {
+  const move = describeMove(file);
+  // Keep `group/toggle` on the button so Chromium does not restyle every diff line inside the card on hover.
+  return (
+    <div {...toggleArea(onToggle)} className={cn("flex cursor-pointer items-center", className)}>
+      <button
+        aria-expanded={isExpanded}
+        onClick={onToggle}
+        className={cn(
+          "group/toggle flex min-w-0 flex-1 cursor-pointer items-start gap-2 text-left focus-visible:outline-none",
+          buttonClassName,
+        )}
+      >
+        <Icon
+          name="ChevronRight"
+          className={cn(
+            "mt-[3px] size-3.5 shrink-0 text-subtle-foreground transition-transform group-hover/toggle:text-foreground group-focus-visible/toggle:text-ring",
+            isExpanded && "rotate-90",
+          )}
+        />
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 group-focus-visible/toggle:underline">
+          <FileTitle file={file} />
+          {move ? (
+            <span className="max-w-full truncate text-[12px] leading-5 text-subtle-foreground">{move}</span>
+          ) : null}
+          {isEdited ? <EditedLabel /> : null}
+        </span>
+        <LineDelta {...delta} />
+      </button>
+      {actions}
+      <ReadCheckbox checked={isRead} onChange={onToggleRead} className="self-stretch" />
+    </div>
   );
 }

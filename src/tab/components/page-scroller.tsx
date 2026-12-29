@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ScrollAnchor } from "./scroll-anchor";
 
 const AnchorContext = createContext<ScrollAnchor | null>(null);
@@ -8,6 +9,13 @@ export const useScroller = () => useContext(AnchorContext)?.scroller ?? null;
 
 /** The keeper of the page's scroll position; null until the scroller is in the page. */
 export const useScrollAnchor = () => useContext(AnchorContext);
+
+export function collapseCard(element: Element, scrollAnchor: ScrollAnchor | null, collapse: () => void): void {
+  flushSync(collapse);
+  element.scrollIntoView({ block: "nearest" });
+  // Anchor above the collapsed card so restoring a lower anchor does not push this header off screen.
+  scrollAnchor?.holdAbove(element);
+}
 
 export function PageScroller({ children }: { children: ReactNode }) {
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
